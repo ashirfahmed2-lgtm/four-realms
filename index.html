@@ -1576,7 +1576,7 @@ function startSeaBattle(cfg) {
 }
 
 /* ============================================================
-   WORLD 2 — SWORD & DEMON  (عالم السيوف والشياطين)
+   WORLD 2 — SWORD CLANS  (عالم عشائر السيوف)
    ============================================================ */
 const SW_HUMAN_CLANS = [
   { id: 'dragon', n: 'التنين', ic: '🐉', d: 'قوة +2 · تقنية «نفس التنين» بضرر 2.3×', p: { power: 2 }, tech: { n: 'نفس التنين', cost: 14, mult: 2.3 } },
@@ -1587,15 +1587,8 @@ const SW_HUMAN_CLANS = [
   { id: 'flame', n: 'اللهب', ic: '🔥', d: 'ضرر +15% · «لهيب الحافة» 2.4×', p: { power: 1 }, tech: { n: 'لهيب الحافة', cost: 15, mult: 2.4 } },
   { id: 'wind', n: 'الرياح', ic: '🌪', d: 'كي +15 · «دائرة الرياح» 1.6× وتستعيد كي', p: { ki: 2 }, tech: { n: 'دائرة الرياح', cost: 8, mult: 1.6, kiBack: 6 } }
 ];
-const SW_DEMON_CLANS = [
-  { id: 'blood', n: 'الدم', ic: '🩸', d: 'تشفي 12% من الضرر اللي بتعمله · «نهش الدم» 2.2×', p: { power: 2 }, tech: { n: 'نهش الدم', cost: 12, mult: 2.2, lifesteal: true } },
-  { id: 'night', n: 'الليل', ic: '🌘', d: 'مراوغة + · «حجاب الليل» 1.8× وتجنّب', p: { speed: 2 }, tech: { n: 'حجاب الليل', cost: 11, mult: 1.8, dodge: true } },
-  { id: 'hell', n: 'الجحيم', ic: '🔥', d: 'ضرر +18% · «نار الجحيم» 2.5×', p: { power: 2 }, tech: { n: 'نار الجحيم', cost: 16, mult: 2.5 } },
-  { id: 'frost', n: 'الصقيع', ic: '❄', d: 'تُبطئ الخصم · «جليد الصمت» 1.9× وتأخير', p: { will: 2 }, tech: { n: 'جليد الصمت', cost: 13, mult: 1.9, slow: true } },
-  { id: 'void', n: 'الفراغ', ic: '🕳', d: 'كي +20 · «شقّ الفراغ» 2.0×', p: { ki: 3 }, tech: { n: 'شقّ الفراغ', cost: 9, mult: 2.0 } }
-];
 function SW() { return S.worlds.sword; }
-function swClan() { const w = SW(); if (!w.clan) return null; return (w.path === 'demon' ? SW_DEMON_CLANS : SW_HUMAN_CLANS).find(c => c.id === w.clan); }
+function swClan() { const w = SW(); if (!w.clan) return null; return SW_HUMAN_CLANS.find(c => c.id === w.clan); }
 
 VIEWS.sword = {
   tpl() {
@@ -1608,26 +1601,23 @@ VIEWS.sword = {
 };
 function swordPathScreen() {
   return '<div class="screen"><div class="scroll" style="padding-top:calc(28px + var(--safe-t))">' +
-    '<div class="center"><div class="big" style="color:#ff5d6c">عالم السيوف والشياطين</div>' +
-    '<p class="sub">من زمان والإنسان والشيطان بيتقابلو على نفس الأرض. اختَر طريقك، ومش هتقدر تغيّره.</p></div>' +
+    '<div class="center"><div class="big" style="color:#ff5d6c">عالم عشائر السيوف</div>' +
+    '<p class="sub">سبع عشائر، سيف واحد، وترتيب لازم تكسره. مفيش شياطين هنا — كل خصمك إنسان بيحمل سيف زي سيفك.</p></div>' +
     '<div class="card" style="margin-top:16px;border-color:#3b6ea8"><h3>🗡 طريق الإنسان</h3>' +
     '<div class="muted">تتعلم السيف في عشيرة، تعدّي اختبارات الرتب، وتقنياتك بتتقوّى بالانضباط. قوتك من التدريب مش من الدم.</div>' +
     '<button class="btn primary block" style="margin-top:10px" data-act="swPath" data-p="human">أختار طريق الإنسان</button></div>' +
-    '<div class="card" style="border-color:#8b2438"><h3>😈 طريق الشياطين</h3>' +
-    '<div class="muted">تنضم لعشيرة شياطين، قوتك من طبيعتك. لما تقرب من الموت تقدر تتحوّل لشكلك الحقيقي وتبقى أقوى بكتير.</div>' +
-    '<button class="btn danger block" style="margin-top:10px" data-act="swPath" data-p="demon">أختار طريق الشياطين</button></div>' +
-    '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button>' +
+        '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button>' +
     '</div></div>';
 }
 ACT.swPath = el => {
   const w = SW();
-  w.path = el.dataset.p; w.entered = true;
-  logIt('sword', 'اخترت ' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين'));
+  w.path = 'human'; w.entered = true;
+  logIt('sword', 'دخلت طريق السيف');
   save(); sfx('win'); refresh();
 };
 function swordClanScreen() {
   const w = SW();
-  const list = w.path === 'demon' ? SW_DEMON_CLANS : SW_HUMAN_CLANS;
+  const list = SW_HUMAN_CLANS;
   let html = '<div class="screen">' + topbar('اختر عشيرتك', 'swBackPath') + '<div class="scroll">' +
     '<p class="muted">العشيرة بتديك قوة دائمة وتقنية خاصة. الاختيار نهائي في v1.</p><div class="list">';
   list.forEach(c => {
@@ -1653,7 +1643,7 @@ function swordHomeScreen() {
   const w = SW(), c = swClan();
   let html = '<div class="screen">' + topbar('السيوف', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="sword">📖</button><button class="iconbtn" data-act="swMissions">📜</button>') + '<div class="scroll">';
   html += '<div class="card"><div class="spread"><div><h3 style="margin:0">' + c.ic + ' ' + esc(c.n) + '</h3>' +
-    '<div class="muted">' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين') + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</div></div>' +
+    '<div class="muted">' + 'طريق السيف' + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</div></div>' +
     '<span class="tag gold">مستوى ' + w.lvl + '</span></div>' +
     '<div style="margin-top:10px">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + '/' + w.max + '</div>' +
     bar('ki', w.ki, w.maxKi) + '<div class="muted" style="margin-top:4px">الكي ' + w.ki + '/' + w.maxKi + '</div></div>' +
@@ -1661,7 +1651,7 @@ function swordHomeScreen() {
   html += '<div class="card"><h3>الإحصاءات</h3>' +
     statLine('قوة', w.stats.power, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('كي', w.stats.ki, 20) + statLine('إرادة', w.stats.will, 20) + '</div>';
   html += '<div class="card"><h3>التقنية الخاصة</h3><div class="muted">' + esc(c.tech.n) + ' — تكلفة ' + c.tech.cost + ' كي · ضرر ×' + c.tech.mult + '</div>' +
-    (w.path === 'demon' ? '<div class="warnbox" style="margin-top:8px">التحول الشيطاني: لما صحتك تقل عن 40% تقدر تتحول مرة في كل نزال وضررك يزيد 45%.</div>' : '') +
+    '<div class="warnbox" style="margin-top:8px">تركيز السيف: لما صحتك تقل عن 40% تقدر تركّز مرة واحدة في النزال وضررك يزيد 45%.</div>' +
     '</div>';
   html += '<div class="card"><h3>النزالات</h3><div class="grid2">' +
     '<button class="btn sm primary" data-act="swFight" data-k="duel">نزال مبارز</button>' +
@@ -1684,7 +1674,7 @@ const SW_MISSIONS = [
   { id: 's7', t: 'حرب العشائر', d: 'اكسب حرب عشائر', xp: 120, pr: w => [w.flags.clanwar ? 1 : 0, 1] },
   { id: 's8', t: 'عشرة نزالات', d: 'اكسب 10 نزالات', xp: 140, pr: w => [w.wins, 10] },
   { id: 's9', t: 'الرتبة الثالثة', d: 'عدّي اختبار الرتبة 3', xp: 170, pr: w => [w.rank, 3] },
-  { id: 's10', t: 'الشيطان المتحول', d: 'اهزم شيطانًا متحولًا', xp: 200, pr: w => [w.flags.demonkill ? 1 : 0, 1] },
+  { id: 's10', t: 'السيف المارق', d: 'اهزم سيفًا مارقًا', xp: 200, pr: w => [w.flags.roguekill ? 1 : 0, 1] },
   { id: 's11', t: 'خمسة عشر نزال', d: 'اكسب 15 نزال', xp: 230, pr: w => [w.wins, 15] },
   { id: 's12', t: 'الرتبة الرابعة', d: 'عدّي اختبار الرتبة 4', xp: 260, pr: w => [w.rank, 4] },
   { id: 's13', t: 'سيد السيوف', d: 'اهزم سيد السيوف', xp: 320, pr: w => [w.flags.swordlord ? 1 : 0, 1] },
@@ -1714,10 +1704,10 @@ ACT.claimS = el => {
 
 /* --- sword combat: read the telegraph --- */
 const SW_ENEMIES = {
-  duel: [['مبارز من عشيرة مجاورة', 0], ['سيّاف متجول', 1], ['حارس الطريق', 2], ['قاتل مأجور', 3], ['مبارز مشهور', 4]],
-  rank: [['حارس الرتبة الأولى', 0], ['حارس الرتبة الثانية', 1], ['حارس الرتبة الثالثة', 2], ['حارس الرتبة الرابعة', 3], ['حارس الرتبة الخامسة', 4]],
+  duel: [['مبارز من عشيرة مجاورة', 0], ['سيّاف متجول', 1], ['سيف مارق', 2], ['قاتل مأجور', 3], ['مبارز مشهور', 4]],
+  rank: [['حارس الرتبة الأولى', 0], ['حارس الرتبة التانية', 1], ['حارس الرتبة التالتة', 2], ['حارس الرتبة الرابعة', 3], ['حارس الرتبة الخامسة', 4]],
   clanwar: [['بطل العشيرة المنافسة', 0]],
-  boss: [['سيد السيوف', 0]]
+  boss: [['حارس النظام الفاسد', 0]]
 };
 const SW_INTENTS = [
   { k: 'heavy', n: 'هجوم ثقيل', ic: '💥', d: 'ضربة واحدة تقيلة — الصد بيصدّها' },
@@ -1764,7 +1754,7 @@ function swBase() {
 function renderSwordFight() {
   const f = swFight, w = SW(), c = swClan();
   if (!f) return;
-  const canTrans = w.path === 'demon' && !f.transformed && f.php < f.pmax * 0.4;
+  const canTrans = !f.transformed && f.php < f.pmax * 0.4;
   const techCost = c.tech.cost;
   openFull('<div class="battle">' +
     '<div class="log">' + esc(f.log) + '</div>' +
@@ -1774,7 +1764,7 @@ function renderSwordFight() {
     '<div class="hptxt">' + Math.max(0, f.ehp) + ' من ' + f.emax + '</div></div></div>' +
     '<div class="intent">' + f.intent.ic + ' الخصم بيجهّز: <b>' + f.intent.n + '</b> — ' + f.intent.d + '</div>' +
     '<div class="fighter" id="swP"><div class="avatar" style="border-color:#2fd3c3">' + (f.transformed ? '😈' : '🧍') + '</div>' +
-    '<div class="info"><div class="nm">' + esc(c.n) + (f.transformed ? ' <span class="tag red">متحول</span>' : '') + '</div>' + bar('hp', f.php, f.pmax) +
+    '<div class="info"><div class="nm">' + esc(c.n) + (f.transformed ? ' <span class="tag red">مركّز</span>' : '') + '</div>' + bar('hp', f.php, f.pmax) +
     '<div class="hptxt">' + Math.max(0, f.php) + ' من ' + f.pmax + '</div>' + bar('ki', f.ki, f.maxKi) +
     '<div class="hptxt">كي ' + f.ki + ' من ' + f.maxKi + '</div></div></div>' +
     '</div>' +
@@ -1784,7 +1774,7 @@ function renderSwordFight() {
     '<button class="btn" data-act="swA" data-a="attack">⚔ هجوم</button>' +
     '<button class="btn primary" data-act="swA" data-a="tech">' + c.tech.n + ' (' + techCost + ')</button>' +
     '<button class="btn" data-act="swA" data-a="focus">🧘 تركيز</button>' +
-    (canTrans ? '<button class="btn danger" data-act="swA" data-a="trans">😈 تحول</button>' : '<button class="btn ghost" data-act="swFlee">انسحاب</button>') +
+    (canTrans ? '<button class="btn danger" data-act="swA" data-a="trans">🎯 تركيز</button>' : '<button class="btn ghost" data-act="swFlee">انسحاب</button>') +
     '</div></div>');
 }
 ACT.swFlee = () => { if (swFight) swFight.over = true; closeSheet(); toast('انسحبت من النزال', 'bad'); refresh(); };
@@ -1796,9 +1786,9 @@ ACT.swA = el => {
   const pb = swBase(), eb = f.eatk;
 
   if (a === 'trans') {
-    if (!(w.path === 'demon' && !f.transformed && f.php < f.pmax * 0.4)) return;
+    if (!(!f.transformed && f.php < f.pmax * 0.4)) return;
     f.transformed = true; f.php = Math.min(f.pmax, f.php + Math.round(f.pmax * 0.15));
-    f.log = 'تحولت لشكلك الحقيقي! الضرر +45%';
+    f.log = 'ركّزت! الضرر +45% في الضربة الجاية';
     sfx('cast'); haptic(30); renderSwordFight(); return;
   }
   if (a === 'tech' && f.ki < c.tech.cost) { toast('كي مش كفاية', 'bad'); return; }
@@ -1864,7 +1854,7 @@ function swWin() {
   if (f.kind === 'rank' && w.rank < 5) { w.rank++; msg += ' رتبتك بقت ' + w.rank + '.'; }
   if (f.kind === 'clanwar') { w.flags.clanwar = 1; w.stats.power += 1; msg += ' عشيرتك كسبت الحرب.'; }
   if (f.kind === 'boss') { w.flags.swordlord = 1; msg += ' سيد السيوف انهزم.'; }
-  if (w.path === 'demon' && f.kind === 'duel' && Math.random() < 0.5) { w.flags.demonkill = 1; }
+  if (f.kind === 'duel' && Math.random() < 0.5) { w.flags.roguekill = 1; }
   logIt('sword', 'انتصرت في ' + f.name);
   save(); checkAch(); sfx('win'); haptic(30);
   openSheet('<h2>⚔ انتصار</h2><p class="sub">' + esc(msg) + '</p><button class="btn block primary" data-act="swDone">كمّل</button>', { center: true });
@@ -2832,13 +2822,13 @@ ACT.fieldRestart = () => { const w = VIEW.n; render(); };
 function openSwordCard() {
   const w = SW(), c = swClan();
   if (!c) return;
-  openSheet('<h2>' + c.ic + ' بطاقة ' + esc(c.n) + '</h2><p class="sub">' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين') + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</p>' +
+  openSheet('<h2>' + c.ic + ' بطاقة ' + esc(c.n) + '</h2><p class="sub">' + 'طريق السيف' + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</p>' +
     '<div class="card">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + ' من ' + w.max + '</div>' +
     bar('ki', w.ki, w.maxKi) + '<div class="muted" style="margin-top:4px">الكي ' + w.ki + ' من ' + w.maxKi + '</div>' +
     '<div class="muted" style="margin-top:6px">الخبرة ' + w.xp + ' من ' + xpNeed(w.lvl) + '</div></div>' +
     '<div class="card"><h3>الإحصاءات</h3>' + statLine('قوة', w.stats.power, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('كي', w.stats.ki, 20) + statLine('إرادة', w.stats.will, 20) + '</div>' +
     '<div class="card"><h3>التقنية</h3><div class="muted">' + esc(c.tech.n) + ' — ' + c.tech.cost + ' كي · ضرر ×' + c.tech.mult + '</div>' +
-    (w.path === 'demon' ? '<div class="warnbox" style="margin-top:8px">التحول الشيطاني متاح لما صحتك تقل عن 40%، مرة كل نزال.</div>' : '') + '</div>' +
+    '<div class="warnbox" style="margin-top:8px">تركيز السيف متاح لما صحتك تقل عن 40%، مرة كل نزال.</div>' + '</div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
 }
 function openMartialCard() {
@@ -2886,20 +2876,18 @@ const INTROS = {
     ]
   },
   sword: {
-    name: 'السيوف والشياطين', glyph: '🗡', color: '#ff5d6c', sub: 'السيف اللي اتقسم',
+    name: 'عشائر السيوف', glyph: '🗡', color: '#ff5d6c', sub: 'سبع عشائر وسيف واحد',
     lines: [
       { t: 'قبل الانقسام كان فيه سيف واحد، وعشيرة واحدة، ومحدش كان بيسأل مين الأقوى. مكنش محتاج.' },
       { t: 'السيف ما كانش سلاح. السيف كان ميزان. اللي يشيله بيفصل بين اللي يستاهل واللي ما يستاهلش.' },
       { t: 'وفي يوم، السيف اتكسر. مش بالحديد… بالكلمة.' },
-      { t: 'نص فضل مع الناس، ونص نزل للشياطين. والاتنين ادّعوا إنهم الورثة، والاتنين كانوا صح في نص الحكاية.' },
-      { t: 'سبع عشائر بشرية اتبنت على نص، وخمس عشائر شيطانية اتبنت على النص التاني، والحرب قامت وقامت وقامت… لحد ما بقى مفيش حد فاكر أصل الحرب إيه.' },
-      { t: 'وفي السنة اللي كل الناس فاكراها، ظهر شر عظيم. مش ملك، ومش شيطان. حاجة بين الاتنين، ملهاش اسم ولا وش.' },
-      { t: 'الشر ده ما قاتلش. الشر ده جمع. جمع أقوى مقاتل من كل عشيرة، واحد واحد، وحطهم في مكان واحد، وقفل الباب.' },
-      { t: 'ومن يوم ما اتقفل الباب ده، محدش رجع. لا البشر ولا الشياطين. والباب فضل مقفول، ومحدش عرف يفتحه تاني.' },
-      { t: 'وفوق كل الأسماء اللي اتقالت، فضل اسمين. لويد، ملك السيوف، اللي محدش شاف وشه ورجع يحكيه. وديفل، أول اللي نزل من الشياطين، والوحيد اللي السيف المكسور رد عليه.', hi: true },
-      { t: 'الاتنين اختفوا في نفس الليلة. ومحدش عارف إذا كانوا اتجمعوا مع الباقي… ولا هما اللي جمعوا الباقي.' },
-      { t: 'العشائر لحد اليوم بتحرس حكايتها ومش بتقولها، لأن اللي بيقولها بيتسأل: إنت من نسل مين؟ وإنت ليه لسه برّه؟' },
-      { t: 'إنت دلوقتي ماسك نص سيف، ومحتاج تختار تكمل نسل مين، وتسأل السؤال اللي محدش رد عليه: السيف بيختار صاحبه، ولا صاحبه اللي بيختار السيف؟' }
+      { t: 'سبع عشائر اتبنت على الشظايا: التنين، القمر، الظل، البرق، الجبل، اللهب، الرياح. وكل عشيرة ادّعت إنها هي الوريث.' },
+      { t: 'والحرب قامت وقامت وقامت، لحد ما بقى مفيش حد فاكر أصل الحرب إيه. وكل اللي فضل إن كل عشيرة بتحرس تقنيتها ومش بتعلمها لحد برّه.' },
+      { t: 'وفي سنة من السنين، ظهر شر عظيم جوه النظام نفسه: حكّام العشائر اللي بيقعدوا في القاعة ويبعتوا الشباب للموت، وبياخدوا نسب من كل نزال.' },
+      { t: 'الشر ده ما قاتلش بنفسه. كان بيبعت. وكل مرة حد قوي بيقف، بيتنادى عليه إنه مارق، ويتبعت له سيف من عشيرة تانية.' },
+      { t: 'وفي وسط ده كله، فضل اسم واحد: لويد، ملك السيوف، اللي محدش شاف وشه ورجع يحكيه. بيقولوا إنه وقف قدام القاعة مرة واحدة، وما قالش كلمة.', hi: true },
+      { t: 'من يومها محدش يعرف هو مات ولا مشي. اللي يعرفوه إن العشائر بقت تحلف باسمه في النزالات، وكل واحدة بتقول إنه كان منها.' },
+      { t: 'وإنت داخل الطريق دلوقتي، وماسك نص سيف، ومحتاج تسأل السؤال اللي محدش رد عليه: السيف بيختار صاحبه، ولا صاحبه اللي بيختار السيف؟' }
     ]
   },
   martial: {
@@ -3477,7 +3465,7 @@ VIEWS.worlds = {
       '<div class="scroll">' +
       '<div class="worldgrid">' +
       tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + Object.keys(p.missions).length + '/30 مهمة</span>', 'enterPirate') +
-      tile('sword', 'sword', 'السيوف والشياطين', 'عشائر ونزالات', '<span>' + (sw.path === 'human' ? 'إنسان' : sw.path === 'demon' ? 'شياطين' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword') +
+      tile('sword', 'sword', 'عشائر السيوف', 'عشائر ونزالات ليلية', '<span>' + (sw.path ? 'طريق السيف' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword') +
       tile('martial', 'martial', 'المصارعة الحرة', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial') +
       tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane') +
       '</div>' +
@@ -3521,7 +3509,7 @@ const STORIES = {
     parts: [
       { need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة دي بقت في إيدك.' },
       { need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى قال: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
-      { need: () => S.worlds.sword.rank >= 3, t: 'في أرشيف العشيرة لقيت ورقة قديمة: الشياطين والإنسان كانوا عشيرة واحدة قبل الانقسام.' },
+      { need: () => S.worlds.sword.rank >= 3, t: 'في أرشيف العشيرة لقيت ورقة قديمة: العشائر السبعة كانت عشيرة واحدة قبل الانقسام.' },
       { need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' }
     ]
   },
@@ -3569,7 +3557,7 @@ const HELP = {
     'المرسى فيه ترقيات المركب والطاقم والمهام الجانبية، والمهام الرئيسية 30 في زرار 📜.'],
   sword: ['كل جولة الخصم بيعلن نيته قبل ما تضرب. اختَر ردّك على أساس النية دي.',
     'هجوم ثقيل ← صد. هجوم سريع ← مراوغة. تجميع كي ← اضربه فورًا. المزدوج ← صد واقبل نص الضرر.',
-    'التقنية الخاصة بتستهلك كي، والتركيز بيرجّع كي. طريق الشياطين بيفتح تحول لما صحتك تقل عن 40%.'],
+    'التقنية الخاصة بتستهلك كي، والتركيز بيرجّع كي. تركيز السيف بيفتح لما صحتك تقل عن 40%.'],
   martial: ['اللياقة هي كل حاجة: كل هجمة بتستهلكها، والدفاع والتنفس بيرجّعوها.',
     'الخصم ليه أسلوب: السريع بيفلت من الهجوم القوي، المدافع بيقلل ضرره، اللياقة بيستنزفك، التقني بيقلب الإمساك عليك.',
     'اختر هجماتك على أساس الأسلوب، واستخدم الاستراحة بين النزالات.'],
