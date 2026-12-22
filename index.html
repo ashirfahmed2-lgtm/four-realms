@@ -281,6 +281,11 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .dbtn.ghost{background:rgba(255,255,255,.06)}
 .duelFoot{position:absolute;left:10px;right:10px;bottom:calc(12px + var(--safe-b))}
 .duelFoot .dbtn{width:100%}
+.crcv{width:100%;height:190px;display:block;border-radius:16px;background:radial-gradient(circle at 50% 30%,#152340,#070b14);margin-bottom:10px}
+.crrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.crsw{width:42px;height:42px;border-radius:12px;border:2px solid rgba(255,255,255,.18)}
+.crsw.on{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.35)}
+.crin{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-family:inherit;font-size:15px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -321,6 +326,7 @@ function fresh() {
   return {
     v: 1, created: Date.now(), last: Date.now(),
     settings: { sound: true, haptics: true },
+    profile: { name: '', skin: 1, hair: 0, color: 0, body: 1, built: false },
     ach: {}, log: [], stats: { runs: 0 },
     worlds: {
       pirate: {
@@ -359,6 +365,7 @@ function loadState() {
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (!d || d.v !== 1 || !d.worlds) return null;
+    if (!d.profile) d.profile = { name: '', skin: 1, hair: 0, color: 0, body: 1, built: false };
     return d;
   } catch (e) { return null; }
 }
@@ -3455,6 +3462,7 @@ VIEWS.title = {
       '<p class="sub">أربع عوالم، كل واحد بقصته ونظام قوته. اختَر عالمك، طوّر شخصيتك، وافتح أسراره.</p>' +
       '<div style="width:100%;max-width:320px;margin-top:22px">' +
       '<button class="btn gold block" data-act="startGame" style="font-size:16px">ابدأ اللعب</button>' +
+      '<button class="btn block" style="margin-top:8px" data-act="openCreator">🧑 اصنع شخصيتك</button>' +
       '<div class="grid2" style="margin-top:8px">' +
       '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
       '<button class="btn" data-act="openLog">📓 السجل</button>' +
@@ -3529,6 +3537,107 @@ const WICON = {
   martial: '<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="20" stroke="#ff9b3d" stroke-width="2.5" stroke-dasharray="4 6"/><path d="M22 38c0-8 4-14 10-14s10 6 10 14c0 5-4 8-10 8s-10-3-10-8z" fill="#7a3d12" stroke="#ffcf9b" stroke-width="2"/><path d="M25 26c2-5 5-7 7-7s5 2 7 7" stroke="#ffcf9b" stroke-width="2.5" stroke-linecap="round"/><path d="M26 40h12" stroke="#ffcf9b" stroke-width="2" stroke-linecap="round"/></svg>',
   arcane: '<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="30" r="13" fill="#2a1a4d" stroke="#a97bff" stroke-width="2.5"/><circle cx="32" cy="30" r="5" fill="#d9c6ff"/><path d="M32 6v6M32 48v6M8 30h6M50 30h6M15 13l4 4M49 47l4 4M49 13l-4 4M15 47l4-4" stroke="#a97bff" stroke-width="2" stroke-linecap="round"/><path d="M22 56h20" stroke="#5ad1ff" stroke-width="2.5" stroke-linecap="round"/></svg>'
 };
+/* ============================================================
+   CHARACTER CREATOR
+   ============================================================ */
+const CR_SKINS = ['#f2cba4', '#e6b78c', '#c9906a', '#96603d', '#5e3a26'];
+const CR_HAIR = ['قصة قصيرة', 'ملفوف', 'طويل', 'محلوق'];
+const CR_CLOTH = ['#2fd3c3', '#ff5d6c', '#f2c14e', '#a97bff', '#5ad1ff', '#e8eefb'];
+const CR_BODY = ['نحيف', 'متوسط', 'ضخم'];
+function prof() {
+  if (!S.profile) S.profile = { name: '', skin: 1, hair: 0, color: 0, body: 1, built: false };
+  return S.profile;
+}
+function crLook() {
+  const p = prof();
+  return { cloth: CR_CLOTH[p.color] || '#2fd3c3', trim: '#f2c14e', skin: CR_SKINS[p.skin] || '#e6b78c', weap: 'none' };
+}
+let crRaf = 0;
+function stopCreatorPreview() { cancelAnimationFrame(crRaf); crRaf = 0; }
+function startCreatorPreview() {
+  stopCreatorPreview();
+  const cv = $('#crCv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  function frame(now) {
+    if (!document.body.contains(cv)) { stopCreatorPreview(); return; }
+    const DPR = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.clientWidth || 320, H = cv.clientHeight || 190;
+    if (cv.width !== Math.floor(W * DPR) || cv.height !== Math.floor(H * DPR)) {
+      cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const g = ctx.createRadialGradient(W / 2, H * 0.3, 6, W / 2, H * 0.3, H);
+    g.addColorStop(0, '#16253f'); g.addColorStop(1, '#070b14');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const p = prof();
+    const build = [0.86, 1, 1.16][p.body] || 1;
+    ctx.save();
+    ctx.translate(W / 2, H - 6);
+    ctx.scale(build, build);
+    ctx.translate(-W / 2, -(H - 6));
+    duelBody(ctx, W, H, H - 12, 0.5, crLook(), null, 1, false);
+    ctx.restore();
+    // hair
+    const hx = W / 2, hy = H - 12 + 8 - 150 * (Math.min(W, H) / 300) * 0.8 * build;
+    ctx.fillStyle = p.hair === 3 ? 'rgba(0,0,0,0)' : (p.hair === 2 ? '#2a1c12' : '#241a12');
+    const hr = 11 * (Math.min(W, H) / 300) * build;
+    if (p.hair === 0) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.3, hr * 1.02, Math.PI, 0); ctx.fill(); }
+    if (p.hair === 1) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.5, hr * 1.1, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(hx + hr * 0.9, hy - hr * 0.2, hr * 0.5, 0, 7); ctx.fill(); }
+    if (p.hair === 2) { ctx.fillRect(hx - hr * 1.05, hy - hr * 0.6, hr * 2.1, hr * 1.9); }
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.font = '600 11px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(prof().name || 'من غير اسم', W / 2, 22);
+    crRaf = requestAnimationFrame(frame);
+  }
+  crRaf = requestAnimationFrame(frame);
+}
+VIEWS.creator = {
+  tpl() {
+    const p = prof();
+    const sw = (k, list, cur, kind) => list.map((c, i) =>
+      kind === 'color'
+        ? '<button class="crsw' + (cur === i ? ' on' : '') + '" data-act="crSet" data-k="' + k + '" data-v="' + i + '" style="background:' + c + '"></button>'
+        : '<button class="btn sm' + (cur === i ? ' gold' : '') + '" data-act="crSet" data-k="' + k + '" data-v="' + i + '">' + c + '</button>'
+    ).join('');
+    return '<div class="screen">' + topbar('اصنع شخصيتك', 'toTitle') +
+      '<div class="scroll">' +
+      '<canvas id="crCv" class="crcv"></canvas>' +
+      '<div class="card"><h3>اسمك</h3>' +
+      '<input id="crName" class="crin" maxlength="14" placeholder="اكتب اسمك" value="' + esc(p.name || '') + '"></div>' +
+      '<div class="card"><h3>لون الجلد</h3><div class="crrow">' + sw('skin', CR_SKINS, p.skin, 'color') + '</div></div>' +
+      '<div class="card"><h3>الشعر</h3><div class="crrow">' + sw('hair', CR_HAIR, p.hair, 'btn') + '</div></div>' +
+      '<div class="card"><h3>لون الطقم</h3><div class="crrow">' + sw('color', CR_CLOTH, p.color, 'color') + '</div></div>' +
+      '<div class="card"><h3>الجسم</h3><div class="crrow">' + sw('body', CR_BODY, p.body, 'btn') + '</div></div>' +
+      '<button class="btn gold block" data-act="crSave">خلصت — للعوالم</button>' +
+      '<button class="btn ghost block" style="margin-top:8px" data-act="toTitle">رجوع</button>' +
+      '</div></div>';
+  },
+  mount() {
+    startCreatorPreview();
+    const inp = $('#crName');
+    if (inp) {
+      inp.addEventListener('input', () => { prof().name = inp.value.slice(0, 14); saveSoon(); });
+    }
+  }
+};
+ACT.crSet = el => {
+  const k = el.dataset.k, v = +el.dataset.v;
+  prof()[k] = v;
+  save(); sfx('tap'); haptic(6);
+  refresh();
+};
+ACT.crSave = () => {
+  const p = prof();
+  p.name = (p.name || '').trim();
+  if (!p.name) { toast('اكتب اسمك الأول', 'bad'); return; }
+  p.built = true;
+  save(); sfx('win');
+  toast('أهلاً يا ' + p.name, 'gold');
+  go('worlds');
+};
+ACT.openCreator = () => go('creator');
+
 VIEWS.worlds = {
   tpl() {
     const p = S.worlds.pirate, sw = S.worlds.sword, ma = S.worlds.martial, ar = S.worlds.arcane;
@@ -3547,6 +3656,7 @@ VIEWS.worlds = {
       tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane') +
       '</div>' +
       '<div class="grid2" style="margin-top:12px">' +
+      '<button class="btn" data-act="openCreator">🧑 شخصيتك</button>' +
       '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
       '<button class="btn" data-act="openLog">📓 السجل</button></div>' +
       '<div class="muted" style="margin-top:14px;font-size:11px">النهاية الكبرى وحكاية الأبطال الخمسة لسه مقفولة في النسخة دي.</div>' +
@@ -3693,7 +3803,9 @@ function duelStop() {
 }
 function startDuel(cfg) {
   const world = cfg.world || 'pirate';
-  const look = DUEL_LOOK[world] || DUEL_LOOK.pirate;
+  const lookBase = DUEL_LOOK[world] || DUEL_LOOK.pirate;
+  const look = { sky: lookBase.sky, floor: lookBase.floor, glow: lookBase.glow, horns: lookBase.horns, p: Object.assign({}, lookBase.p), e: lookBase.e };
+  if (S.profile) { const pr = prof(); look.p.cloth = CR_CLOTH[pr.color] || look.p.cloth; look.p.skin = CR_SKINS[pr.skin] || look.p.skin; }
   const p = P();
   const plvl = S.worlds[world] ? S.worlds[world].lvl : 1;
   const pmax = cfg.php || (58 + plvl * 9);
