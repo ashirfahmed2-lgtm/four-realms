@@ -1188,7 +1188,7 @@ function encFight(st, boss) {
   const band = it.band, lvl = S.worlds.pirate.lvl;
   const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: 72 + band * 30, dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك' }
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: 72 + band * 30, dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
     : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم' };
   cfg.onWin = () => {
     if (boss) { solveEnc(); }
@@ -1771,6 +1771,7 @@ function startSwordFight(kind) {
   startDuel({
     world: 'sword', name: name, hp: Math.round(hp * 0.9), dmg: Math.round(atk * 0.8),
     boss: kind === 'boss', pdmg: Math.round(swBase()), skillName: c2.tech.n, skillMult: c2.tech.mult,
+    style: kind === 'boss' ? 'guardian' : (kind === 'rank' ? 'duelist' : ''),
     line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك',
     onWin: () => swDuelEnd(kind, true),
     onLose: () => swDuelEnd(kind, false)
@@ -2015,6 +2016,7 @@ ACT.maFight = () => {
     world: 'martial',
     name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
     hp: Math.round(hp * 0.9), dmg: Math.round(t.atk * 0.85), boss: isFinal,
+    style: isFinal ? (w.tier % 2 ? 'brute' : 'duelist') : (style === 'speed' ? 'duelist' : style === 'defense' ? 'guardian' : ''),
     pdmg: Math.round(6 + w.stats.strength * 1.8 + w.stats.technique * 0.6),
     skillName: 'ضربة ' + school.n, skillMult: 2.4,
     line: 'الحلبة جاهزة — أسلوب الخصم ' + MA_STYLE_AR[style],
@@ -2397,7 +2399,7 @@ ACT.arFight = () => {
     world: 'arcane',
     name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
     hp: Math.round((boss ? 340 : 70 + w.lvl * 20) * 0.85),
-    dmg: boss ? 20 : Math.round(8 + w.lvl * 2.2), boss: boss,
+    dmg: boss ? 20 : Math.round(8 + w.lvl * 2.2), boss: boss, style: boss ? 'trickster' : '',
     pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
     skillName: spell ? spell.name : 'تعويذة مرتجلة', skillMult: 2.6,
     line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة',
@@ -3817,6 +3819,13 @@ const DUEL_LOOK = {
   arcane: { sky: ['#0a0618', '#160c2c'], floor: '#0d0819', glow: '#a97bff', p: { cloth: '#1d1440', trim: '#a97bff', skin: '#e6b78c', weap: 'staff' }, e: { cloth: '#2c1030', trim: '#ff7bd0', skin: '#c9906a', weap: 'staff' } }
 };
 let duel = null;
+const DUEL_STYLES = {
+  brute: { n: 'بطيء وثقيل', cd: 1650, heavy: 0.45, dmg: 1.25, tell: 'الخصم بيرفع سلاحه ببطء — اقرب واضرب' },
+  duelist: { n: 'سريع', cd: 900, heavy: 0.12, dmg: 0.8, tell: 'الخصم خفيف الحركة — متطولش' },
+  trickster: { n: 'مراوغ', cd: 1150, heavy: 0.2, dmg: 0.95, tell: 'الخصم بيراوغ — استنى فرصتك' },
+  guardian: { n: 'مدافع', cd: 1400, heavy: 0.3, dmg: 1.0, tell: 'الخصم بيحمي نفسه — الضربة القوية بتكسر الدفاع' }
+};
+function duelStyle(cfg) { return DUEL_STYLES[cfg.style] || null; }
 function duelStop() {
   if (!duel) return;
   cancelAnimationFrame(duel.raf);
@@ -3846,7 +3855,8 @@ function startDuel(cfg) {
     '<div class="duelHud">' +
       '<div class="dside"><div class="dname">' + esc(S.profile && S.profile.name ? S.profile.name : 'إنت') + '</div>' +
         '<div class="dbar"><i id="dPhp" style="width:100%;background:' + look.glow + '"></i></div></div>' +
-      '<div class="dside right"><div class="dname">' + esc(cfg.name) + (cfg.boss ? ' <span class="tag red">زعيم</span>' : '') + '</div>' +
+      '<div class="dside right"><div class="dname">' + esc(cfg.name) + (cfg.boss ? ' <span class="tag red">زعيم</span>' : '') +
+        (duelStyle(cfg) ? ' <span class="tag">' + duelStyle(cfg).n + '</span>' : '') + '</div>' +
         '<div class="dbar"><i id="dEhp" style="width:100%;background:#ff5d6c"></i></div></div>' +
     '</div>' +
     '<div class="duelMsg" id="duelMsg"></div>' +
@@ -3909,18 +3919,21 @@ function duelStep(d, dt) {
   if (!d.eAct && Math.abs(d.ex - targetE) > 0.005) d.ex += Math.sign(targetE - d.ex) * Math.min(0.22 * dt, Math.abs(targetE - d.ex));
   // enemy AI
   if (d.phase === 'fight' && !d.eAct && d.eCd <= 0) {
+    const st = duelStyle(d.cfg);
     const roll = Math.random();
-    const heavy = d.boss && roll < 0.34;
+    const heavy = st ? roll < st.heavy : (d.boss && roll < 0.34);
     d.eAct = { type: heavy ? 'heavy' : 'light', t0: performance.now(), dur: heavy ? 780 : 520, hit: false, heavy: heavy };
-    d.eCd = heavy ? 1750 : (d.boss ? 1050 : 1350);
+    d.eCd = heavy ? 1750 : (st ? st.cd : (d.boss ? 1050 : 1350));
     if (heavy) duelMsg('ضربة كبيرة جاية — اصد!');
-    else duelMsg('الخصم بيتحرك');
+    else duelMsg(st ? st.tell : 'الخصم بيتحرك');
+    if (st && st.n === 'سريع' && Math.random() < 0.35) d.eCd = 520;
   }
   // enemy impact
   if (d.eAct && !d.eAct.hit && d.eAct.p > 0.45) {
     d.eAct.hit = true;
     const blocked = d.pAct && d.pAct.type === 'block';
-    let dmg = Math.round((d.cfg.dmg || 6) * (d.eAct.heavy ? 1.9 : 1) * (0.85 + Math.random() * 0.3));
+    const stl = duelStyle(d.cfg);
+    let dmg = Math.round((d.cfg.dmg || 6) * (d.eAct.heavy ? 1.9 : 1) * (stl ? stl.dmg : 1) * (0.85 + Math.random() * 0.3));
     if (blocked) { dmg = Math.round(dmg * 0.25); duelMsg('صديت الضربة'); }
     else duelMsg('-' + dmg);
     d.php = Math.max(0, d.php - dmg);
@@ -3940,6 +3953,17 @@ function duelStep(d, dt) {
 function duelPlayerHit(d, mult, label) {
   const near = Math.abs(d.px - d.ex) < 0.2;
   if (!near) { d.px = d.ex - 0.14; }
+  const stl = duelStyle(d.cfg);
+  if (stl && stl.n === 'مراوغ' && Math.random() < 0.22) {
+    d.pops.push({ x: d.ex, y: 0.44, txt: 'راوغ', t: performance.now(), col: '#9fb3d9' });
+    duelMsg('راوغ الضربة — استنى');
+    return;
+  }
+  if (stl && stl.n === 'مدافع' && mult < 1.6 && Math.random() < 0.3) {
+    d.pops.push({ x: d.ex, y: 0.44, txt: 'دفاع', t: performance.now(), col: '#9fd0ff' });
+    duelMsg('صدها — جرب الضربة القوية');
+    return;
+  }
   const crit = Math.random() < 0.15;
   let dmg = Math.round((d.cfg.pdmg || 9) * mult * (crit ? 1.7 : 1) * (0.9 + Math.random() * 0.25));
   d.ehp = Math.max(0, d.ehp - dmg);
