@@ -1170,6 +1170,11 @@ const ARC_FOE = {
 function encBody(it, st) {
   const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
   const band = it.band;
+  if (st.phase === 'mid') {
+    return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا. أهل الجزيرة واقفين حواليك، وفيه غنيمة على الأرض، والزعيم لسه جوه.</div>' +
+      '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="help">ساعد أهل الجزيرة الأول</button>' +
+      '<button class="btn ghost block" style="margin-top:8px" data-act="encGo" data-c="loot">خد الغنيمة وروح للزعيم</button>';
+  }
   if (st.phase === 'boss') {
     return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا وباب الجزيرة اتفتح. جوه مستنيك ' + esc(foe.boss) + '، ومش هيسيبك تاخد حاجة من غير نزال.</div>' +
       '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="boss">واجه ' + esc(foe.boss) + '</button>';
@@ -1180,7 +1185,24 @@ function encBody(it, st) {
 }
 ACT.encGo = el => {
   if (!encState) return;
-  encFight(encState, el.dataset.c === 'boss');
+  const c = el.dataset.c;
+  if (c === 'help' || c === 'loot') {
+    const p = P();
+    if (c === 'help') {
+      p.rep += 2; p.ship.hp = Math.min(p.ship.max, p.ship.hp + 12);
+      encState.bossBuff = 0.15; encState.rewardRep = 2;
+      toast('ساعدتهم — المركب اتصلحت والسمعة زادت', 'good');
+    } else {
+      p.gold += 45; p.rep -= 1;
+      encState.bossBuff = 0; encState.rewardRep = 0;
+      toast('خدت 45 ذهب — والجزيرة شافتك', 'gold');
+    }
+    save();
+    encState.phase = 'boss';
+    renderIslandSheet();
+    return;
+  }
+  encFight(encState, c === 'boss');
 };
 function encFight(st, boss) {
   const it = islandById(st.i);
@@ -1188,11 +1210,11 @@ function encFight(st, boss) {
   const band = it.band, lvl = S.worlds.pirate.lvl;
   const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: 72 + band * 30, dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round((72 + band * 30) * (1 + (st.bossBuff || 0))), dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
     : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم' };
   cfg.onWin = () => {
     if (boss) { solveEnc(); }
-    else { st.phase = 'boss'; renderIslandSheet(); }
+    else { st.phase = 'mid'; renderIslandSheet(); }
   };
   cfg.onLose = () => {
     encFailShip(boss ? 14 : 8, boss ? 'الزعيم غلبك — رجعت للمركب' : 'اتضربت جامد — انسحبت');
@@ -4012,6 +4034,88 @@ function duelEnd(d, won) {
     else { if (cfg.onLose) cfg.onLose(false); }
   }, won ? 700 : 900);
 }
+function duelBackdrop(ctx, W, H, gy, world, t) {
+  if (world === 'pirate') {
+    const hz = gy;
+    const mg = ctx.createRadialGradient(W * 0.7, hz * 0.5, 0, W * 0.7, hz * 0.5, W * 0.5);
+    mg.addColorStop(0, 'rgba(150,220,235,.16)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg; ctx.fillRect(0, 0, W, hz);
+    ctx.fillStyle = '#06121a';
+    ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W * 0.1, hz - H * 0.05); ctx.lineTo(W * 0.2, hz);
+    ctx.lineTo(W * 0.72, hz); ctx.lineTo(W * 0.84, hz - H * 0.035); ctx.lineTo(W, hz); ctx.closePath(); ctx.fill();
+    shipSil(ctx, W * 0.22, hz - 2, Math.min(W, H) * 0.34, '#040c12');
+    ctx.strokeStyle = 'rgba(120,220,220,.10)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 16) ctx.lineTo(x, gy + 14 + i * 18 + Math.sin(x * 0.02 + t * 1.6 + i) * 3);
+      ctx.stroke();
+    }
+  } else if (world === 'sword') {
+    for (let layer = 0; layer < 2; layer++) {
+      for (let i = 0; i < 11; i++) {
+        const bx = ((i * 89 + layer * 37) % 100) / 100 * W;
+        const bh = H * (0.3 + ((i * 31) % 40) / 130) * (layer ? 1 : 0.82);
+        ctx.fillStyle = layer ? 'rgba(6,10,12,.85)' : 'rgba(10,16,18,.6)';
+        ctx.fillRect(bx + Math.sin(t * 0.7 + i) * 3, gy - bh, layer ? 6 : 4, bh);
+      }
+    }
+    const tx = W * 0.5, tw = Math.min(W, H) * 0.4;
+    ctx.fillStyle = 'rgba(8,10,18,.92)';
+    ctx.fillRect(tx - tw * 0.42, gy - H * 0.26, tw * 0.06, H * 0.26);
+    ctx.fillRect(tx + tw * 0.36, gy - H * 0.26, tw * 0.06, H * 0.26);
+    ctx.fillRect(tx - tw * 0.55, gy - H * 0.29, tw * 1.1, H * 0.03);
+    const lg = ctx.createRadialGradient(W * 0.16, gy - H * 0.1, 0, W * 0.16, gy - H * 0.1, H * 0.12);
+    lg.addColorStop(0, 'rgba(255,170,80,.3)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(W * 0.16, gy - H * 0.1, H * 0.12, 0, 7); ctx.fill();
+  } else if (world === 'martial') {
+    for (let i = 0; i < 3; i++) {
+      const lx = W * (0.2 + i * 0.3), ly = H * 0.12;
+      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ly); ctx.stroke();
+      const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 40);
+      lg.addColorStop(0, 'rgba(255,190,90,.55)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 40, 0, 7); ctx.fill();
+      const cg = ctx.createLinearGradient(lx, ly, lx, gy);
+      cg.addColorStop(0, 'rgba(255,200,120,.13)'); cg.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.moveTo(lx - 14, ly); ctx.lineTo(lx + 14, ly);
+      ctx.lineTo(lx + W * 0.14, gy); ctx.lineTo(lx - W * 0.14, gy); ctx.closePath(); ctx.fill();
+    }
+    for (let i = 0; i < 26; i++) {
+      const cx2 = ((i * 137) % 100) / 100 * W, cy2 = gy * (0.35 + ((i * 71) % 50) / 160);
+      ctx.fillStyle = 'rgba(255,190,110,' + (0.08 + ((i * 29) % 40) / 300) + ')';
+      ctx.beginPath(); ctx.arc(cx2, cy2 + Math.sin(t + i) * 2, 1.6 + (i % 3), 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(230,230,240,.16)'; ctx.lineWidth = 2;
+    for (let i = 1; i <= 2; i++) {
+      const ry = gy + 8 + i * 16;
+      ctx.beginPath(); ctx.moveTo(0, ry); ctx.quadraticCurveTo(W / 2, ry + 10, W, ry); ctx.stroke();
+    }
+  } else {
+    const cx = W * 0.5, cy = gy * 0.5, rr = Math.min(W, H) * 0.22;
+    const og = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr * 2);
+    og.addColorStop(0, 'rgba(150,120,255,.2)'); og.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, rr * 2, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.15);
+    ctx.strokeStyle = 'rgba(190,170,255,.4)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.7, 0, 7); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * 6.283;
+      ctx.save(); ctx.rotate(a); ctx.translate(0, -rr);
+      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    for (let i = 0; i < 4; i++) {
+      const ax = W * (0.1 + i * 0.26), aw = W * 0.11;
+      ctx.fillStyle = 'rgba(120,150,255,.06)';
+      ctx.beginPath(); ctx.moveTo(ax - aw / 2, gy); ctx.lineTo(ax - aw / 2, H * 0.1 + aw);
+      ctx.quadraticCurveTo(ax, H * 0.06, ax + aw / 2, H * 0.1 + aw); ctx.lineTo(ax + aw / 2, gy);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
 function duelDraw(ctx, d) {
   const W = d.W || 390, H = d.H || 640, look = d.look;
   const sh = d.shake || 0;
@@ -4027,12 +4131,8 @@ function duelDraw(ctx, d) {
   ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 5, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(225,238,255,.55)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
   // far silhouettes
-  ctx.fillStyle = 'rgba(0,0,0,.35)';
   const gy = H * 0.64;
-  for (let i = 0; i < 6; i++) {
-    const bx = (i * 0.19 + 0.02) * W, bh = H * (0.05 + ((i * 37) % 7) / 60);
-    ctx.fillRect(bx, gy - bh, W * 0.1, bh);
-  }
+  duelBackdrop(ctx, W, H, gy, d.world, d.t || 0);
   // floor
   const fg = ctx.createLinearGradient(0, gy, 0, H);
   fg.addColorStop(0, look.floor); fg.addColorStop(1, '#03060a');
