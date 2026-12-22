@@ -2612,7 +2612,7 @@ function startField(world) {
   }
   function draw(ctx, W, H, zoom, st, cfg, dt) {
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const g = ctx.createLinearGradient(0, 0, 0, H);
     if (cfg.ground === 'wood') { g.addColorStop(0, '#1a1208'); g.addColorStop(1, '#0a0703'); }
     else if (cfg.ground === 'marble') { g.addColorStop(0, '#141026'); g.addColorStop(1, '#07050f'); }
