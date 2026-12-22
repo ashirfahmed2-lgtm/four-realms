@@ -184,6 +184,54 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
   #overlay{left:50%;right:auto;width:480px;transform:translateX(-50%)}
   #toast{left:50%;right:auto;width:480px;transform:translateX(-50%)}
 }
+
+/* ---------- world icon grid ---------- */
+.worldgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.wicon{position:relative;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,#141f36,#080e1a);
+  padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden;
+  box-shadow:0 12px 26px rgba(0,0,0,.45);min-height:150px;transition:transform .12s ease}
+.wicon:active{transform:scale(.96)}
+.wicon .halo{position:absolute;inset:-40% -20% auto;height:150px;border-radius:50%;filter:blur(34px);opacity:.55;pointer-events:none}
+.wicon svg{width:66px;height:66px;position:relative;z-index:2;filter:drop-shadow(0 6px 12px rgba(0,0,0,.55))}
+.wicon .wname{font-size:14.5px;font-weight:900;z-index:2;letter-spacing:.2px}
+.wicon .wsub{font-size:10.5px;color:var(--dim);z-index:2;text-align:center;line-height:1.5;min-height:28px}
+.wicon .wprog{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;z-index:2}
+.wicon .wprog span{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim)}
+.wicon.pirate{border-color:#1f6f7a}.wicon.pirate .halo{background:#2fd3c3}
+.wicon.sword{border-color:#7a2233}.wicon.sword .halo{background:#ff5d6c}
+.wicon.martial{border-color:#7a4c1f}.wicon.martial .halo{background:#ff9b3d}
+.wicon.arcane{border-color:#4a2478}.wicon.arcane .halo{background:#a97bff}
+.wicon .wlock{position:absolute;top:8px;left:10px;font-size:10px;color:var(--dim);z-index:2}
+
+/* ---------- third-person field ---------- */
+#fieldWrap{position:relative;flex:1;overflow:hidden;background:#05090f}
+#fieldCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#spotBtn{position:absolute;bottom:calc(150px + var(--safe-b));left:50%;transform:translateX(-50%);z-index:5;max-width:80vw;
+  font-size:13px;padding:11px 18px;animation:pulseBtn 1.6s infinite}
+@keyframes pulseBtn{0%,100%{box-shadow:0 6px 18px rgba(242,193,78,.25)}50%{box-shadow:0 6px 26px rgba(242,193,78,.6)}}
+.fieldHint{position:absolute;top:calc(50px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:3;font-size:11px;
+  color:#a9bcd8;background:rgba(6,12,22,.72);padding:5px 10px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+
+/* ---------- world intro ---------- */
+#overlay.introWrap{background:#03050a;align-items:stretch}
+.intro{position:absolute;inset:0;overflow-y:auto;padding:calc(30px + var(--safe-t)) 20px calc(28px + var(--safe-b));
+  background:radial-gradient(circle at 50% 8%,var(--wc,#2fd3c3) 0%,rgba(6,10,18,.9) 42%,#04060c 78%);
+  display:flex;flex-direction:column;justify-content:center;animation:introIn .5s ease}
+@keyframes introIn{from{transform:scale(1.03)}to{transform:none}}
+.intro .glyph{font-size:44px;text-align:center;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+.intro .kicker{text-align:center;font-size:11px;letter-spacing:4px;color:rgba(255,255,255,.55);margin-top:8px}
+.intro h1{text-align:center;font-size:30px;margin:2px 0 0;font-weight:900;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+.intro .rule{width:64px;height:2px;margin:12px auto 18px;background:linear-gradient(90deg,transparent,var(--wc,#2fd3c3),transparent)}
+.intro p{font-size:13.5px;line-height:2.05;color:#dbe4f6;margin:0 0 12px;animation:fadeUp .6s ease both}
+.intro p.hi{color:#fff;border-right:2px solid var(--wc,#2fd3c3);padding-right:10px;background:rgba(255,255,255,.03);border-radius:0 10px 10px 0}
+.intro p:nth-of-type(1){animation-delay:.12s}
+.intro p:nth-of-type(2){animation-delay:.34s}
+.intro p:nth-of-type(3){animation-delay:.56s}
+.intro p:nth-of-type(4){animation-delay:.78s}
+@keyframes fadeUp{from{transform:translateY(10px)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){.intro,.intro p,.intro .enter{animation:none!important}}
+.intro .enter{margin-top:14px;animation:fadeUp .6s ease 1s both}
+.intro .foot{text-align:center;font-size:10.5px;color:rgba(255,255,255,.4);margin-top:12px}
 </style>
 </head>
 <body>
@@ -705,15 +753,60 @@ function startSea() {
       const info = $('#seaInfo');
       if (info) info.textContent = nD < 100 ? 'واقف جنب ' + nIsl.name + ' — اضغط الزرار الدهبي' : 'أقرب جزيرة لسه: ' + nIsl.name + ' · ' + Math.round(nD) + ' وحدة';
     }
-    // ship
+    // ship (with the captain standing at the stern, seen from behind)
     const sx = W / 2, sy = H / 2;
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate((sea.heading || -Math.PI / 2) + Math.PI / 2);
+    const bob = Math.sin(sea.t * 1.8) * 1.6;
+    ctx.save();
+    ctx.translate(sx, sy + bob);
+    const shipGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
+    shipGlow.addColorStop(0, 'rgba(242,193,78,.22)'); shipGlow.addColorStop(1, 'rgba(242,193,78,0)');
+    ctx.fillStyle = shipGlow; ctx.beginPath(); ctx.arc(0, 0, 54, 0, 7); ctx.fill();
+    ctx.scale(1.55, 1.55);
+    ctx.rotate((sea.heading || -Math.PI / 2) + Math.PI / 2);
     if (sea.moving) {
-      ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(0, 30 + Math.sin(sea.t * 12) * 4); ctx.lineTo(6, 14);
-      ctx.fillStyle = 'rgba(140,240,230,.28)'; ctx.fill();
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.moveTo(-14 - k * 4, 22 + k * 6);
+        ctx.quadraticCurveTo(0, 40 + k * 12 + Math.sin(sea.t * 8 + k) * 3, 14 + k * 4, 22 + k * 6);
+        ctx.strokeStyle = 'rgba(140,240,230,' + (0.30 - k * 0.08) + ')'; ctx.lineWidth = 2.4 - k * 0.5; ctx.stroke();
+      }
     }
-    ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 12); ctx.lineTo(0, 6); ctx.lineTo(-11, 12); ctx.closePath();
-    ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#fff3c9'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -30);
+    ctx.quadraticCurveTo(17, -12, 15, 16);
+    ctx.quadraticCurveTo(12, 26, 0, 26);
+    ctx.quadraticCurveTo(-12, 26, -15, 16);
+    ctx.quadraticCurveTo(-17, -12, 0, -30);
+    ctx.closePath();
+    ctx.fillStyle = '#5b3a1c'; ctx.strokeStyle = '#c9932f'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.quadraticCurveTo(12, -10, 11, 14);
+    ctx.quadraticCurveTo(8, 21, 0, 21);
+    ctx.quadraticCurveTo(-8, 21, -11, 14);
+    ctx.quadraticCurveTo(-12, -10, 0, -24);
+    ctx.closePath();
+    ctx.fillStyle = '#a8763c'; ctx.fill();
+    ctx.fillStyle = '#3a2a18'; ctx.fillRect(-1.6, -14, 3.2, 26);
+    const sag = sea.moving ? 3 + Math.sin(sea.t * 6) * 1.5 : 0;
+    ctx.beginPath();
+    ctx.moveTo(2, -13); ctx.quadraticCurveTo(14 + sag, -2, 2, 9);
+    ctx.closePath(); ctx.fillStyle = '#f3ead6'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-2, -13); ctx.quadraticCurveTo(-14 - sag, -2, -2, 9);
+    ctx.closePath(); ctx.fillStyle = '#e2d3b6'; ctx.fill();
+    ctx.save(); ctx.translate(0, 13);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 5, 7, 2.6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1d2740';
+    ctx.beginPath(); ctx.moveTo(-5.5, -6); ctx.lineTo(5.5, -6); ctx.lineTo(4.6, 5); ctx.lineTo(-4.6, 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f2c14e'; ctx.fillRect(-4.6, -1, 9.2, 1.6);
+    ctx.fillStyle = '#e8c39a'; ctx.beginPath(); ctx.arc(0, -9, 3.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#141018'; ctx.beginPath(); ctx.arc(0, -9.6, 3.6, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#1b2338';
+    ctx.beginPath(); ctx.ellipse(0, -12, 6.4, 2.4, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -13.4, 3.4, 2.6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f2c14e'; ctx.fillRect(-1, -15.6, 2, 1.4);
+    ctx.restore();
     ctx.restore();
 
     // minimap
@@ -1219,8 +1312,9 @@ VIEWS.sword = {
     const w = SW();
     if (!w.path) return swordPathScreen();
     if (!w.clan) return swordClanScreen();
-    return swordHomeScreen();
-  }
+    return fieldTpl('sword', 'السيوف', '<button class="iconbtn" data-act="swMissions">📜</button>');
+  },
+  mount() { if (SW().path && SW().clan) startField('sword'); }
 };
 function swordPathScreen() {
   return '<div class="screen"><div class="scroll" style="padding-top:calc(28px + var(--safe-t))">' +
@@ -1523,8 +1617,9 @@ VIEWS.martial = {
   tpl() {
     const w = MA();
     if (!w.school) return martialSchoolScreen();
-    return martialHomeScreen();
-  }
+    return fieldTpl('martial', 'المصارعة', '<button class="iconbtn" data-act="maMissions">📜</button>');
+  },
+  mount() { if (MA().school) startField('martial'); }
 };
 function martialSchoolScreen() {
   let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
@@ -1773,8 +1868,9 @@ VIEWS.arcane = {
   tpl() {
     const w = AR();
     if (!w.academy) return arcaneAcademyScreen();
-    return arcaneHomeScreen();
-  }
+    return fieldTpl('arcane', 'السحر', '<button class="iconbtn" data-act="arMissions">📜</button>');
+  },
+  mount() { if (AR().academy) startField('arcane'); }
 };
 function arcaneAcademyScreen() {
   let html = '<div class="screen">' + topbar('عالم علماء السحر', 'toWorlds') + '<div class="scroll">' +
@@ -1800,7 +1896,7 @@ function spellCalc(e, s, u, inten) {
   if (acad === 'void' && (e.id === 'shadow' || e.id === 'arcane')) pow *= 1.15;
   let cost = 6 * e.mana * s.mana * u.mana * (1 + 0.15 * (inten - 1));
   if (acad === 'star') cost *= 0.8;
-  let stab = 0.42 + e.stab + s.stab + inten * -0.05;
+  let stab = 0.58 + e.stab + s.stab + inten * -0.05;
   if (acad === 'tide') stab += 0.15;
   stab = clamp(stab, 0.08, 0.96);
   return { power: Math.round(pow), cost: Math.max(3, Math.round(cost)), stab: Math.round(stab * 100) };
@@ -1933,7 +2029,7 @@ ACT.arFight = () => {
   const boss = w.wins >= 6 && !w.flags.dean;
   arFight = {
     name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
-    ehp: boss ? 340 : 80 + w.lvl * 24, emax: boss ? 340 : 80 + w.lvl * 24,
+    ehp: boss ? 340 : 70 + w.lvl * 20, emax: boss ? 340 : 70 + w.lvl * 20,
     eatk: boss ? 24 : 9 + w.lvl * 2.6, mana: w.mana, pmax: w.maxMana, over: false,
     shield: 0, stun: 0, log: 'المختبر اتحوّل لحلبة…', boss: boss
   };
@@ -1999,7 +2095,7 @@ ACT.arCast = el => {
     w.hp = w.hp;
     f.log = txt + ' · الخصم ضرب ' + d;
     // mana is our health here: reflect damage into mana pool
-    f.mana = Math.max(0, f.mana - d * 0.42);
+    f.mana = Math.max(0, f.mana - d * 0.34);
     if (f.mana <= 0) return arLose();
   }
   w.mana = Math.round(f.mana);
@@ -2029,6 +2125,503 @@ function arLose() {
     '<button class="btn block primary" data-act="arDone">تمام</button>', { center: true });
 }
 ACT.arDone = () => { arFight = null; closeSheet(); refresh(); };
+
+
+/* ============================================================
+   THIRD-PERSON FIELD — a visible hero you walk around
+   ============================================================ */
+const FIELD = {
+  sword: {
+    w: 1500, h: 1150, start: { x: 750, y: 830 },
+    ground: 'stone',
+    hero: { skin: '#e8c39a', hair: '#141018', cloth: '#1b1b26', cloak: '#8b1e2f', accent: '#ff5d6c', gear: 'sword', sash: '#f2c14e' },
+    props: [
+      { t: 'torii', x: 300, y: 420, c: '#8b1e2f' }, { t: 'torii', x: 1200, y: 420, c: '#8b1e2f' },
+      { t: 'tree', x: 180, y: 700, c: '#1f3b2e' }, { t: 'tree', x: 1320, y: 700, c: '#1f3b2e' },
+      { t: 'tree', x: 480, y: 250, c: '#1f3b2e' }, { t: 'tree', x: 1020, y: 250, c: '#1f3b2e' },
+      { t: 'banner', x: 560, y: 560, c: '#ff5d6c' }, { t: 'banner', x: 940, y: 560, c: '#a97bff' },
+      { t: 'dummy', x: 380, y: 560 }, { t: 'dummy', x: 1120, y: 560 },
+      { t: 'lantern', x: 660, y: 700 }, { t: 'lantern', x: 840, y: 700 },
+      { t: 'rock', x: 250, y: 950 }, { t: 'rock', x: 1260, y: 950 },
+      { t: 'tree', x: 520, y: 1010 }, { t: 'tree', x: 980, y: 1010 },
+      { t: 'lantern', x: 640, y: 950 }, { t: 'lantern', x: 860, y: 950 }
+    ],
+    spots: [
+      { x: 750, y: 610, label: 'ساحة النزال', icon: '⚔', act: () => startSwordFight('duel') },
+      { x: 450, y: 470, label: 'حارس الرتبة', icon: '🏯', act: () => startSwordFight('rank') },
+      { x: 1050, y: 470, label: 'حرب العشائر', icon: '🚩', act: () => startSwordFight('clanwar') },
+      { x: 750, y: 330, label: 'قاعة الزعيم', icon: '👹', act: () => startSwordFight('boss') },
+      { x: 300, y: 840, label: 'بطاقة الشخصية', icon: '📋', act: () => openSwordCard() },
+      { x: 1200, y: 840, label: 'الحكاية', icon: '📖', act: () => ACT.openStory({ dataset: { w: 'sword' } }) }
+    ]
+  },
+  martial: {
+    w: 1500, h: 1150, start: { x: 750, y: 880 },
+    ground: 'wood',
+    hero: { skin: '#d9a978', hair: '#20140c', cloth: '#2b1a12', cloak: '#c25a1e', accent: '#ff9b3d', gear: 'gloves', sash: '#ffd9a8' },
+    props: [
+      { t: 'ring', x: 750, y: 500, c: '#ff9b3d' },
+      { t: 'bag', x: 330, y: 600 }, { t: 'bag', x: 1170, y: 600 },
+      { t: 'banner', x: 480, y: 330, c: '#ff9b3d' }, { t: 'banner', x: 1020, y: 330, c: '#ff5d6c' },
+      { t: 'bench', x: 250, y: 820 }, { t: 'bench', x: 1250, y: 820 },
+      { t: 'lantern', x: 560, y: 820 }, { t: 'lantern', x: 940, y: 820 },
+      { t: 'rock', x: 180, y: 300 }, { t: 'rock', x: 1330, y: 300 },
+      { t: 'bench', x: 500, y: 1000 }, { t: 'bench', x: 1000, y: 1000 },
+      { t: 'bag', x: 330, y: 900 }, { t: 'bag', x: 1170, y: 900 }
+    ],
+    spots: [
+      { x: 750, y: 500, label: 'الحلبة', icon: '🥊', act: () => ACT.maFight() },
+      { x: 400, y: 760, label: 'استراحة', icon: '💧', act: () => ACT.maRest() },
+      { x: 1100, y: 760, label: 'بطاقة الشخصية', icon: '📋', act: () => openMartialCard() },
+      { x: 750, y: 300, label: 'لوحة المهام', icon: '📜', act: () => ACT.maMissions() }
+    ]
+  },
+  arcane: {
+    w: 1500, h: 1150, start: { x: 750, y: 860 },
+    ground: 'marble',
+    hero: { skin: '#e3c6a5', hair: '#2a1f3d', cloth: '#241b3d', cloak: '#4b2d85', accent: '#a97bff', gear: 'staff', sash: '#5ad1ff' },
+    props: [
+      { t: 'pillar', x: 300, y: 380 }, { t: 'pillar', x: 1200, y: 380 },
+      { t: 'pillar', x: 300, y: 820 }, { t: 'pillar', x: 1200, y: 820 },
+      { t: 'shelf', x: 520, y: 320 }, { t: 'shelf', x: 980, y: 320 },
+      { t: 'desk', x: 750, y: 430 }, { t: 'brazier', x: 470, y: 700, c: '#a97bff' }, { t: 'brazier', x: 1030, y: 700, c: '#5ad1ff' },
+      { t: 'orb', x: 750, y: 640, c: '#d9c6ff' },
+      { t: 'rock', x: 180, y: 560 }, { t: 'rock', x: 1320, y: 560 },
+      { t: 'brazier', x: 560, y: 970, c: '#5ad1ff' }, { t: 'brazier', x: 940, y: 970, c: '#a97bff' },
+      { t: 'pillar', x: 430, y: 1030 }, { t: 'pillar', x: 1070, y: 1030 }
+    ],
+    spots: [
+      { x: 700, y: 430, label: 'المختبر', icon: '🧪', act: () => openInvent() },
+      { x: 1000, y: 620, label: 'حلبة النزال', icon: '⚔', act: () => ACT.arFight() },
+      { x: 380, y: 700, label: 'بطاقة الشخصية', icon: '📋', act: () => openArcaneCard() },
+      { x: 1150, y: 880, label: 'المهام', icon: '📜', act: () => ACT.arMissions() }
+    ]
+  }
+};
+let fieldStop = null, fieldNear = null;
+
+function fieldTpl(world, title, extra) {
+  const w = S.worlds[world];
+  let pills = '';
+  if (world === 'sword') pills = '<span class="pill">❤ <b>' + w.hp + '</b></span><span class="pill">🌀 <b>' + w.ki + '</b></span><span class="pill">⭐ <b>' + w.lvl + '</b></span>';
+  if (world === 'martial') pills = '<span class="pill">❤ <b>' + w.hp + '</b></span><span class="pill">⚡ <b>' + w.stam + '</b></span><span class="pill">⭐ <b>' + w.lvl + '</b></span>';
+  if (world === 'arcane') pills = '<span class="pill">🔮 <b>' + w.mana + '</b></span><span class="pill">🔬 <b>' + w.research + '</b></span><span class="pill">⭐ <b>' + w.lvl + '</b></span>';
+  return '<div class="screen">' + topbar(title, 'toWorlds', extra) +
+    '<div id="fieldWrap">' +
+    '<canvas id="fieldCanvas"></canvas>' +
+    '<div class="mapHud">' + pills + '</div>' +
+    '<div class="fieldHint" id="fieldHint">اسحب الجويستيك عشان تمشي</div>' +
+    '<div id="joystick"><div id="joyKnob"></div></div>' +
+    '<button class="btn gold hidden" id="spotBtn" data-act="fieldSpot">⚔</button>' +
+    '</div></div>';
+}
+function bindJoystick(joy, knob, out) {
+  if (!joy || joy.__b) return;
+  joy.__b = true;
+  let id = null;
+  const set = (dx, dy) => {
+    const R = 35, d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
+    knob.style.left = (35 + dx * k) + 'px';
+    knob.style.top = (35 + dy * k) + 'px';
+    out.x = dx / R; out.y = dy / R;
+  };
+  joy.addEventListener('pointerdown', e => {
+    id = e.pointerId; joy.setPointerCapture(id); out.active = true;
+    const r = joy.getBoundingClientRect(); set(e.clientX - r.left - 59, e.clientY - r.top - 59); e.preventDefault();
+  });
+  joy.addEventListener('pointermove', e => {
+    if (id !== e.pointerId || !out.active) return;
+    const r = joy.getBoundingClientRect(); set(e.clientX - r.left - 59, e.clientY - r.top - 59); e.preventDefault();
+  });
+  const end = e => { if (id !== e.pointerId) return; out.active = false; out.x = 0; out.y = 0; knob.style.left = '35px'; knob.style.top = '35px'; id = null; };
+  joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+}
+
+function startField(world) {
+  const canvas = $('#fieldCanvas');
+  if (!canvas) return;
+  const cfg = FIELD[world];
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1, zoom = 1;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    zoom = clamp(Math.min(W, H) / 380, 0.85, 1.5);
+  }
+  resize();
+  const onResize = () => resize();
+  window.addEventListener('resize', onResize);
+  const st = { x: cfg.start.x, y: cfg.start.y, vx: 0, vy: 0, fx: 0, fy: -1, t: 0, cam: { x: cfg.start.x, y: cfg.start.y }, joy: { x: 0, y: 0, active: false } };
+  bindJoystick($('#joystick'), $('#joyKnob'), st.joy);
+  const speed = 165;
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    st.t += dt;
+    const jx = st.joy.x, jy = st.joy.y, mag = Math.hypot(jx, jy);
+    const tvx = mag > 0.12 ? (jx / Math.max(mag, 1)) * speed * Math.min(1, mag) : 0;
+    const tvy = mag > 0.12 ? (jy / Math.max(mag, 1)) * speed * Math.min(1, mag) : 0;
+    st.vx += (tvx - st.vx) * Math.min(1, dt * 9);
+    st.vy += (tvy - st.vy) * Math.min(1, dt * 9);
+    st.x = clamp(st.x + st.vx * dt, 60, cfg.w - 60);
+    st.y = clamp(st.y + st.vy * dt, 60, cfg.h - 60);
+    if (Math.hypot(st.vx, st.vy) > 12) { st.fx = st.vx; st.fy = st.vy; }
+    st.cam.x += (st.x - st.cam.x) * Math.min(1, dt * 6);
+    st.cam.y += (st.y - st.cam.y) * Math.min(1, dt * 6);
+    st.cam.x = clamp(st.cam.x, W / (2 * zoom), cfg.w - W / (2 * zoom));
+    st.cam.y = clamp(st.cam.y, H / (2 * zoom), cfg.h - H / (2 * zoom));
+    // nearest spot
+    let near = null, nd = 1e9;
+    cfg.spots.forEach(sp => { const d = Math.hypot(sp.x - st.x, sp.y - st.y); if (d < nd) { nd = d; near = sp; } });
+    fieldNear = nd < 78 ? near : null;
+    const btn = $('#spotBtn'), hint = $('#fieldHint');
+    if (btn) {
+      if (fieldNear) { btn.classList.remove('hidden'); btn.textContent = (fieldNear.icon || '') + ' ' + fieldNear.label; }
+      else btn.classList.add('hidden');
+    }
+    if (hint) hint.style.opacity = fieldNear ? '0' : '1';
+    draw(ctx, W, H, zoom, st, cfg, dt);
+    fieldStop = requestAnimationFrame(frame);
+  }
+  function draw(ctx, W, H, zoom, st, cfg, dt) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    if (cfg.ground === 'wood') { g.addColorStop(0, '#1a1208'); g.addColorStop(1, '#0a0703'); }
+    else if (cfg.ground === 'marble') { g.addColorStop(0, '#141026'); g.addColorStop(1, '#07050f'); }
+    else { g.addColorStop(0, '#0e1a18'); g.addColorStop(1, '#050a09'); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-st.cam.x, -st.cam.y);
+    // floor pattern
+    const step = cfg.ground === 'wood' ? 90 : 110;
+    ctx.strokeStyle = cfg.ground === 'wood' ? 'rgba(255,180,90,.06)' : 'rgba(120,220,220,.05)';
+    ctx.lineWidth = 1;
+    const x0 = Math.floor((st.cam.x - W / 2 / zoom) / step) * step, x1 = st.cam.x + W / 2 / zoom;
+    const y0 = Math.floor((st.cam.y - H / 2 / zoom) / step) * step, y1 = st.cam.y + H / 2 / zoom;
+    for (let x = x0; x < x1; x += step) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+    for (let y = y0; y < y1; y += step) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
+    // world edge glow
+    ctx.strokeStyle = 'rgba(120,180,220,.12)'; ctx.lineWidth = 6;
+    ctx.strokeRect(30, 30, cfg.w - 60, cfg.h - 60);
+    // spots
+    cfg.spots.forEach(sp => {
+      const pulse = 0.5 + 0.5 * Math.sin(st.t * 2 + sp.x * 0.01);
+      const r = 46 + pulse * 6;
+      const grd = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, r);
+      grd.addColorStop(0, 'rgba(242,193,78,.30)');
+      grd.addColorStop(1, 'rgba(242,193,78,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(242,193,78,' + (0.25 + pulse * 0.35) + ')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 30, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,200,.9)'; ctx.font = '600 13px "Noto Kufi Arabic",Tahoma,sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(sp.label, sp.x, sp.y - 40);
+    });
+    // props
+    cfg.props.forEach(pr => drawProp(ctx, pr, st.t));
+    // hero
+    drawHero(ctx, st.x, st.y, st.fx, st.fy, st.t * 7, cfg.hero, Math.hypot(st.vx, st.vy) > 12);
+    // dust
+    if (Math.hypot(st.vx, st.vy) > 40) {
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * 6.28, rr = 8 + Math.random() * 14;
+        ctx.fillStyle = 'rgba(200,200,200,' + (0.05 + Math.random() * 0.08) + ')';
+        ctx.beginPath(); ctx.arc(st.x + Math.cos(a) * rr, st.y + Math.sin(a) * rr * 0.4, 2 + Math.random() * 2, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // vignette
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+  window.__fieldStop = () => { cancelAnimationFrame(fieldStop); window.removeEventListener('resize', onResize); };
+  fieldStop = requestAnimationFrame(frame);
+}
+function drawProp(ctx, pr, t) {
+  const x = pr.x, y = pr.y;
+  ctx.save();
+  if (pr.t === 'tree') {
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 26, 9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2a1d13'; ctx.fillRect(x - 5, y - 26, 10, 30);
+    ctx.fillStyle = pr.c || '#1f3b2e';
+    ctx.beginPath(); ctx.arc(x, y - 44, 30, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 20, y - 30, 20, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 20, y - 32, 22, 0, 7); ctx.fill();
+  } else if (pr.t === 'torii') {
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 40, 12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = pr.c || '#8b1e2f';
+    ctx.fillRect(x - 32, y - 80, 9, 84); ctx.fillRect(x + 23, y - 80, 9, 84);
+    ctx.fillRect(x - 46, y - 88, 92, 9); ctx.fillRect(x - 40, y - 70, 80, 7);
+  } else if (pr.t === 'banner') {
+    ctx.fillStyle = '#2a1d13'; ctx.fillRect(x - 2, y - 80, 4, 82);
+    ctx.fillStyle = pr.c || '#ff5d6c'; ctx.globalAlpha = .85;
+    ctx.fillRect(x + 2, y - 78, 26, 46); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 8, y - 64, 14, 3); ctx.fillRect(x + 8, y - 54, 14, 3);
+  } else if (pr.t === 'dummy') {
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 18, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a3a25'; ctx.fillRect(x - 4, y - 40, 8, 44);
+    ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.arc(x, y - 52, 12, 0, 7); ctx.fill();
+    ctx.fillRect(x - 18, y - 42, 36, 7);
+  } else if (pr.t === 'lantern') {
+    ctx.fillStyle = '#2a1d13'; ctx.fillRect(x - 2, y - 46, 4, 48);
+    const gl = ctx.createRadialGradient(x, y - 50, 2, x, y - 50, 26);
+    gl.addColorStop(0, 'rgba(255,210,120,.55)'); gl.addColorStop(1, 'rgba(255,210,120,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 50, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y - 50, 6, 0, 7); ctx.fill();
+  } else if (pr.t === 'rock') {
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 22, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2b3440'; ctx.beginPath(); ctx.ellipse(x, y - 8, 20, 15, 0.3, 0, 7); ctx.fill();
+  } else if (pr.t === 'ring') {
+    ctx.strokeStyle = pr.c || '#ff9b3d'; ctx.lineWidth = 5; ctx.globalAlpha = .55;
+    ctx.beginPath(); ctx.ellipse(x, y, 120, 60, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, 96, 46, 0, 0, 7); ctx.stroke();
+  } else if (pr.t === 'bag') {
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 16, 6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2418'; ctx.fillRect(x - 3, y - 46, 6, 50);
+    ctx.fillStyle = '#7a3d12'; ctx.beginPath(); ctx.ellipse(x, y - 48, 16, 24, 0, 0, 7); ctx.fill();
+  } else if (pr.t === 'bench') {
+    ctx.fillStyle = '#3a2a18'; ctx.fillRect(x - 40, y - 14, 80, 10);
+    ctx.fillRect(x - 34, y - 4, 7, 12); ctx.fillRect(x + 27, y - 4, 7, 12);
+  } else if (pr.t === 'pillar') {
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 24, 8, 0, 0, 7); ctx.fill();
+    const pg = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
+    pg.addColorStop(0, '#2a2350'); pg.addColorStop(.5, '#4a3f7a'); pg.addColorStop(1, '#2a2350');
+    ctx.fillStyle = pg; ctx.fillRect(x - 14, y - 120, 28, 126);
+    ctx.fillStyle = '#5c4f92'; ctx.fillRect(x - 20, y - 130, 40, 12); ctx.fillRect(x - 20, y - 2, 40, 10);
+  } else if (pr.t === 'shelf') {
+    ctx.fillStyle = '#2a1d33'; ctx.fillRect(x - 60, y - 90, 120, 92);
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = ['#a97bff', '#5ad1ff', '#ff9b3d', '#4ade80'][i % 4];
+      ctx.globalAlpha = .55;
+      ctx.fillRect(x - 52 + (i % 6) * 18, y - 80 + Math.floor(i / 6) * 42, 12, 30);
+      ctx.globalAlpha = 1;
+    }
+  } else if (pr.t === 'desk') {
+    ctx.fillStyle = '#3a2b52'; ctx.fillRect(x - 46, y - 40, 92, 12);
+    ctx.fillRect(x - 40, y - 28, 8, 30); ctx.fillRect(x + 32, y - 28, 8, 30);
+    ctx.fillStyle = '#d9c6ff'; ctx.fillRect(x - 18, y - 50, 16, 10);
+    ctx.fillStyle = '#8be0ff'; ctx.beginPath(); ctx.arc(x + 22, y - 46, 7, 0, 7); ctx.fill();
+  } else if (pr.t === 'brazier') {
+    ctx.fillStyle = '#2a2350'; ctx.fillRect(x - 4, y - 30, 8, 32);
+    const f = 0.6 + 0.4 * Math.sin(t * 4 + x);
+    const gl = ctx.createRadialGradient(x, y - 44, 2, x, y - 44, 34);
+    gl.addColorStop(0, pr.c || '#a97bff'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.5 + f * 0.3; ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(x, y - 44, 34, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = pr.c || '#a97bff'; ctx.beginPath(); ctx.arc(x, y - 44, 7 + f * 2, 0, 7); ctx.fill();
+  } else if (pr.t === 'orb') {
+    const f = 0.5 + 0.5 * Math.sin(t * 2);
+    const gl = ctx.createRadialGradient(x, y - 40, 3, x, y - 40, 60);
+    gl.addColorStop(0, 'rgba(217,198,255,.55)'); gl.addColorStop(1, 'rgba(217,198,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 40, 60, 0, 7); ctx.fill();
+    ctx.fillStyle = pr.c || '#d9c6ff'; ctx.beginPath(); ctx.arc(x, y - 40, 12 + f * 2, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(169,123,255,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y - 40, 34, 12, t * 0.6, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawHero(ctx, x, y, dx, dy, phase, st, moving) {
+  const m = Math.hypot(dx, dy) || 1;
+  const ux = dx / m, uy = dy / m;
+  const facingDown = uy > 0.45, facingUp = uy < -0.45;
+  const swing = moving ? Math.sin(phase) * 6 : 0;
+  const bob = moving ? Math.abs(Math.sin(phase)) * 2.2 : Math.sin(phase * 0.25) * 0.7;
+  const flip = ux < -0.2 ? -1 : 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.22, 1.22);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 17, 6, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -bob);
+  // legs
+  ctx.fillStyle = '#1a1a22';
+  ctx.fillRect(-8 + swing * 0.4, -18, 6, 18);
+  ctx.fillRect(2 - swing * 0.4, -18, 6, 18);
+  // feet
+  ctx.fillStyle = '#0d0d12';
+  ctx.fillRect(-9 + swing * 0.4, -3, 8, 4);
+  ctx.fillRect(1 - swing * 0.4, -3, 8, 4);
+  // cloak / body
+  ctx.fillStyle = st.cloak;
+  ctx.beginPath();
+  ctx.moveTo(-13, -50); ctx.quadraticCurveTo(-17, -22, -11, -16);
+  ctx.lineTo(11, -16); ctx.quadraticCurveTo(17, -22, 13, -50); ctx.closePath(); ctx.fill();
+  // torso
+  ctx.fillStyle = st.cloth;
+  ctx.beginPath();
+  ctx.moveTo(-10, -50); ctx.lineTo(10, -50); ctx.lineTo(9, -20); ctx.lineTo(-9, -20); ctx.closePath(); ctx.fill();
+  // sash
+  ctx.fillStyle = st.sash || '#f2c14e';
+  ctx.fillRect(-9, -30, 18, 4);
+  // arms
+  ctx.fillStyle = st.cloth;
+  ctx.fillRect(-14, -48 + swing * 0.3, 5, 20);
+  ctx.fillRect(9, -48 - swing * 0.3, 5, 20);
+  ctx.fillStyle = st.skin;
+  if (st.gear === 'gloves') {
+    ctx.beginPath(); ctx.arc(-13, -26 + swing * 0.3, 5.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, -26 - swing * 0.3, 5.4, 0, 7); ctx.fill();
+  } else {
+    ctx.fillRect(-14, -30 + swing * 0.3, 5, 5);
+    ctx.fillRect(9, -30 - swing * 0.3, 5, 5);
+  }
+  // head
+  ctx.fillStyle = st.skin;
+  ctx.beginPath(); ctx.arc(0, -58, 10, 0, 7); ctx.fill();
+  // hair
+  ctx.fillStyle = st.hair;
+  if (facingDown) {
+    ctx.beginPath(); ctx.arc(0, -61, 10, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-10, -61, 20, 3);
+    ctx.fillStyle = '#1b1b26';
+    ctx.beginPath(); ctx.arc(-3.6, -56, 1.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.6, -56, 1.6, 0, 7); ctx.fill();
+  } else if (facingUp) {
+    ctx.beginPath(); ctx.arc(0, -58, 10.6, 0, 7); ctx.fill();
+    ctx.fillRect(-10, -62, 20, 10);
+  } else {
+    ctx.beginPath(); ctx.arc(0, -60, 10.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(flip * 3, -56, 1.7, 0, 7); ctx.fillStyle = '#1b1b26'; ctx.fill();
+  }
+  // gear on the back
+  if (st.gear === 'sword') {
+    if (facingDown) {
+      ctx.save(); ctx.rotate(-0.35);
+      ctx.fillStyle = '#3a2b1c'; ctx.fillRect(9, -34, 3.4, 24);
+      ctx.fillStyle = st.accent; ctx.fillRect(7, -36, 7.4, 2.6);
+      ctx.restore();
+    } else {
+      ctx.save(); ctx.rotate(0.55); ctx.translate(-1, -6);
+      ctx.fillStyle = '#3a2b1c'; ctx.fillRect(-1.8, -44, 3.6, 30);
+      ctx.fillStyle = '#cfd6e6'; ctx.fillRect(-2.4, -46, 4.8, 3);
+      ctx.fillStyle = '#6b4a24'; ctx.fillRect(-1.6, -58, 3.2, 12);
+      ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, -60, 2.6, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+  } else if (st.gear === 'staff') {
+    ctx.strokeStyle = '#5b4630'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(13, -20); ctx.lineTo(17, -74); ctx.stroke();
+    const gl = ctx.createRadialGradient(17, -78, 1, 17, -78, 12);
+    gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.4, st.accent); gl.addColorStop(1, 'rgba(169,123,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(17, -78, 12, 0, 7); ctx.fill();
+  } else if (st.gear === 'cutlass') {
+    ctx.save(); ctx.rotate(0.5);
+    ctx.fillStyle = '#cfd6e6'; ctx.fillRect(-2, -40, 3.5, 24);
+    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(-4, -18, 7, 6);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+ACT.fieldSpot = () => { if (fieldNear && fieldNear.act) fieldNear.act(); };
+ACT.fieldRestart = () => { const w = VIEW.n; render(); };
+
+
+/* --- character cards (opened from the field) --- */
+function openSwordCard() {
+  const w = SW(), c = swClan();
+  if (!c) return;
+  openSheet('<h2>' + c.ic + ' بطاقة ' + esc(c.n) + '</h2><p class="sub">' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين') + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</p>' +
+    '<div class="card">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + ' من ' + w.max + '</div>' +
+    bar('ki', w.ki, w.maxKi) + '<div class="muted" style="margin-top:4px">الكي ' + w.ki + ' من ' + w.maxKi + '</div>' +
+    '<div class="muted" style="margin-top:6px">الخبرة ' + w.xp + ' من ' + xpNeed(w.lvl) + '</div></div>' +
+    '<div class="card"><h3>الإحصاءات</h3>' + statLine('قوة', w.stats.power, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('كي', w.stats.ki, 20) + statLine('إرادة', w.stats.will, 20) + '</div>' +
+    '<div class="card"><h3>التقنية</h3><div class="muted">' + esc(c.tech.n) + ' — ' + c.tech.cost + ' كي · ضرر ×' + c.tech.mult + '</div>' +
+    (w.path === 'demon' ? '<div class="warnbox" style="margin-top:8px">التحول الشيطاني متاح لما صحتك تقل عن 40%، مرة كل نزال.</div>' : '') + '</div>' +
+    '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
+}
+function openMartialCard() {
+  const w = MA(), sc = MA_SCHOOLS.find(x => x.id === w.school);
+  if (!sc) return;
+  const t = MA_TIERS[Math.min(4, w.tier)];
+  openSheet('<h2>' + sc.ic + ' بطاقة ' + esc(sc.n) + '</h2><p class="sub">' + w.wins + ' انتصار · ' + esc(t.n) + ' · نزال ' + (w.round + 1) + ' من 4</p>' +
+    '<div class="card">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + ' من ' + w.max + '</div>' +
+    bar('st', w.stam, w.maxStam) + '<div class="muted" style="margin-top:4px">اللياقة ' + w.stam + ' من ' + w.maxStam + '</div></div>' +
+    '<div class="card"><h3>الإحصاءات</h3>' + statLine('قوة', w.stats.strength, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('لياقة', w.stats.stamina, 20) + statLine('تقنية', w.stats.technique, 20) + statLine('توازن', w.stats.balance, 20) + '</div>' +
+    '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
+}
+function openArcaneCard() {
+  const w = AR(), a = AR_ACADEMIES.find(x => x.id === w.academy);
+  if (!a) return;
+  openSheet('<h2>' + a.ic + ' بطاقة ' + esc(a.n) + '</h2><p class="sub">' + w.spells.length + ' تعويذة · بحث ' + w.research + ' · ' + w.wins + ' فوز</p>' +
+    '<div class="card">' + bar('mp', w.mana, w.maxMana) + '<div class="muted" style="margin-top:4px">مانا ' + w.mana + ' من ' + w.maxMana + '</div></div>' +
+    '<div class="card"><h3>المذكرة</h3>' + (w.spells.length ? w.spells.map(sp =>
+      '<div class="spellcard"><div class="spread"><div class="nm">' + esc(sp.name) + (sp.tested ? ' <span class="tag">مُختبرة</span>' : ' <span class="tag gold">مسودة</span>') + '</div>' +
+      '<span class="tag violet">' + sp.power + '</span></div><div class="fx">' + esc(sp.desc) + '</div>' +
+      '<div class="fx">مانا ' + sp.cost + ' · استقرار ' + sp.stab + '%</div></div>').join('') : '<div class="muted">لسه مفيش تعاويذ.</div>') + '</div>' +
+    '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
+}
+
+
+/* ============================================================
+   WORLD INTROS — the legend of the strongest one
+   ============================================================ */
+const INTROS = {
+  pirate: {
+    name: 'القراصنة', glyph: '🏴‍☠️', color: '#2fd3c3', sub: 'البحر المسروق',
+    lines: [
+      { t: 'في البحر ده كل الحكايات بتبدأ بكنز. الحقيقة إن اللي مدفون في القاع مش ذهب — ده اسم.' },
+      { t: 'خمسين جزيرة على الخريطة، وكل واحدة كانت سجن، وكل سجن كان بيحرس سر صاحبه. اللي بيفتح جزيرة بيفتح صفحة، واللي بيفتح خمسين بيفتح حكاية كاملة.' },
+      { t: 'وأقوى واحد مشي على الماية اسمه دان. مفيش صورة ليه، ومفيش مرسى بيعترف إنه رسا عنده. القراصنة اللي بيسألوا عنه بيرجعوا يقولوا نفس الجملة: البحر بيسكت لما اسمه يتقال.', hi: true },
+      { t: 'إنت لسه في أول الطريق، بس البحر عرف اسمك خلاص. ارفع الشراع.' }
+    ]
+  },
+  sword: {
+    name: 'السيوف والشياطين', glyph: '🗡', color: '#ff5d6c', sub: 'السيف اللي اتقسم',
+    lines: [
+      { t: 'قبل الانقسام كان فيه سيف واحد وعشيرة واحدة، ومحدش كان بيسأل مين الأقوى.' },
+      { t: 'الإنسان بيقول إن السيف اختارهم، والشياطين بيقولوا إن السيف اتسرق منهم. الاتنين بيقولوا الحكاية صح، والاتنين ناسيين إن حد فيهم هو اللي بدأها.' },
+      { t: 'فوق كل العشائر اسمين: لويد، ملك السيوف اللي محدش شاف وشه ورجع يحكيه. وديفل، أول اللي نزل من الشياطين وفضل واقف بعدها.', hi: true },
+      { t: 'أي حد بيدخل عالم السيوف بيسأل سؤال واحد بس: السيف بيختار صاحبه، ولا صاحبه اللي بيختار السيف؟' }
+    ]
+  },
+  martial: {
+    name: 'المصارعة الحرة', glyph: '🥊', color: '#ff9b3d', sub: 'اسم في الحلبة',
+    lines: [
+      { t: 'الحلبة مش مكان، الحلبة ذكرى بتتكرر. نفس الضربة، نفس الصوت، نفس اللحظة اللي بيسيب فيها الخصم الأرض.' },
+      { t: 'في كل مدينة وفي كل جيل بيطلع واحد بيضرب بجسمه زي ما غيرك بيضرب بالسلاح، ومحدش بيقدر يوقفه غير نفسه.' },
+      { t: 'الناس بتسميه «المقاتل»، ومفيش له اسم تاني. مفيش مدرسة بتعترف بيه، ومفيش بطل كسب ضده، ومفيش حكم رفع إيده في وشه.', hi: true },
+      { t: 'إنت داخل الحلبة دلوقتي. اللي عايز يعرف اسمه، الأول لازم يقدر يقف.' }
+    ]
+  },
+  arcane: {
+    name: 'علماء السحر', glyph: '🔮', color: '#a97bff', sub: 'الملف الناقص',
+    lines: [
+      { t: 'السحر هنا مش معجزة، السحر فرضية. كل تعويذة ليها ورقة، وكل ورقة ليها خطأ، وكل خطأ اتصلّح في يوم من الأيام.' },
+      { t: 'الأرشيف فيه آلاف الأوراق مرتبة بالاسم والتاريخ. إلا ورقة واحدة، مقطوعة من كل نسخة، وكل اللي فضل منها جملة واحدة: «مفيش تعويذة بتحمي من الحقيقة».' },
+      { t: 'الاسم اللي كان على الورقة هو لوكاس. مفيش حد في الأكاديميات الأربع بيعترف إنه كان طالب هنا، ومفيش حد بينكر إنه كان أقواهم.', hi: true },
+      { t: 'المختبر مفتوح، والورق فاضي. اكتب فرضيتك الأولى.' }
+    ]
+  }
+};
+function showIntro(world) {
+  const d = INTROS[world];
+  if (!d) return;
+  const o = $('#overlay');
+  o.className = 'introWrap';
+  o.innerHTML = '<div class="intro" style="--wc:' + d.color + '">' +
+    '<div class="glyph">' + d.glyph + '</div>' +
+    '<div class="kicker">عالم</div>' +
+    '<h1>' + esc(d.name) + '</h1>' +
+    '<div class="rule"></div>' +
+    '<p style="text-align:center;color:' + d.color + ';font-weight:700;margin-bottom:16px">' + esc(d.sub) + '</p>' +
+    d.lines.map(l => '<p' + (l.hi ? ' class="hi"' : '') + '>' + esc(l.t) + '</p>').join('') +
+    '<div class="enter"><button class="btn gold block" data-act="introDone" data-w="' + world + '" style="font-size:15px">ادخل العالم</button></div>' +
+    '<div class="foot">الحكاية الكبرى لسه مقفولة — كل عالم بيبدأ لوحده.</div>' +
+    '</div>';
+  o.classList.remove('hidden');
+  sheetOpen = true;
+}
+ACT.introDone = el => {
+  const w = el.dataset.w;
+  if (S.worlds[w]) S.worlds[w].introSeen = true;
+  save();
+  closeSheet();
+};
 
 /* ============================================================
    SHELL — title, world select, log, achievements, settings
@@ -2111,24 +2704,30 @@ ACT.resetDo = () => {
 };
 ACT.closeSheet = () => closeSheet();
 
+const WICON = {
+  pirate: '<svg viewBox="0 0 64 64" fill="none"><path d="M8 44c6 4 12 4 18 0s12-4 18 0 10 3 12 1" stroke="#2fd3c3" stroke-width="3" stroke-linecap="round"/><path d="M18 40h28l-4 7H22z" fill="#12313d" stroke="#f2c14e" stroke-width="2"/><path d="M32 10v26" stroke="#f2c14e" stroke-width="2.5"/><path d="M32 12c7 2 11 6 12 10-6 2-11 1-12-1z" fill="#f2c14e" opacity=".85"/><circle cx="32" cy="8" r="3" fill="#f2c14e"/></svg>',
+  sword: '<svg viewBox="0 0 64 64" fill="none"><path d="M14 50l26-26" stroke="#ff5d6c" stroke-width="3.5" stroke-linecap="round"/><path d="M40 24l6-10 4 4-10 6z" fill="#ffd9de"/><path d="M50 50L24 24" stroke="#a97bff" stroke-width="3.5" stroke-linecap="round"/><path d="M24 24l-6-10-4 4 10 6z" fill="#e6d6ff"/><path d="M18 44l-4 4M46 44l4 4" stroke="#8a9bbd" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="34" r="2.6" fill="#f2c14e"/></svg>',
+  martial: '<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="20" stroke="#ff9b3d" stroke-width="2.5" stroke-dasharray="4 6"/><path d="M22 38c0-8 4-14 10-14s10 6 10 14c0 5-4 8-10 8s-10-3-10-8z" fill="#7a3d12" stroke="#ffcf9b" stroke-width="2"/><path d="M25 26c2-5 5-7 7-7s5 2 7 7" stroke="#ffcf9b" stroke-width="2.5" stroke-linecap="round"/><path d="M26 40h12" stroke="#ffcf9b" stroke-width="2" stroke-linecap="round"/></svg>',
+  arcane: '<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="30" r="13" fill="#2a1a4d" stroke="#a97bff" stroke-width="2.5"/><circle cx="32" cy="30" r="5" fill="#d9c6ff"/><path d="M32 6v6M32 48v6M8 30h6M50 30h6M15 13l4 4M49 47l4 4M49 13l-4 4M15 47l4-4" stroke="#a97bff" stroke-width="2" stroke-linecap="round"/><path d="M22 56h20" stroke="#5ad1ff" stroke-width="2.5" stroke-linecap="round"/></svg>'
+};
 VIEWS.worlds = {
   tpl() {
     const p = S.worlds.pirate, sw = S.worlds.sword, ma = S.worlds.martial, ar = S.worlds.arcane;
-    const card = (cls, ic, title, sub, meta, act) =>
-      '<div class="wcard ' + cls + '" data-act="' + act + '"><div class="glow"></div><div class="ico">' + ic + '</div>' +
-      '<div><h2>' + title + '</h2><p>' + sub + '</p></div><div class="meta">' + meta + '</div></div>';
+    const tile = (cls, key, name, sub, prog, act) =>
+      '<button class="wicon ' + cls + '" data-act="' + act + '"><span class="halo"></span>' +
+      WICON[key] +
+      '<span class="wname">' + name + '</span>' +
+      '<span class="wsub">' + sub + '</span>' +
+      '<span class="wprog">' + prog + '</span></button>';
     return '<div class="screen">' + topbar('اختَر عالمك', 'toTitle', '<button class="iconbtn" data-act="openSettings">⚙</button>') +
       '<div class="scroll">' +
-      '<div class="muted" style="margin-bottom:10px">الأربع عوالم مفتوحة من الأول. تقدم كل عالم منفصل عن التاني.</div>' +
-      card('pirate', '🏴‍☠️', 'عالم القراصنة', 'بحر مفتوح، 50 جزيرة، لغز في كل جزيرة، 30 مهمة وطاقم ومركب.',
-        '<span class="tag">' + solvedCount() + '/50 لغز</span><span class="tag gold">' + Object.keys(p.missions).length + '/30 مهمة</span><span class="tag">مستوى ' + p.lvl + '</span>', 'enterPirate') +
-      card('sword', '🗡', 'عالم السيوف والشياطين', 'اختَر طريق الإنسان أو الشياطين، انضم لعشيرة، ونزال بنظام قراءة نية الخصم.',
-        '<span class="tag red">' + (sw.path === 'human' ? 'إنسان' : sw.path === 'demon' ? 'شياطين' : 'لسه مختارش') + '</span><span class="tag">' + sw.wins + ' انتصار</span><span class="tag gold">رتبة ' + sw.rank + '</span>', 'enterSword') +
-      card('martial', '🥊', 'عالم المصارعة الحرة', '6 مدارس قتال، إدارة لياقة، وبطولات من المحلي للعالم.',
-        '<span class="tag">' + (ma.school ? esc(MA_SCHOOLS.find(s => s.id === ma.school).n) : 'لسه مختارش') + '</span><span class="tag gold">' + ma.wins + ' فوز</span>', 'enterMartial') +
-      card('arcane', '🔮', 'عالم علماء السحر', 'اخترع تعاويذك من طاقة وشكل واستخدام، اختبرها في المختبر، ونازل بيه.',
-        '<span class="tag violet">' + ar.spells.length + ' تعويذة</span><span class="tag">بحث ' + ar.research + '</span><span class="tag gold">' + ar.wins + ' فوز</span>', 'enterArcane') +
-      '<div class="grid2" style="margin-top:4px">' +
+      '<div class="worldgrid">' +
+      tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + Object.keys(p.missions).length + '/30 مهمة</span>', 'enterPirate') +
+      tile('sword', 'sword', 'السيوف والشياطين', 'عشائر ونزالات', '<span>' + (sw.path === 'human' ? 'إنسان' : sw.path === 'demon' ? 'شياطين' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword') +
+      tile('martial', 'martial', 'المصارعة الحرة', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial') +
+      tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane') +
+      '</div>' +
+      '<div class="grid2" style="margin-top:12px">' +
       '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
       '<button class="btn" data-act="openLog">📓 السجل</button></div>' +
       '<div class="muted" style="margin-top:14px;font-size:11px">النهاية الكبرى وحكاية الأبطال الخمسة لسه مقفولة في النسخة دي.</div>' +
@@ -2142,16 +2741,14 @@ ACT.enterPirate = () => {
     p.entered = true;
     if (!p.pos || (!p.pos.x && !p.pos.y)) { const home = islands()[0]; p.pos = { x: home.x, y: home.y }; }
     save(); checkAch();
-    openSheet('<h2>🏴‍☠️ عالم القراصنة</h2><p class="sub">بحر مفتوح فيه 50 جزيرة موزعة على خمسة نطاقات. كل جزيرة فيها لغز رون وكنز، وأول 5 مهام سهلة والباقي محتاج شغل. اسحب الجويستيك أو المس البحر عشان تبحر.</p>' +
-      '<button class="btn primary block" data-act="enterPirate2">ابحر</button>', { center: true });
-    return;
   }
   go('pirate');
+  if (!p.introSeen) showIntro('pirate');
 };
 ACT.enterPirate2 = () => { closeSheet(); go('pirate'); };
-ACT.enterSword = () => { S.worlds.sword.entered = true; save(); go('sword'); };
-ACT.enterMartial = () => { S.worlds.martial.entered = true; save(); go('martial'); };
-ACT.enterArcane = () => { S.worlds.arcane.entered = true; save(); go('arcane'); };
+ACT.enterSword = () => { const w = S.worlds.sword; w.entered = true; save(); go('sword'); if (!w.introSeen) showIntro('sword'); };
+ACT.enterMartial = () => { const w = S.worlds.martial; w.entered = true; save(); go('martial'); if (!w.introSeen) showIntro('martial'); };
+ACT.enterArcane = () => { const w = S.worlds.arcane; w.entered = true; save(); go('arcane'); if (!w.introSeen) showIntro('arcane'); };
 
 
 /* ---------- story threads (shared "حكاية" system) ---------- */
@@ -2193,6 +2790,7 @@ const STORIES = {
     ]
   }
 };
+ACT.replayIntro = el => { showIntro(el.dataset.w); };
 ACT.openStory = el => {
   const w = el.dataset.w, st = STORIES[w];
   if (!st) return;
@@ -2202,6 +2800,7 @@ ACT.openStory = el => {
   html += '<div class="list">' + unlocked.map((p, i) =>
     '<div class="item"><div class="g"><b>الجزء ' + (i + 1) + '</b><span style="line-height:1.9">' + esc(p.t) + '</span></div></div>').join('') + '</div>';
   if (next) html += '<div class="warnbox" style="margin-top:10px">الجزء الجاي لسه مقفول — كمّل مهام ونزالات في العالم ده.</div>';
+  html += '<button class="btn block" style="margin-top:10px" data-act="replayIntro" data-w="' + w + '">📖 افتح مقدمة العالم</button>';
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
   html += '<button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
@@ -2235,6 +2834,7 @@ ACT.openHelp = el => {
 const _origRender = render;
 render = function () {
   if (window.__mapStop) { try { window.__mapStop(); } catch (e) { } window.__mapStop = null; }
+  if (window.__fieldStop) { try { window.__fieldStop(); } catch (e) { } window.__fieldStop = null; }
   _origRender();
 };
 const _origClose = closeSheet;
