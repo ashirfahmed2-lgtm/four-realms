@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>THE FOUR REALMS — العوالم الأربعة</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#070b16; --bg2:#0b1220; --panel:#111c30; --panel2:#16233c; --line:#24344f;
+  --txt:#e9eefb; --dim:#94a5c6; --gold:#f2c14e; --teal:#2fd3c3; --red:#ff5d6c;
+  --violet:#a97bff; --orange:#ff9b3d; --cyan:#5ad1ff; --green:#4ade80;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:"Noto Kufi Arabic","Cairo","Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none}
+#root{position:fixed;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ---------- shared chrome ---------- */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(20px + var(--safe-b))}
+.topbar{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 12px 8px;background:linear-gradient(180deg,rgba(9,14,26,.96),rgba(9,14,26,.72));backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+.topbar h1{font-size:15px;margin:0;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.iconbtn:active{transform:scale(.94)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill b{color:var(--txt);font-weight:700}
+.card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 6px;font-size:14px;font-weight:800}
+.muted{color:var(--dim);font-size:12px;line-height:1.7}
+.row{display:flex;align-items:center;gap:8px}
+.row.wrap{flex-wrap:wrap}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.btn{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--txt);
+  padding:12px 14px;border-radius:14px;font-size:14px;font-weight:700;font-family:inherit;min-height:46px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s ease,filter .15s}
+.btn:active{transform:scale(.97);filter:brightness(1.15)}
+.btn.primary{background:linear-gradient(160deg,#1f6feb,#123a8a);border-color:#2f7bf5;box-shadow:0 6px 18px rgba(31,111,235,.35)}
+.btn.gold{background:linear-gradient(160deg,#f2c14e,#b8862a);border-color:#f2c14e;color:#1a1204;box-shadow:0 6px 18px rgba(242,193,78,.28)}
+.btn.danger{background:linear-gradient(160deg,#b3303f,#6d1622);border-color:#e0455a}
+.btn.ghost{background:transparent}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;filter:grayscale(.5)}
+.btn.sm{padding:8px 10px;min-height:36px;font-size:12px;border-radius:11px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(47,211,195,.12);color:var(--teal);border:1px solid rgba(47,211,195,.3)}
+.tag.gold{background:rgba(242,193,78,.12);color:var(--gold);border-color:rgba(242,193,78,.32)}
+.tag.red{background:rgba(255,93,108,.12);color:var(--red);border-color:rgba(255,93,108,.32)}
+.tag.violet{background:rgba(169,123,255,.12);color:var(--violet);border-color:rgba(169,123,255,.32)}
+.bar{height:8px;border-radius:99px;background:#0a1220;border:1px solid var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2fd3c3,#1f8f86);transition:width .25s}
+.bar.hp>i{background:linear-gradient(90deg,#ff7a86,#c1272d)}
+.bar.ki>i{background:linear-gradient(90deg,#8fd4ff,#2b7bd6)}
+.bar.st>i{background:linear-gradient(90deg,#ffd07a,#d98b1e)}
+.bar.mp>i{background:linear-gradient(90deg,#c9a6ff,#6f45d1)}
+.sep{height:1px;background:var(--line);margin:10px 0}
+
+/* ---------- title ---------- */
+#title{background:radial-gradient(circle at 50% 12%,#16264a 0%,#080d18 58%,#04060c 100%)}
+#title .stars{position:absolute;inset:0;overflow:hidden}
+#title .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#cfe4ff;opacity:.55;animation:tw 3.6s infinite ease-in-out}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.9;transform:scale(1.3)}}
+.title-wrap{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;text-align:center}
+.logo{font-size:34px;font-weight:900;letter-spacing:3px;line-height:1.15;
+  background:linear-gradient(180deg,#fff5d6,#f2c14e 45%,#b07f1e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 18px rgba(242,193,78,.35))}
+.logo small{display:block;font-size:15px;letter-spacing:1px;color:var(--dim);-webkit-text-fill-color:var(--dim);font-weight:700;margin-top:6px}
+.runes{display:flex;gap:10px;margin:18px 0 8px;justify-content:center}
+.runes span{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:19px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.sub{color:var(--dim);font-size:12.5px;line-height:1.9;max-width:340px;margin:6px auto 0}
+
+/* ---------- world select ---------- */
+.wcard{position:relative;border-radius:20px;padding:14px;margin-bottom:12px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(150deg,var(--panel2),#0a1120);box-shadow:var(--shadow);min-height:112px;display:flex;flex-direction:column;justify-content:space-between}
+.wcard:active{transform:scale(.99)}
+.wcard .glow{position:absolute;width:150px;height:150px;border-radius:50%;filter:blur(38px);opacity:.5;top:-50px;left:-30px}
+.wcard h2{margin:0;font-size:17px;font-weight:900;letter-spacing:.3px}
+.wcard p{margin:4px 0 10px;font-size:12px;color:var(--dim);line-height:1.6}
+.wcard .ico{font-size:26px;position:absolute;top:12px;left:14px;opacity:.9}
+.wcard .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wcard.pirate{border-color:#1c5f6b}.wcard.pirate .glow{background:#2fd3c3}
+.wcard.sword{border-color:#6b1c2f}.wcard.sword .glow{background:#ff5d6c}
+.wcard.martial{border-color:#6b441c}.wcard.martial .glow{background:#ff9b3d}
+.wcard.arcane{border-color:#3d1c6b}.wcard.arcane .glow{background:#a97bff}
+
+/* ---------- pirate map ---------- */
+#mapWrap{position:relative;flex:1;overflow:hidden;background:#04121a}
+#seaCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mapHud{position:absolute;top:calc(6px + var(--safe-t));right:8px;left:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none;z-index:3}
+.mapHud .pill,.mapHud .iconbtn{pointer-events:auto}
+#minimap{position:absolute;bottom:calc(12px + var(--safe-b));left:10px;width:86px;height:86px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.75);z-index:3}
+#joystick{position:absolute;bottom:calc(14px + var(--safe-b));right:14px;width:118px;height:118px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.14);background:radial-gradient(circle,rgba(47,211,195,.10),rgba(4,12,20,.35));z-index:4;touch-action:none}
+#joyKnob{position:absolute;width:48px;height:48px;border-radius:50%;left:35px;top:35px;background:radial-gradient(circle at 35% 30%,#6ff3e6,#178f86);box-shadow:0 0 18px rgba(47,211,195,.5)}
+#dockBtn{position:absolute;bottom:calc(150px + var(--safe-b));right:auto;left:50%;transform:translateX(-50%);z-index:4;max-width:78vw;font-size:13px;padding:10px 16px}
+.seaInfo{position:absolute;top:calc(52px + var(--safe-t));right:10px;z-index:3;font-size:11px;color:#9fd7d1;background:rgba(4,12,20,.6);padding:5px 9px;border-radius:10px;border:1px solid rgba(47,211,195,.2)}
+
+/* ---------- modal / sheet ---------- */
+#overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+#overlay.center{align-items:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(170deg,#13203a,#0a1120);
+  border:1px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + var(--safe-b));box-shadow:0 -20px 50px rgba(0,0,0,.6);animation:up .22s ease}
+#overlay.center .sheet{border-radius:20px;border-bottom:1px solid var(--line);margin:0 12px;animation:pop .18s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.sheet h2{margin:0 0 4px;font-size:17px;font-weight:900}
+.sheet .sub{margin:0 0 10px}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:0;right:0;bottom:calc(96px + var(--safe-b));z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#toast .t{background:rgba(12,22,38,.96);border:1px solid var(--line);color:var(--txt);font-size:12.5px;padding:9px 14px;border-radius:12px;box-shadow:var(--shadow);animation:tin .25s ease;max-width:88vw;text-align:center}
+#toast .t.good{border-color:rgba(74,222,128,.5);color:#b9f6cd}
+#toast .t.bad{border-color:rgba(255,93,108,.5);color:#ffc2c8}
+#toast .t.gold{border-color:rgba(242,193,78,.5);color:#ffe6a8}
+@keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- battle ---------- */
+.battle{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 16%,#1d2742,#0a1020 58%,#05080f 100%);overflow:hidden}
+.battle:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-12%;height:46%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 100%,rgba(242,193,78,.10),rgba(47,211,195,.05) 45%,transparent 70%)}
+.fighters{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:calc(24px + var(--safe-t)) 12px 10px;position:relative}
+.fighters:before{content:"⚔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:52px;opacity:.16;pointer-events:none}
+.fighter{display:flex;align-items:center;gap:10px}
+.fighter .avatar{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;border:1px solid var(--line);background:linear-gradient(160deg,#1d2c49,#0d1526);flex:0 0 auto;position:relative}
+.fighter .info{flex:1;min-width:0}
+.fighter .nm{font-size:13px;font-weight:800;margin-bottom:4px;display:flex;gap:6px;align-items:center}
+.fighter .hpbar{height:10px}
+.fighter .hptxt{font-size:10.5px;color:var(--dim);margin-top:3px}
+.hitflash{animation:hf .3s}
+@keyframes hf{0%{filter:brightness(2.2);transform:translateX(4px)}50%{transform:translateX(-4px)}100%{transform:none}}
+.intent{margin:6px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,93,108,.10);border:1px solid rgba(255,93,108,.35);
+  color:#ffc7cd;font-size:12.5px;text-align:center;min-height:40px;line-height:1.75;display:block}
+.actions{padding:8px 12px calc(12px + var(--safe-b));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions.three{grid-template-columns:1fr 1fr 1fr}
+.log{position:absolute;left:10px;right:10px;top:calc(6px + var(--safe-t));font-size:11px;color:#8fa3c4;text-align:center;pointer-events:none;z-index:2;min-height:14px}
+.timing{height:26px;border-radius:8px;border:1px solid var(--line);background:#0a1220;position:relative;overflow:hidden;margin:6px 0}
+.timing .zone{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.25);border-left:1px solid rgba(74,222,128,.6);border-right:1px solid rgba(74,222,128,.6)}
+.timing .marker{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 8px #fff}
+
+/* ---------- misc game bits ---------- */
+.islandgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.isl{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:#0c1526;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);position:relative}
+.isl.done{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.10);color:#bff5d0}
+.isl.locked{opacity:.45}
+.rune{border-radius:12px;border:1px solid #2a3a58;background:#0b1524;display:flex;align-items:center;justify-content:center;font-size:20px;color:#4a5f86;transition:.12s}
+.rune.on{background:radial-gradient(circle,rgba(47,211,195,.35),rgba(11,21,36,.9));border-color:#2fd3c3;color:#a9fff4;box-shadow:0 0 14px rgba(47,211,195,.35)}
+.choice{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#0d1729;font-size:12.5px;color:var(--txt)}
+.chip.on{border-color:var(--gold);background:rgba(242,193,78,.14);color:#ffe6a8}
+.statline{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+.statline .k{width:74px;color:var(--dim);flex:0 0 auto}
+.statline .bar{flex:1}
+.statline .v{width:26px;text-align:left;font-weight:800;font-size:11.5px}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:#0c1526;font-size:12.5px}
+.item .g{flex:1;min-width:0}
+.item .g b{display:block;font-size:12.5px;margin-bottom:2px}
+.item .g span{color:var(--dim);font-size:11px}
+.lockeditem{opacity:.5}
+.spellcard{border:1px solid var(--line);border-radius:14px;padding:10px;background:#0c1526;margin-bottom:8px}
+.spellcard .nm{font-weight:800;font-size:13px}
+.spellcard .fx{font-size:11.5px;color:var(--dim);line-height:1.7;margin-top:4px}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(36,52,79,.7)}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--dim)}
+.big{font-size:26px;font-weight:900}
+.center{text-align:center}
+.pad0{padding:0}
+.warnbox{border:1px solid rgba(242,193,78,.35);background:rgba(242,193,78,.08);color:#ffe6a8;border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.8}
+.tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px}
+.tabs .chip{white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="overlay" class="hidden"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============================================================
+   THE FOUR REALMS — v1
+   single file · no libraries · no network · saves locally
+   ============================================================ */
+
+/* ---------- tiny helpers ---------- */
+const KEY = 'fourRealms.v1';
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- save state ---------- */
+function fresh() {
+  return {
+    v: 1, created: Date.now(), last: Date.now(),
+    settings: { sound: true, haptics: true },
+    ach: {}, log: [], stats: { runs: 0 },
+    worlds: {
+      pirate: {
+        entered: false, gold: 160, xp: 0, lvl: 1, rep: 0,
+        stats: { body: 5, skill: 5, will: 5 },
+        ship: { hull: 1, sails: 1, cannons: 1, hp: 100, max: 100 },
+        pos: { x: 0, y: 0 }, islands: null,
+        visited: {}, solved: {}, flags: {}, missions: {}, sideDone: {},
+        relics: 0, battles: 0, crew: [], story: {}
+      },
+      sword: {
+        entered: false, path: null, clan: null, lvl: 1, xp: 0,
+        hp: 110, max: 110, ki: 60, maxKi: 60,
+        stats: { power: 6, speed: 6, ki: 6, will: 5 },
+        rep: 0, rank: 0, missions: {}, wins: 0, flags: {}, story: {}
+      },
+      martial: {
+        entered: false, school: null, lvl: 1, xp: 0,
+        hp: 130, max: 130, stam: 100, maxStam: 100,
+        stats: { strength: 6, speed: 6, stamina: 6, technique: 5, balance: 5 },
+        tier: 0, round: 0, wins: 0, missions: {}, flags: {}
+      },
+      arcane: {
+        entered: false, academy: null, lvl: 1, xp: 0,
+        mana: 90, maxMana: 90, research: 0, spells: [],
+        missions: {}, wins: 0, flags: {}, published: 0
+      }
+    }
+  };
+}
+let S = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1 || !d.worlds) return null;
+    return d;
+  } catch (e) { return null; }
+}
+let saveTimer = null;
+function save() {
+  try { S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
+}
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); }
+
+/* ---------- sound (generated, no files) ---------- */
+let AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function sfx(kind) {
+  if (!S || !S.settings.sound) return;
+  const c = ac(); if (!c) return;
+  const t = c.currentTime;
+  const map = {
+    tap: [[520, 0.05, 'sine', 0.05]],
+    good: [[660, 0.08, 'triangle', 0.09], [880, 0.1, 'triangle', 0.07]],
+    bad: [[180, 0.16, 'sawtooth', 0.07]],
+    hit: [[130, 0.1, 'square', 0.07], [90, 0.12, 'square', 0.05]],
+    gold: [[880, 0.07, 'sine', 0.07], [1320, 0.09, 'sine', 0.05]],
+    win: [[523, 0.1, 'triangle', 0.08], [659, 0.1, 'triangle', 0.08], [784, 0.16, 'triangle', 0.08]],
+    cast: [[440, 0.12, 'sine', 0.06], [660, 0.14, 'sine', 0.05]]
+  };
+  (map[kind] || map.tap).forEach(([f, d, type, g]) => {
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = type; o.frequency.value = f;
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.exponentialRampToValueAtTime(g, t + 0.012);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(gn); gn.connect(c.destination);
+    o.start(t); o.stop(t + d + 0.02);
+  });
+}
+function haptic(ms) { try { if (S && S.settings.haptics && navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { } }
+
+/* ---------- toast ---------- */
+function toast(msg, cls) {
+  const box = $('#toast'); if (!box) return;
+  const el = document.createElement('div');
+  el.className = 't ' + (cls || '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 1900);
+}
+
+/* ---------- overlay sheet ---------- */
+let sheetOpen = false;
+function openSheet(html, opts) {
+  opts = opts || {};
+  const o = $('#overlay');
+  o.className = opts.center ? 'center' : '';
+  o.innerHTML = '<div class="sheet">' + html + '</div>';
+  o.classList.remove('hidden');
+  sheetOpen = true;
+  if (opts.onMount) opts.onMount(o);
+  return o;
+}
+function closeSheet() { const o = $('#overlay'); o.classList.add('hidden'); o.innerHTML = ''; o.className = 'hidden'; sheetOpen = false; }
+
+/* ---------- mission log ---------- */
+function logIt(world, msg) {
+  S.log.unshift({ t: Date.now(), w: world, m: msg });
+  if (S.log.length > 80) S.log.length = 80;
+}
+
+/* ---------- achievements ---------- */
+const ACH = [
+  { id: 'sail', n: 'أول إبحار', d: 'دخلت عالم القراصنة', c: s => s.worlds.pirate.entered },
+  { id: 'isle1', n: 'أرض جديدة', d: 'اكتشفت أول جزيرة', c: s => Object.keys(s.worlds.pirate.visited).length >= 1 },
+  { id: 'puz1', n: 'فاكك الرون', d: 'حلّيت أول لغز جزيرة', c: s => Object.keys(s.worlds.pirate.solved).length >= 1 },
+  { id: 'puz10', n: 'خرايط الأسرار', d: 'حلّيت 10 ألغاز جزر', c: s => Object.keys(s.worlds.pirate.solved).length >= 10 },
+  { id: 'sea5', n: 'ذيب البحر', d: 'كسبت 5 معارك بحرية', c: s => s.worlds.pirate.battles >= 5 },
+  { id: 'gold1k', n: 'تاجر', d: 'جمعت 1000 ذهب في القراصنة', c: s => s.worlds.pirate.gold >= 1000 },
+  { id: 'crew', n: 'طاقم', d: 'ضميت 3 بحّارة', c: s => s.worlds.pirate.crew.length >= 3 },
+  { id: 'swordpath', n: 'اختيار الطريق', d: 'اخترت مسارك في عالم السيوف', c: s => !!s.worlds.sword.path },
+  { id: 'clan', n: 'عشيرة', d: 'انضممت لعشيرة', c: s => !!s.worlds.sword.clan },
+  { id: 'sword10', n: 'مبارز', d: 'كسبت 10 نزالات بالسيف', c: s => s.worlds.sword.wins >= 10 },
+  { id: 'school', n: 'مدرسة', d: 'اخترت مدرسة قتال', c: s => !!s.worlds.martial.school },
+  { id: 'ring', n: 'الحلبة', d: 'كسبت أول بطولة محلية', c: s => s.worlds.martial.tier >= 1 },
+  { id: 'spell1', n: 'أول تعويذة', d: 'اخترعت تعويذة ونجحت في اختبارها', c: s => s.worlds.arcane.spells.some(x => x.tested) },
+  { id: 'spell5', n: 'باحث', d: '5 تعويذات في المذكرة', c: s => s.worlds.arcane.spells.length >= 5 },
+  { id: 'all4', n: 'العوالم الأربعة', d: 'دخلت الأربع عوالم', c: s => s.worlds.pirate.entered && s.worlds.sword.entered && s.worlds.martial.entered && s.worlds.arcane.entered }
+];
+function checkAch() {
+  let got = false;
+  ACH.forEach(a => {
+    if (!S.ach[a.id] && a.c(S)) { S.ach[a.id] = Date.now(); got = true; toast('إنجاز: ' + a.n, 'gold'); sfx('gold'); }
+  });
+  if (got) { save(); }
+}
+
+/* ---------- router ---------- */
+let VIEW = { n: 'title', d: {} };
+const VIEWS = {};
+function go(n, d) {
+  VIEW = { n: n, d: d || {} };
+  closeSheet();
+  render();
+}
+function render() {
+  const v = VIEWS[VIEW.n];
+  const root = $('#root');
+  if (!v) { root.innerHTML = '<div class="screen"><div class="scroll"><p>شاشة مفقودة: ' + esc(VIEW.n) + '</p></div></div>'; return; }
+  root.innerHTML = v.tpl(VIEW.d || {});
+  if (v.mount) { try { v.mount(VIEW.d || {}); } catch (e) { console.error('mount ' + VIEW.n, e); } }
+  checkAch();
+}
+function refresh() { render(); }
+
+/* ---------- action delegation ---------- */
+const ACT = {};
+document.addEventListener('click', function (ev) {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACT[el.dataset.act];
+  if (!fn) return;
+  ev.preventDefault();
+  sfx('tap');
+  try { fn(el, ev); } catch (e) { console.error('act ' + el.dataset.act, e); toast('حصل خطأ بسيط، جرّب تاني', 'bad'); }
+});
+
+/* ---------- shared UI bits ---------- */
+function topbar(title, backAct, right) {
+  return '<div class="topbar">' +
+    (backAct ? '<button class="iconbtn" data-act="' + backAct + '">↩</button>' : '') +
+    '<h1>' + esc(title) + '</h1>' + (right || '') + '</div>';
+}
+function bar(cls, v, max) {
+  return '<div class="bar ' + cls + '"><i style="width:' + clamp(100 * v / Math.max(1, max), 0, 100) + '%"></i></div>';
+}
+function statLine(k, v, max) {
+  return '<div class="statline"><div class="k">' + esc(k) + '</div>' + bar('', v, max || 10) + '<div class="v">' + v + '</div></div>';
+}
+function xpNeed(lvl) { return Math.round(60 * Math.pow(1.35, lvl - 1)); }
+function gainXP(world, amount) {
+  const w = S.worlds[world];
+  w.xp += amount;
+  let up = 0;
+  while (w.xp >= xpNeed(w.lvl)) { w.xp -= xpNeed(w.lvl); w.lvl++; up++; }
+  if (up) {
+    if (world === 'pirate') { w.stats.body += 1; w.stats.skill += 1; w.stats.will += 1; w.ship.max += 15; w.ship.hp = w.ship.max; }
+    if (world === 'sword') { w.stats.power += 1; w.stats.speed += 1; w.stats.ki += 1; w.max += 12; w.hp = w.max; w.maxKi += 6; w.ki = w.maxKi; }
+    if (world === 'martial') { w.stats.strength += 1; w.stats.speed += 1; w.stats.stamina += 1; w.max += 14; w.hp = w.max; w.maxStam += 6; w.stam = w.maxStam; }
+    if (world === 'arcane') { w.maxMana += 10; w.mana = w.maxMana; w.research += 2; }
+    toast('لفل جديد! المستوى ' + w.lvl, 'gold'); sfx('win');
+  }
+  saveSoon();
+}
+
+/* ============================================================
+   WORLD 1 — PIRATE SEAS  (عالم القراصنة)
+   ============================================================ */
+const SEA_SIZE = 5000;
+const ISLE_BASE = ['جزيرة', 'أرخبيل', 'شعاب', 'مرسى', 'صخرة'];
+const ISLE_TAIL = ['المرجان', 'النخيل', 'الضباب', 'الجمجمة', 'الرمال السوداء', 'اللؤلؤ', 'العواصف', 'الحطام', 'الشمس', 'الظل'];
+const ISLE_KIND = ['مرجانية', 'بركانية', 'جليدية', 'معتدلة', 'معبد قديم', 'مهجورة', 'غابة مطيرة'];
+const BAND_NAMES = ['', 'المياه البدايات', 'نطاق الخطر', 'النطاق المفقود', 'المياه المحرّمة', 'مياه الأسطورة'];
+const BAND_COLOR = ['', '#2fd3c3', '#5ad1ff', '#a97bff', '#ff9b3d', '#ff5d6c'];
+
+function buildIslands() {
+  const r = mulberry(hash('four-realms-sea-1'));
+  const out = [];
+  for (let i = 0; i < 50; i++) {
+    const band = Math.floor(i / 10) + 1;
+    const idxInBand = i % 10;
+    const ang = (idxInBand / 10) * Math.PI * 2 + (band * 0.42) + r() * 0.34;
+    const rad = 300 + band * 360 + r() * 120;
+    const x = clamp(SEA_SIZE / 2 + Math.cos(ang) * rad, 120, SEA_SIZE - 120);
+    const y = clamp(SEA_SIZE / 2 + Math.sin(ang) * rad, 120, SEA_SIZE - 120);
+    const seed = hash('isle-' + i);
+    const rr = mulberry(seed);
+    out.push({
+      i: i, name: ISLE_BASE[i % 5] + ' ' + ISLE_TAIL[Math.floor(i / 5) % 10],
+      x: x, y: y, band: band, seed: seed,
+      kind: ISLE_KIND[Math.floor(rr() * ISLE_KIND.length)],
+      gold: 60 + band * 45 + Math.floor(rr() * 40),
+      relic: rr() < 0.45 + band * 0.06,
+      crew: (i > 2 && i % 4 === 1) ? true : false,
+      guardian: band >= 3
+    });
+  }
+  return out;
+}
+function P() { return S.worlds.pirate; }
+function islands() { const p = P(); if (!p.islands) { p.islands = buildIslands(); save(); } return p.islands; }
+function islandById(i) { return islands()[i]; }
+function visitedCount() { return Object.keys(P().visited).length; }
+function solvedCount() { return Object.keys(P().solved).length; }
+function bandVisited(b) { return islands().filter(x => x.band === b && P().visited[x.i]).length; }
+function bandSolved(b) { return islands().filter(x => x.band === b && P().solved[x.i]).length; }
+
+/* --- island puzzle: rune grid (lights-out), generated from island seed --- */
+function puzzleFor(isl) {
+  const size = isl.band <= 2 ? 3 : 4;
+  const r = mulberry(isl.seed ^ 0x9e3779b9);
+  const n = size * size;
+  const clicks = new Array(n).fill(0);
+  const amount = 3 + isl.band;
+  for (let k = 0; k < amount; k++) clicks[Math.floor(r() * n)] ^= 1;
+  const grid = new Array(n).fill(0);
+  const toggle = (g, i) => {
+    const x = i % size, y = Math.floor(i / size);
+    g[i] ^= 1;
+    if (x > 0) g[i - 1] ^= 1;
+    if (x < size - 1) g[i + 1] ^= 1;
+    if (y > 0) g[i - size] ^= 1;
+    if (y < size - 1) g[i + size] ^= 1;
+  };
+  for (let i = 0; i < n; i++) if (clicks[i]) toggle(grid, i);
+  const minMoves = clicks.reduce((a, b) => a + b, 0);
+  const limit = Math.max(6, Math.round(minMoves * 2 + 2 - isl.band * 0.2));
+  return { size: size, grid: grid, limit: limit, moves: 0, done: grid.every(v => v === 0) };
+}
+let puzzleState = null;
+
+const RIDDLES = [
+  'كل ما تلمسه ينطفئ حوله، والضوء لا يثبت إلا إذا لمست الغرفة كلها بترتيب.',
+  'الرون المضاء يشعل جيرانه، فاختَر من تُوقظ بحكمة قبل أن ينفد صبر البحر.',
+  'ثلاث لمسات قد تكفي، وسبع قد تُغرقك. عُدّ قبل أن تلمس.',
+  'البحر لا ينسى، لكن الرون ينسى كل شيء إذا أطفأته كله في نفس اللحظة.',
+  'من يلمس الوسط يخسر الطرفين. ابدأ من الحواف.',
+  'الضوء ينتشر كالموج: كل نقطة تشعل ما حولها ثم تختفي.',
+  'الجزيرة تحرس سرّها بشبكة من الرون. أطفئها كلها في عدد لمسات محدود.'
+];
+
+/* --- pirate mission board --- */
+const P_MISSIONS = [
+  { id: 'p1', t: 'أول إبحار', d: 'اكتشف جزيرتين جديدتين', g: 70, xp: 30, pr: p => [visitedCount(), 2] },
+  { id: 'p2', t: 'الرون الأول', d: 'حلّ لغز جزيرة واحدة', g: 90, xp: 35, pr: p => [solvedCount(), 1] },
+  { id: 'p3', t: 'سفينة في الأفق', d: 'اكسب معركة بحرية واحدة', g: 100, xp: 40, pr: p => [p.battles, 1] },
+  { id: 'p4', t: 'ذهب أول', d: 'اجمع 250 ذهبًا', g: 0, xp: 30, pr: p => [p.gold, 250] },
+  { id: 'p5', t: 'بحّار على الشاطئ', d: 'ضمّ بحّارًا لطاقمك', g: 110, xp: 40, pr: p => [p.crew.length, 1] },
+  { id: 'p6', t: 'خمس جزر', d: 'اكتشف 5 جزر', g: 150, xp: 55, pr: p => [visitedCount(), 5] },
+  { id: 'p7', t: 'ثلاثة ألغاز', d: 'حلّ 3 ألغاز', g: 170, xp: 60, pr: p => [solvedCount(), 3] },
+  { id: 'p8', t: 'قراصنة الجوار', d: 'اكسب 3 معارك بحرية', g: 190, xp: 65, pr: p => [p.battles, 3] },
+  { id: 'p9', t: 'شراع أسرع', d: 'طوّر الأشرعة مرة', g: 120, xp: 50, pr: p => [p.ship.sails - 1, 1] },
+  { id: 'p10', t: 'آثار صغيرة', d: 'اعثر على قطعتين أثريتين', g: 200, xp: 70, pr: p => [p.relics, 2] },
+  { id: 'p11', t: 'نطاق الخطر', d: 'اكتشف جزيرتين في نطاق الخطر', g: 240, xp: 80, pr: p => [bandVisited(2), 2] },
+  { id: 'p12', t: 'خمس معارك', d: 'اكسب 5 معارك بحرية', g: 260, xp: 85, pr: p => [p.battles, 5] },
+  { id: 'p13', t: 'خمسة ألغاز', d: 'حلّ 5 ألغاز', g: 260, xp: 85, pr: p => [solvedCount(), 5] },
+  { id: 'p14', t: 'تاجر البحر', d: 'اجمع 600 ذهبًا', g: 0, xp: 70, pr: p => [p.gold, 600] },
+  { id: 'p15', t: 'طاقم صغير', d: 'طاقم من بحّارين', g: 280, xp: 90, pr: p => [p.crew.length, 2] },
+  { id: 'p16', t: 'عشر جزر', d: 'اكتشف 10 جزر', g: 320, xp: 100, pr: p => [visitedCount(), 10] },
+  { id: 'p17', t: 'الكراكن', d: 'اهزم الكراكن في نطاق الخطر', g: 500, xp: 180, boss: 'kraken', pr: p => [p.flags.kraken ? 1 : 0, 1] },
+  { id: 'p18', t: 'ثمانية ألغاز', d: 'حلّ 8 ألغاز', g: 340, xp: 110, pr: p => [solvedCount(), 8] },
+  { id: 'p19', t: 'بدن أقوى', d: 'طوّر البدن مرة', g: 200, xp: 70, pr: p => [p.ship.hull - 1, 1] },
+  { id: 'p20', t: 'المياه المفقودة', d: 'اكتشف جزيرتين في النطاق المفقود', g: 420, xp: 130, pr: p => [bandVisited(3), 2] },
+  { id: 'p21', t: 'ذيب البحر', d: 'اكسب 8 معارك بحرية', g: 420, xp: 130, pr: p => [p.battles, 8] },
+  { id: 'p22', t: 'جامع الآثار', d: '5 قطع أثرية', g: 400, xp: 120, pr: p => [p.relics, 5] },
+  { id: 'p23', t: 'خمسة عشر جزيرة', d: 'اكتشف 15 جزيرة', g: 460, xp: 140, pr: p => [visitedCount(), 15] },
+  { id: 'p24', t: 'اثنا عشر لغزًا', d: 'حلّ 12 لغزًا', g: 460, xp: 140, pr: p => [solvedCount(), 12] },
+  { id: 'p25', t: 'طاقم حقيقي', d: 'طاقم من 3 بحّارة', g: 400, xp: 130, pr: p => [p.crew.length, 3] },
+  { id: 'p26', t: 'المياه المحرّمة', d: 'اكتشف جزيرتين في المياه المحرّمة', g: 560, xp: 170, pr: p => [bandVisited(4), 2] },
+  { id: 'p27', t: 'سيد القراصنة', d: 'اهزم سيد القراصنة', g: 800, xp: 260, boss: 'lord', pr: p => [p.flags.lord ? 1 : 0, 1] },
+  { id: 'p28', t: 'خبير الرون', d: 'حلّ 18 لغزًا', g: 600, xp: 180, pr: p => [solvedCount(), 18] },
+  { id: 'p29', t: 'خمسة وعشرون جزيرة', d: 'اكتشف 25 جزيرة', g: 650, xp: 190, pr: p => [visitedCount(), 25] },
+  { id: 'p30', t: 'كنز الأسطورة', d: 'اهزم حارس الكنز الأسطوري في مياه الأسطورة', g: 1500, xp: 400, boss: 'legend', pr: p => [p.flags.legend ? 1 : 0, 1] }
+];
+function pMissionDone(id) { return !!P().missions[id]; }
+function pMissionReady(m) {
+  const pr = m.pr(P());
+  return pr[0] >= pr[1];
+}
+function claimPMission(id) {
+  const m = P_MISSIONS.find(x => x.id === id);
+  if (!m || pMissionDone(id) || !pMissionReady(m)) return;
+  P().missions[id] = Date.now();
+  if (m.g) { P().gold += m.g; }
+  gainXP('pirate', m.xp);
+  logIt('pirate', 'مهمة مكتملة: ' + m.t);
+  sfx('win'); haptic(20);
+  toast('مهمة مكتملة: ' + m.t + (m.g ? ' (+' + m.g + ' ذهب)' : ''), 'gold');
+  save(); checkAch(); refresh();
+}
+ACT.claimPMission = el => claimPMission(el.dataset.id);
+
+/* --- pirate map view --- */
+let seaLoop = null;
+const sea = { ship: null, joy: { x: 0, y: 0, active: false }, target: null, t: 0, enc: 0 };
+
+function startSea() {
+  const canvas = $('#seaCanvas');
+  if (!canvas) return;
+  const p = P();
+  if (!p.pos || (!p.pos.x && !p.pos.y)) {
+    const home = islands()[0];
+    p.pos = { x: home.x, y: home.y };
+  }
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const isl = islands();
+  let last = performance.now();
+  let nearId = -1;
+  const zoom = Math.min(W, H) / 780;
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    sea.t += dt;
+    const sp = 95 + p.ship.sails * 24;
+    let vx = 0, vy = 0;
+    if (sea.joy.active) { vx = sea.joy.x; vy = sea.joy.y; sea.target = null; }
+    else if (sea.target) {
+      const dx = sea.target.x - p.pos.x, dy = sea.target.y - p.pos.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 40) { sea.target = null; }
+      else { vx = dx / d; vy = dy / d; }
+    }
+    const m = Math.hypot(vx, vy);
+    if (m > 0.08) {
+      vx /= m; vy /= m;
+      p.pos.x = clamp(p.pos.x + vx * sp * dt, 60, SEA_SIZE - 60);
+      p.pos.y = clamp(p.pos.y + vy * sp * dt, 60, SEA_SIZE - 60);
+      sea.heading = Math.atan2(vy, vx);
+      sea.moving = true;
+    } else sea.moving = false;
+
+    // auto-visit
+    let best = -1, bestD = 1e9;
+    for (const it of isl) {
+      const d = Math.hypot(it.x - p.pos.x, it.y - p.pos.y);
+      if (d < bestD) { bestD = d; best = it.i; }
+    }
+    nearId = bestD < 95 ? best : -1;
+    const dockBtn = $('#dockBtn');
+    if (dockBtn) {
+      if (nearId >= 0) {
+        const it = isl[nearId];
+        dockBtn.classList.remove('hidden');
+        dockBtn.textContent = (p.solved[nearId] ? '🏝 ' : '⚓ ') + it.name;
+      } else dockBtn.classList.add('hidden');
+    }
+    // random encounters in band 2+
+    const curBand = (isl[nearId] ? isl[nearId].band : 1);
+    sea.enc -= dt;
+    if (sea.enc <= 0 && !sheetOpen && curBand >= 2 && Math.random() < 0.02) {
+      sea.enc = 45;
+      startSeaBattle(encounterFor(curBand));
+    } else if (sea.enc <= 0) { sea.enc = 8; }
+
+    draw();
+    seaLoop = requestAnimationFrame(frame);
+  }
+
+  function draw() {
+    const camx = p.pos.x, camy = p.pos.y;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#06202c'); g.addColorStop(0.55, '#04121a'); g.addColorStop(1, '#020a10');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // sea grid
+    ctx.strokeStyle = 'rgba(47,211,195,.06)'; ctx.lineWidth = 1;
+    const step = 120;
+    const ox = -((camx * zoom) % step), oy = -((camy * zoom) % step);
+    for (let x = ox; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = oy; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    // band rings around the sea's centre
+    const ccx = (SEA_SIZE / 2 - camx) * zoom + W / 2, ccy = (SEA_SIZE / 2 - camy) * zoom + H / 2;
+    for (let b = 1; b <= 5; b++) {
+      const rad = (360 + b * 360) * zoom;
+      if (rad < 4) continue;
+      ctx.beginPath(); ctx.arc(ccx, ccy, rad, 0, 7);
+      ctx.strokeStyle = BAND_COLOR[b] + '30'; ctx.lineWidth = 1.4;
+      ctx.setLineDash([7, 12]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = BAND_COLOR[b] + '80';
+      ctx.font = '600 10px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('نطاق ' + b, ccx, ccy - rad - 6);
+    }
+    // sea sparkle
+    ctx.fillStyle = 'rgba(120,230,220,.22)';
+    for (let k = 0; k < 26; k++) {
+      const sx = ((hash('w' + k) % 1000) / 1000) * W;
+      const sy = ((hash('v' + k) % 1000) / 1000) * H;
+      const a = 0.5 + 0.5 * Math.sin(sea.t * 1.6 + k);
+      ctx.globalAlpha = a * 0.5; ctx.fillRect(sx, sy, 14, 1.5);
+    }
+    ctx.globalAlpha = 1;
+
+    // scattered rocks and foam
+    for (let k = 0; k < 110; k++) {
+      const wx = (hash('rk' + k) % SEA_SIZE), wy = (hash('rf' + k) % SEA_SIZE);
+      const sx = (wx - camx) * zoom + W / 2, sy = (wy - camy) * zoom + H / 2;
+      if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+      ctx.beginPath(); ctx.ellipse(sx, sy, 6, 3.4, (hash('ra' + k) % 30) / 10, 0, 7);
+      ctx.fillStyle = 'rgba(120,190,190,.10)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(sx - 12, sy - 6, 2.2, 0, 7);
+      ctx.fillStyle = 'rgba(150,240,235,.12)'; ctx.fill();
+    }
+    // islands
+    for (const it of isl) {
+      const sx = (it.x - camx) * zoom + W / 2;
+      const sy = (it.y - camy) * zoom + H / 2;
+      if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 120) continue;
+      const done = !!p.solved[it.i], seen = !!p.visited[it.i];
+      const r = (it.band <= 2 ? 20 : it.band <= 4 ? 24 : 28) * Math.max(0.75, zoom * 1.05);
+      ctx.beginPath();
+      const gg = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * 2.4);
+      gg.addColorStop(0, BAND_COLOR[it.band] + 'aa');
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gg; ctx.arc(sx, sy, r * 2.4, 0, 7); ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = done ? '#3f7f5c' : seen ? '#2b4a5e' : '#1b2f3d';
+      ctx.strokeStyle = done ? '#4ade80' : BAND_COLOR[it.band];
+      ctx.lineWidth = 1.6;
+      ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
+      if (seen || done) {
+        ctx.fillStyle = done ? '#bff5d0' : '#cfe6ef';
+        ctx.font = '600 11px "Noto Kufi Arabic",Tahoma,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(it.name, sx, sy - r - 6);
+      }
+    }
+    // arrow to the nearest island you have not solved yet
+    let nIsl = null, nD = 1e9;
+    for (const it of isl) { if (p.solved[it.i]) continue; const d = Math.hypot(it.x - camx, it.y - camy); if (d < nD) { nD = d; nIsl = it; } }
+    if (nIsl) {
+      const dx = (nIsl.x - camx) * zoom, dy = (nIsl.y - camy) * zoom;
+      const onScreen = Math.abs(dx) < W / 2 - 30 && Math.abs(dy) < H / 2 - 30;
+      if (!onScreen) {
+        const ang = Math.atan2(dy, dx);
+        const rx = W / 2 - 26, ry = H / 2 - 26;
+        const k = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
+        const ax = W / 2 + Math.cos(ang) * k, ay = H / 2 + Math.sin(ang) * k;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, 6); ctx.lineTo(-7, -6); ctx.closePath();
+        ctx.fillStyle = 'rgba(242,193,78,.75)'; ctx.fill(); ctx.restore();
+      }
+      const info = $('#seaInfo');
+      if (info) info.textContent = nD < 100 ? 'واقف جنب ' + nIsl.name + ' — اضغط الزرار الدهبي' : 'أقرب جزيرة لسه: ' + nIsl.name + ' · ' + Math.round(nD) + ' وحدة';
+    }
+    // ship
+    const sx = W / 2, sy = H / 2;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate((sea.heading || -Math.PI / 2) + Math.PI / 2);
+    if (sea.moving) {
+      ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(0, 30 + Math.sin(sea.t * 12) * 4); ctx.lineTo(6, 14);
+      ctx.fillStyle = 'rgba(140,240,230,.28)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 12); ctx.lineTo(0, 6); ctx.lineTo(-11, 12); ctx.closePath();
+    ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#fff3c9'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // minimap
+    const mm = $('#minimap');
+    if (mm && !mm.__init) {
+      mm.width = 172; mm.height = 172; mm.__init = true;
+    }
+    if (mm) {
+      const c2 = mm.getContext('2d');
+      c2.clearRect(0, 0, 172, 172);
+      c2.fillStyle = 'rgba(4,14,22,.9)'; c2.fillRect(0, 0, 172, 172);
+      for (const it of isl) {
+        const px = (it.x / SEA_SIZE) * 164 + 4, py = (it.y / SEA_SIZE) * 164 + 4;
+        c2.beginPath(); c2.arc(px, py, p.solved[it.i] ? 2.6 : 1.8, 0, 7);
+        c2.fillStyle = p.solved[it.i] ? '#4ade80' : BAND_COLOR[it.band]; c2.fill();
+      }
+      const px = (p.pos.x / SEA_SIZE) * 164 + 4, py = (p.pos.y / SEA_SIZE) * 164 + 4;
+      c2.beginPath(); c2.arc(px, py, 3.4, 0, 7); c2.fillStyle = '#fff'; c2.fill();
+      if (sea.target) {
+        const tx = (sea.target.x / SEA_SIZE) * 164 + 4, ty = (sea.target.y / SEA_SIZE) * 164 + 4;
+        c2.strokeStyle = '#f2c14e'; c2.beginPath(); c2.arc(tx, ty, 6, 0, 7); c2.stroke();
+      }
+    }
+  }
+
+  // joystick
+  const joy = $('#joystick'), knob = $('#joyKnob');
+  if (joy && !joy.__bound) {
+    joy.__bound = true;
+    let id = null;
+    const setKnob = (dx, dy) => {
+      const R = 35;
+      const d = Math.hypot(dx, dy);
+      const k = d > R ? R / d : 1;
+      knob.style.left = (35 + dx * k) + 'px';
+      knob.style.top = (35 + dy * k) + 'px';
+      sea.joy.x = dx / R; sea.joy.y = dy / R;
+    };
+    joy.addEventListener('pointerdown', e => { id = e.pointerId; joy.setPointerCapture(id); sea.joy.active = true; const r = joy.getBoundingClientRect(); setKnob(e.clientX - r.left - 59, e.clientY - r.top - 59); e.preventDefault(); });
+    joy.addEventListener('pointermove', e => {
+      if (id !== e.pointerId || !sea.joy.active) return;
+      const r = joy.getBoundingClientRect(); setKnob(e.clientX - r.left - 59, e.clientY - r.top - 59); e.preventDefault();
+    });
+    const end = e => { if (id !== e.pointerId) return; sea.joy.active = false; sea.joy.x = 0; sea.joy.y = 0; knob.style.left = '35px'; knob.style.top = '35px'; id = null; };
+    joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+  }
+  // tap sea to sail there
+  if (canvas && !canvas.__bound) {
+    canvas.__bound = true;
+    canvas.addEventListener('pointerdown', e => {
+      const r = canvas.getBoundingClientRect();
+      const wx = (e.clientX - r.left - W / 2) / zoom + p.pos.x;
+      const wy = (e.clientY - r.top - H / 2) / zoom + p.pos.y;
+      sea.target = { x: clamp(wx, 60, SEA_SIZE - 60), y: clamp(wy, 60, SEA_SIZE - 60) };
+    });
+  }
+  window.__mapStop = () => { cancelAnimationFrame(seaLoop); window.removeEventListener('resize', resize); };
+  seaLoop = requestAnimationFrame(frame);
+  // expose for dock
+  sea.nearId = () => nearId;
+}
+
+/* --- pirate screens --- */
+VIEWS.pirate = {
+  tpl() {
+    const p = P();
+    return '<div class="screen">' +
+      topbar('القراصنة', 'toWorlds',
+        '<button class="iconbtn" data-act="openStory" data-w="pirate">📖</button>' +
+        '<button class="iconbtn" data-act="pMapList">🗺</button>' +
+        '<button class="iconbtn" data-act="pMissions">📜</button>' +
+        '<button class="iconbtn" data-act="pPort">⚓</button>') +
+      '<div id="mapWrap">' +
+      '<canvas id="seaCanvas"></canvas>' +
+      '<div class="mapHud">' +
+      '<span class="pill">💰 <b>' + p.gold + '</b></span>' +
+      '<span class="pill">⭐ <b>' + p.lvl + '</b></span>' +
+      '<span class="pill">🧩 <b>' + solvedCount() + '/50</b></span>' +
+      '<span class="pill">🏴 <b>' + p.battles + '</b></span>' +
+      '</div>' +
+      '<div class="seaInfo" id="seaInfo">اسحب المؤشر أو المس القارب للإبحار · المس البحر لتحديد اتجاه</div>' +
+      '<canvas id="minimap"></canvas>' +
+      '<div id="joystick"><div id="joyKnob"></div></div>' +
+      '<button class="btn gold hidden" id="dockBtn" data-act="dock">⚓</button>' +
+      '</div></div>';
+  },
+  mount() { startSea(); }
+};
+ACT.toWorlds = () => { closeSheet(); go('worlds'); };
+ACT.dock = () => { const id = sea.nearId ? sea.nearId() : -1; if (id >= 0) openIsland(id); };
+ACT.pMapList = () => openIslandList();
+ACT.pMissions = () => openPMissions();
+ACT.pPort = () => openPort();
+
+function openIslandList() {
+  const p = P();
+  let html = '<h2>خريطة الجزر</h2><p class="sub">اضغط «أبحر» ويقودك القارب لوحده. الجزر المضيئة اتكشفت.</p>';
+  for (let b = 1; b <= 5; b++) {
+    html += '<div class="card"><h3 style="color:' + BAND_COLOR[b] + '">النطاق ' + b + ' — ' + BAND_NAMES[b] + '</h3><div class="islandgrid">';
+    islands().filter(x => x.band === b).forEach(x => {
+      const seen = !!p.visited[x.i], done = !!p.solved[x.i];
+      html += '<div class="isl ' + (done ? 'done' : seen ? '' : 'locked') + '" data-act="sailTo" data-i="' + x.i + '" title="' + esc(x.name) + '">' +
+        (done ? '✔' : seen ? (x.i + 1) : '?') + '</div>';
+    });
+    html += '</div><div class="muted" style="margin-top:6px">' + bandSolved(b) + ' من 10 ألغاز محلولة في النطاق</div></div>';
+  }
+  openSheet(html);
+}
+ACT.sailTo = el => {
+  const it = islandById(+el.dataset.i);
+  sea.target = { x: it.x, y: it.y };
+  closeSheet();
+  toast('القارب ماشي ناحية ' + it.name, 'good');
+};
+
+/* --- island sheet + rune puzzle --- */
+function openIsland(i) {
+  const p = P(), it = islandById(i);
+  if (!p.visited[i]) {
+    p.visited[i] = Date.now();
+    gainXP('pirate', 12 + it.band * 6);
+    p.rep += 1;
+    logIt('pirate', 'اكتشفت ' + it.name);
+    toast('جزيرة جديدة: ' + it.name, 'good');
+    save(); checkAch();
+  }
+  if (!p.solved[i]) {
+    puzzleState = { i: i, pz: puzzleFor(it) };
+  } else {
+    puzzleState = null;
+  }
+  renderIslandSheet();
+}
+function renderIslandSheet() {
+  const p = P(), it = islandById(puzzleState.i), pz = puzzleState.pz;
+  let html = '<h2>' + esc(it.name) + '</h2>' +
+    '<p class="sub">جزيرة ' + it.kind + ' · النطاق ' + it.band + ' (' + BAND_NAMES[it.band] + ') · #' + (it.i + 1) + '</p>';
+  if (p.solved[it.i]) {
+    html += '<div class="card"><h3>الجزيرة مفتوحة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>';
+    html += '<button class="btn block" data-act="closeSheet">رجوع للبحر</button>';
+    openSheet(html);
+    return;
+  }
+  html += '<div class="card"><h3>لغز الرون</h3><div class="muted">' + esc(RIDDLES[it.seed % RIDDLES.length]) + '</div>' +
+    '<div class="muted" style="margin-top:6px">أطفئ كل الرون. كل لمسة تقلب الرون وجيرانه الأربعة. عندك <b style="color:#f2c14e">' + (pz.limit - pz.moves) + '</b> لمسة بس.</div></div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(' + pz.size + ',1fr);gap:8px;margin:10px 0">';
+  pz.grid.forEach((v, k) => {
+    html += '<div class="rune ' + (v ? 'on' : '') + '" data-act="rune" data-k="' + k + '" style="aspect-ratio:1">' + (v ? '✦' : '·') + '</div>';
+  });
+  html += '</div>';
+  html += '<div class="row"><button class="btn block" data-act="resetPuzzle">إعادة ترتيب الرون (25 ذهب)</button></div>';
+  html += '<button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">انسحاب</button>';
+  openSheet(html);
+}
+function secretOf(it) {
+  const p = P();
+  if (p.story['s' + it.i]) return p.story['s' + it.i];
+  return 'الكنز اتحفظ في سجل رحلتك.';
+}
+ACT.rune = el => {
+  const k = +el.dataset.k;
+  if (!puzzleState) return;
+  const pz = puzzleState.pz, size = pz.size;
+  const x = k % size, y = Math.floor(k / size);
+  const flip = j => { pz.grid[j] ^= 1; };
+  flip(k);
+  if (x > 0) flip(k - 1);
+  if (x < size - 1) flip(k + 1);
+  if (y > 0) flip(k - size);
+  if (y < size - 1) flip(k + size);
+  pz.moves++;
+  sfx('tap'); haptic(8);
+  if (pz.grid.every(v => v === 0)) { solveIsland(); return; }
+  if (pz.moves >= pz.limit) { failPuzzle(); return; }
+  renderIslandSheet();
+};
+ACT.resetPuzzle = () => {
+  if (!puzzleState) return;
+  if (P().gold < 25) { toast('محتاج 25 ذهب', 'bad'); return; }
+  P().gold -= 25;
+  puzzleState.pz.moves = 0;
+  puzzleState.pz.grid = puzzleFor(islandById(puzzleState.i)).grid;
+  save(); renderIslandSheet();
+};
+function failPuzzle() {
+  const it = islandById(puzzleState.i);
+  P().ship.hp = Math.max(8, P().ship.hp - 12);
+  save(); sfx('bad');
+  toast('الرون قفل تاني — المركب خد ضرر بسيط', 'bad');
+  puzzleState.pz.moves = 0;
+  puzzleState.pz.grid = puzzleFor(it).grid;
+  renderIslandSheet();
+}
+function solveIsland() {
+  const p = P(), it = islandById(puzzleState.i);
+  p.solved[it.i] = Date.now();
+  const gold = it.gold + ri(0, 25);
+  p.gold += gold;
+  gainXP('pirate', 20 + it.band * 14);
+  p.rep += 2;
+  let msg = 'الرون انطفأ. +' + gold + ' ذهب.';
+  if (it.relic) { p.relics++; msg += ' ولقيت قطعة أثرية!'; }
+  if (it.crew && p.crew.length < 6) {
+    const c = crewRoll(it);
+    p.crew.push(c);
+    msg += ' وضميت ' + c.name + ' للطاقم.';
+  }
+  p.story['s' + it.i] = 'لغز ' + it.name + ' محلول — ' + (it.band >= 4 ? 'منطقة كان محدش رجع منها.' : 'الخريطة اتوسّعت.');
+  logIt('pirate', 'حلّيت لغز ' + it.name);
+  sfx('win'); haptic(30);
+  toast(msg, 'gold');
+  save(); checkAch();
+  puzzleState = null;
+  renderIslandSheet();
+}
+const CREW_NAMES = ['سالم الجدّاوي', 'حسن الموج', 'فاطمة الريح', 'كريم الصاري', 'نور الشط', 'علي المرسى', 'زينب النجم', 'رامي الحبل'];
+const CREW_ROLE = [
+  { r: 'مدفعجي', b: 'ضرر +12%', k: 'dmg' },
+  { r: 'بحّار', b: 'سرعة +10%', k: 'spd' },
+  { r: 'نجّار', b: 'إصلاح أرخص', k: 'fix' },
+  { r: 'دليل', b: 'كنز أكثر', k: 'loot' }
+];
+function crewRoll(it) {
+  const r = mulberry(it.seed ^ 0x51ed2701);
+  const role = CREW_ROLE[Math.floor(r() * CREW_ROLE.length)];
+  return { name: CREW_NAMES[Math.floor(r() * CREW_NAMES.length)], role: role.r, bonus: role.b, k: role.k };
+}
+function crewBonus(kind) {
+  return P().crew.filter(c => c.k === kind).length;
+}
+
+/* --- port: upgrades, crew, side missions, repair --- */
+function openPort() {
+  const p = P();
+  const upCost = lvl => 140 + (lvl - 1) * 130;
+  let html = '<h2>⚓ المرسى</h2><p class="sub">ترقيات المركب، الطاقم، ومهام جانبية. الذهب: <b>' + p.gold + '</b></p>';
+  html += '<div class="card"><h3>المركب</h3>';
+  html += '<div class="kv"><span>البدن (صحة ' + p.ship.max + ')</span><b>مستوى ' + p.ship.hull + '</b></div>';
+  html += '<div class="kv"><span>الأشرعة (سرعة)</span><b>مستوى ' + p.ship.sails + '</b></div>';
+  html += '<div class="kv"><span>المدافع (ضرر)</span><b>مستوى ' + p.ship.cannons + '</b></div>';
+  html += '<div class="grid2" style="margin-top:8px">' +
+    '<button class="btn sm" data-act="upShip" data-k="hull">بدن + (' + upCost(p.ship.hull) + ')</button>' +
+    '<button class="btn sm" data-act="upShip" data-k="sails">أشرعة + (' + upCost(p.ship.sails) + ')</button>' +
+    '<button class="btn sm" data-act="upShip" data-k="cannons">مدافع + (' + upCost(p.ship.cannons) + ')</button>' +
+    '<button class="btn sm" data-act="repair">إصلاح كامل (' + Math.max(20, 30 + (p.ship.max - p.ship.hp) * 2) + ')</button>' +
+    '</div></div>';
+  html += '<div class="card"><h3>الطاقم (' + p.crew.length + ')</h3>';
+  if (!p.crew.length) html += '<div class="muted">لسه مفيش طاقم. جزيرة فيها ناجي هتضمّه لو حلّيت لغزها.</div>';
+  else html += '<div class="list">' + p.crew.map(c => '<div class="item"><div class="g"><b>' + esc(c.name) + '</b><span>' + esc(c.role) + ' — ' + esc(c.bonus) + '</span></div></div>').join('') + '</div>';
+  html += '</div>';
+  html += '<div class="card"><h3>مهام جانبية</h3>' + sideMissionHtml() + '</div>';
+  html += '<button class="btn block ghost" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+}
+ACT.upShip = el => {
+  const p = P(), k = el.dataset.k;
+  const cost = 140 + (p.ship[k] - 1) * 130;
+  if (p.ship[k] >= 6) { toast('وصل لأقصى مستوى', 'bad'); return; }
+  if (p.gold < cost) { toast('محتاج ' + cost + ' ذهب', 'bad'); return; }
+  p.gold -= cost; p.ship[k]++;
+  if (k === 'hull') { p.ship.max += 25; p.ship.hp = p.ship.max; }
+  sfx('gold'); toast('المركب اتطوّر', 'gold');
+  save(); checkAch(); openPort();
+};
+ACT.repair = () => {
+  const p = P();
+  const cost = Math.max(20, 30 + (p.ship.max - p.ship.hp) * 2);
+  if (p.ship.hp >= p.ship.max) { toast('المركب سليم', 'bad'); return; }
+  if (p.gold < cost) { toast('محتاج ' + cost + ' ذهب', 'bad'); return; }
+  p.gold -= cost; p.ship.hp = p.ship.max;
+  sfx('good'); toast('المركب اتصلّح', 'good'); save(); openPort();
+};
+
+function sideOffers() {
+  const p = P();
+  const b = Math.min(5, Math.max(1, p.lvl));
+  return [
+    { id: 'bounty', t: 'صيد مكافأة', d: 'اهزم سفينة «' + (b >= 3 ? 'الأشباح' : 'النسر الأسود') + '»', g: 150 + b * 60, kind: 'battle' },
+    { id: 'rescue', t: 'إنقاذ', d: 'حلّ لغز ' + islandById(2 + b * 3).name, g: 120 + b * 40, kind: 'solve', i: 2 + b * 3 },
+    { id: 'trade', t: 'تجارة', d: 'سلّم بضاعة إلى ' + islandById(5 + b * 4).name, g: 200 + b * 50, kind: 'visit', i: 5 + b * 4 }
+  ];
+}
+function sideMissionHtml() {
+  const p = P();
+  return '<div class="list">' + sideOffers().map(o => {
+    const done = p.sideDone[o.id + '_' + o.g];
+    return '<div class="item"><div class="g"><b>' + esc(o.t) + '</b><span>' + esc(o.d) + ' — +' + o.g + ' ذهب</span></div>' +
+      (done ? '<span class="tag">خلصت</span>' : '<button class="btn sm" data-act="doSide" data-id="' + o.id + '">ابدأ</button>') + '</div>';
+  }).join('') + '</div>';
+}
+ACT.doSide = el => {
+  const o = sideOffers().find(x => x.id === el.dataset.id);
+  if (!o) return;
+  const p = P();
+  if (o.kind === 'battle') {
+    closeSheet();
+    startSeaBattle({ name: 'سفينة «' + (p.lvl >= 3 ? 'الأشباح' : 'النسر الأسود') + '»', hp: 60 + p.lvl * 22, dmg: 7 + p.lvl * 2, gold: o.g, xp: 40 + p.lvl * 10, band: Math.min(5, 1 + p.lvl), side: o.id + '_' + o.g });
+  } else if (o.kind === 'solve') {
+    if (p.solved[o.i]) { toast('اللغز محلول بالفعل — المهمة خلصت', 'good'); p.sideDone[o.id + '_' + o.g] = 1; p.gold += o.g; save(); openPort(); }
+    else { closeSheet(); toast('روح لـ' + islandById(o.i).name + ' وحلّ لغزها', 'gold'); sea.target = { x: islandById(o.i).x, y: islandById(o.i).y }; }
+  } else if (o.kind === 'visit') {
+    if (p.visited[o.i]) { p.sideDone[o.id + '_' + o.g] = 1; p.gold += o.g; sfx('gold'); toast('البضاعة اتسلّمت +' + o.g, 'gold'); save(); openPort(); }
+    else { closeSheet(); toast('روح لـ' + islandById(o.i).name + ' الأول', 'gold'); sea.target = { x: islandById(o.i).x, y: islandById(o.i).y }; }
+  }
+};
+
+/* --- pirate missions sheet --- */
+function openPMissions() {
+  const p = P();
+  let html = '<h2>📜 مهام القراصنة</h2><p class="sub">' + Object.keys(p.missions).length + ' من 30 مكتملة · أول 5 سهلة والباقي محتاج شغل</p>';
+  html += '<div class="list">';
+  P_MISSIONS.forEach((m, idx) => {
+    const done = pMissionDone(m.id), ready = pMissionReady(m);
+    const pr = m.pr(p);
+    const pct = clamp(100 * pr[0] / pr[1], 0, 100);
+    html += '<div class="item" style="flex-wrap:wrap">' +
+      '<div class="g"><b>' + (idx + 1) + '. ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span>' +
+      (done ? '' : '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div><span style="font-size:10px">' + Math.min(pr[0], pr[1]) + ' من ' + pr[1] + '</span>') +
+      '</div>' +
+      (done ? '<span class="tag">✔</span>' :
+        m.boss && !ready ? '<span class="tag red">مقفول</span>' :
+          ready ? '<button class="btn sm gold" data-act="claimPMission" data-id="' + m.id + '">استلم</button>' :
+            '<span class="tag gold">' + (m.g ? '+' + m.g + '💰' : '') + '</span>') +
+      '</div>';
+  });
+  html += '</div>';
+  html += '<div class="card" style="margin-top:10px"><h3>معارك الزعماء</h3><div class="grid3">' +
+    '<button class="btn sm ' + (P().flags.kraken ? '' : 'danger') + '" data-act="boss" data-b="kraken">الكراكن</button>' +
+    '<button class="btn sm ' + (P().flags.lord ? '' : 'danger') + '" data-act="boss" data-b="lord">سيد القراصنة</button>' +
+    '<button class="btn sm ' + (P().flags.legend ? '' : 'danger') + '" data-act="boss" data-b="legend">حارس الكنز</button>' +
+    '</div><div class="muted" style="margin-top:8px">كل زعيم أقوى من اللي قبله. خد بالك من صحة المركب.</div></div>';
+  html += '<button class="btn block ghost" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+}
+ACT.boss = el => {
+  const b = el.dataset.b;
+  const cfg = {
+    kraken: { name: 'الكراكن', hp: 220, dmg: 13, gold: 500, xp: 180, band: 3, boss: 'kraken' },
+    lord: { name: 'سيد القراصنة', hp: 360, dmg: 18, gold: 800, xp: 260, band: 4, boss: 'lord' },
+    legend: { name: 'حارس الكنز الأسطوري', hp: 560, dmg: 24, gold: 1500, xp: 400, band: 5, boss: 'legend' }
+  }[b];
+  if (P().flags[b]) { toast('الزعيم ده انهزم خلاص', 'bad'); return; }
+  closeSheet();
+  startSeaBattle(cfg);
+};
+
+/* --- full screen overlay (battles) --- */
+function openFull(html) {
+  const o = $('#overlay');
+  o.className = 'full';
+  o.innerHTML = '<div class="screen" style="background:radial-gradient(circle at 50% 22%,#182238,#070b16 72%)">' + html + '</div>';
+  o.classList.remove('hidden');
+  sheetOpen = true;
+}
+
+/* --- sea battle --- */
+function encounterFor(band) {
+  const pool = [
+    { name: 'قارب قراصنة', hp: 45 + band * 18, dmg: 5 + band * 2, gold: 60 + band * 25, xp: 25 + band * 8 },
+    { name: 'سفينة تجارية مسلّحة', hp: 60 + band * 20, dmg: 6 + band * 2, gold: 90 + band * 30, xp: 30 + band * 9 },
+    { name: 'وحش بحري صغير', hp: 70 + band * 22, dmg: 7 + band * 2, gold: 70 + band * 28, xp: 35 + band * 10 },
+    { name: 'سفينة أشباح', hp: 55 + band * 24, dmg: 8 + band * 2, gold: 110 + band * 35, xp: 40 + band * 11 }
+  ];
+  const c = pool[ri(0, pool.length - 1)];
+  c.band = band;
+  return c;
+}
+let battleStop = null;
+function startSeaBattle(cfg) {
+  const p = P();
+  if (p.ship.hp <= 12) { toast('المركب هيتكسر — صلّحه من المرسى الأول', 'bad'); return; }
+  const st = {
+    php: p.ship.hp, pmax: p.ship.max, ehp: cfg.hp, emax: cfg.hp,
+    m: 0, dir: 1, zc: ri(26, 74), zw: Math.max(9, 24 - (cfg.band || 1) * 2),
+    over: false, shots: 0, hits: 0
+  };
+  const dmgBonus = 1 + crewBonus('dmg') * 0.12;
+  const base = 8 + p.ship.cannons * 4 + p.stats.skill * 1.1;
+  openFull(
+    '<div class="battle">' +
+    '<div class="log" id="sbLog">معركة بحرية</div>' +
+    '<div class="fighters">' +
+    '<div class="fighter" id="sbEwrap"><div class="avatar" style="border-color:#ff5d6c">🏴‍☠️</div><div class="info"><div class="nm">' + esc(cfg.name) + ' <span class="tag red">نطاق ' + (cfg.band || 1) + '</span></div>' +
+    '<div class="hpbar">' + bar('hp', st.ehp, st.emax) + '</div><div class="hptxt" id="sbEtxt">' + st.ehp + ' من ' + st.emax + '</div></div></div>' +
+    '<div class="fighter" id="sbPwrap"><div class="avatar" style="border-color:#2fd3c3">⛵</div><div class="info"><div class="nm">مركبك <span class="tag">مدفع ' + p.ship.cannons + '</span></div>' +
+    '<div class="hpbar">' + bar('hp', st.php, st.pmax) + '</div><div class="hptxt" id="sbPtxt">' + st.php + ' من ' + st.pmax + '</div></div></div>' +
+    '</div>' +
+    '<div style="padding:0 14px"><div class="muted center" style="margin-bottom:2px">اضغط «أطلق» لما المؤشر يبقى جوه المنطقة الخضرا</div>' +
+    '<div class="timing"><div class="zone" id="sbZone" style="right:' + (st.zc - st.zw) + '%;width:' + (st.zw * 2) + '%"></div><div class="marker" id="sbMarker" style="right:0%"></div></div></div>' +
+    '<div class="actions"><button class="btn primary" data-act="sbFire">🔥 أطلق</button><button class="btn ghost" data-act="sbFlee">انسحاب</button></div>' +
+    '</div>'
+  );
+  const marker = $('#sbMarker'), ewrap = $('#sbEwrap'), pwrap = $('#sbPwrap'), etxt = $('#sbEtxt'), ptxt = $('#sbPtxt'), slog = $('#sbLog');
+  let raf = 0, last = performance.now();
+  const speed = 55 + (cfg.band || 1) * 9;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    st.m += st.dir * speed * dt;
+    if (st.m >= 100) { st.m = 100; st.dir = -1; }
+    if (st.m <= 0) { st.m = 0; st.dir = 1; }
+    if (marker) marker.style.right = (100 - st.m) + '%';
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame(loop);
+  const interval = setInterval(() => {
+    if (st.over) return;
+    const d = Math.max(3, Math.round((cfg.dmg + ri(-2, 3))));
+    st.php -= d;
+    if (ptxt) ptxt.textContent = Math.max(0, st.php) + ' من ' + st.pmax;
+    if (pwrap) { pwrap.classList.remove('hitflash'); void pwrap.offsetWidth; pwrap.classList.add('hitflash'); }
+    if (pwrap) pwrap.querySelector('.bar>i').style.width = clamp(100 * st.php / st.pmax, 0, 100) + '%';
+    sfx('hit'); haptic(15);
+    if (slog) slog.textContent = 'العدو ضربك: -' + d;
+    if (st.php <= 0) lose();
+  }, Math.max(900, 2500 - (cfg.band || 1) * 130));
+
+  function cleanup() { cancelAnimationFrame(raf); clearInterval(interval); battleStop = null; }
+  function lose() {
+    if (st.over) return; st.over = true; cleanup();
+    p.ship.hp = 10;
+    const pen = Math.min(p.gold, 40 + (cfg.band || 1) * 20);
+    p.gold -= pen;
+    save();
+    sfx('bad'); haptic(40);
+    openSheet('<h2>خسرت المعركة</h2><p class="sub">المركب رجع للمرسى بصعوبة. خسرت ' + pen + ' ذهب وصحة المركب.</p>' +
+      '<button class="btn block primary" data-act="closeSheet">تمام</button>', { center: true });
+    logIt('pirate', 'خسرت معركة ضد ' + cfg.name);
+  }
+  ACT.sbFlee = () => {
+    if (st.over) return; st.over = true; cleanup();
+    p.ship.hp = Math.max(8, p.ship.hp - 6);
+    save();
+    toast('انسحبت — المركب خد ضرر بسيط', 'bad');
+    closeSheet();
+  };
+  ACT.sbFire = () => {
+    if (st.over) return;
+    const dist = Math.abs(st.m - st.zc);
+    st.shots++;
+    if (dist > st.zw) {
+      if (slog) slog.textContent = 'الطلقة طارت في الماء!';
+      sfx('bad'); return;
+    }
+    const acc = 1 - dist / st.zw;
+    const factor = 0.75 + acc * 0.95;
+    const d = Math.round(base * factor * dmgBonus);
+    st.hits++;
+    st.ehp -= d;
+    if (etxt) etxt.textContent = Math.max(0, st.ehp) + ' من ' + st.emax;
+    if (ewrap) {
+      ewrap.classList.remove('hitflash'); void ewrap.offsetWidth; ewrap.classList.add('hitflash');
+      ewrap.querySelector('.bar>i').style.width = clamp(100 * st.ehp / st.emax, 0, 100) + '%';
+    }
+    if (slog) slog.textContent = (acc > 0.6 ? 'إصابة مباشرة! ' : 'إصابة! ') + '-' + d;
+    sfx('good'); haptic(12);
+    st.zc = ri(22, 78);
+    const zone = $('#sbZone');
+    if (zone) { zone.style.right = (st.zc - st.zw) + '%'; zone.style.width = (st.zw * 2) + '%'; }
+    if (st.ehp <= 0) win();
+  };
+  function win() {
+    if (st.over) return; st.over = true; cleanup();
+    const gold = Math.round(cfg.gold * (1 + crewBonus('loot') * 0.15));
+    p.gold += gold;
+    p.battles++;
+    gainXP('pirate', cfg.xp);
+    p.rep += 3;
+    p.ship.hp = Math.max(12, st.php);
+    if (cfg.boss) { p.flags[cfg.boss] = 1; }
+    if (cfg.side) { p.sideDone[cfg.side] = 1; }
+    save(); checkAch();
+    sfx('win'); haptic(35);
+    openSheet('<h2>انتصار ⚔</h2><p class="sub">' + esc(cfg.name) + ' غرق. +' + gold + ' ذهب و +' + cfg.xp + ' خبرة.' +
+      (cfg.boss ? '<br>الزعيم ده بقى في سجلك.' : '') + '</p>' +
+      '<button class="btn block primary" data-act="closeSheet">كمّل إبحار</button>', { center: true });
+    logIt('pirate', 'انتصرت على ' + cfg.name);
+  }
+  battleStop = () => { if (!st.over) { st.over = true; } cleanup(); };
+  window.__battleStop = battleStop;
+}
+
+/* ============================================================
+   WORLD 2 — SWORD & DEMON  (عالم السيوف والشياطين)
+   ============================================================ */
+const SW_HUMAN_CLANS = [
+  { id: 'dragon', n: 'التنين', ic: '🐉', d: 'قوة +2 · تقنية «نفس التنين» بضرر 2.3×', p: { power: 2 }, tech: { n: 'نفس التنين', cost: 14, mult: 2.3 } },
+  { id: 'moon', n: 'القمر', ic: '🌙', d: 'مراوغة أفضل · «خطوة القمر» تتجنّب وتضرب 1.8×', p: { speed: 2 }, tech: { n: 'خطوة القمر', cost: 11, mult: 1.8, dodge: true } },
+  { id: 'shadow', n: 'الظل', ic: '🌑', d: 'أول ضربة في كل نزال مضاعفة · «طعنة الظل» 2.1×', p: { speed: 1, power: 1 }, tech: { n: 'طعنة الظل', cost: 12, mult: 2.1 } },
+  { id: 'lightning', n: 'البرق', ic: '⚡', d: 'سرعة +2 · «ضربة البرق» 1.9× وضربة إضافية', p: { speed: 2 }, tech: { n: 'ضربة البرق', cost: 13, mult: 1.9, extra: true } },
+  { id: 'mountain', n: 'الجبل', ic: '⛰', d: 'صحة +25 · «سكون الجبل» 1.7× وتخفيف الضرر', p: { will: 3 }, tech: { n: 'سكون الجبل', cost: 10, mult: 1.7, guard: true } },
+  { id: 'flame', n: 'اللهب', ic: '🔥', d: 'ضرر +15% · «لهيب الحافة» 2.4×', p: { power: 1 }, tech: { n: 'لهيب الحافة', cost: 15, mult: 2.4 } },
+  { id: 'wind', n: 'الرياح', ic: '🌪', d: 'كي +15 · «دائرة الرياح» 1.6× وتستعيد كي', p: { ki: 2 }, tech: { n: 'دائرة الرياح', cost: 8, mult: 1.6, kiBack: 6 } }
+];
+const SW_DEMON_CLANS = [
+  { id: 'blood', n: 'الدم', ic: '🩸', d: 'تشفي 12% من الضرر اللي بتعمله · «نهش الدم» 2.2×', p: { power: 2 }, tech: { n: 'نهش الدم', cost: 12, mult: 2.2, lifesteal: true } },
+  { id: 'night', n: 'الليل', ic: '🌘', d: 'مراوغة + · «حجاب الليل» 1.8× وتجنّب', p: { speed: 2 }, tech: { n: 'حجاب الليل', cost: 11, mult: 1.8, dodge: true } },
+  { id: 'hell', n: 'الجحيم', ic: '🔥', d: 'ضرر +18% · «نار الجحيم» 2.5×', p: { power: 2 }, tech: { n: 'نار الجحيم', cost: 16, mult: 2.5 } },
+  { id: 'frost', n: 'الصقيع', ic: '❄', d: 'تُبطئ الخصم · «جليد الصمت» 1.9× وتأخير', p: { will: 2 }, tech: { n: 'جليد الصمت', cost: 13, mult: 1.9, slow: true } },
+  { id: 'void', n: 'الفراغ', ic: '🕳', d: 'كي +20 · «شقّ الفراغ» 2.0×', p: { ki: 3 }, tech: { n: 'شقّ الفراغ', cost: 9, mult: 2.0 } }
+];
+function SW() { return S.worlds.sword; }
+function swClan() { const w = SW(); if (!w.clan) return null; return (w.path === 'demon' ? SW_DEMON_CLANS : SW_HUMAN_CLANS).find(c => c.id === w.clan); }
+
+VIEWS.sword = {
+  tpl() {
+    const w = SW();
+    if (!w.path) return swordPathScreen();
+    if (!w.clan) return swordClanScreen();
+    return swordHomeScreen();
+  }
+};
+function swordPathScreen() {
+  return '<div class="screen"><div class="scroll" style="padding-top:calc(28px + var(--safe-t))">' +
+    '<div class="center"><div class="big" style="color:#ff5d6c">عالم السيوف والشياطين</div>' +
+    '<p class="sub">من زمان والإنسان والشيطان بيتقابلو على نفس الأرض. اختَر طريقك، ومش هتقدر تغيّره.</p></div>' +
+    '<div class="card" style="margin-top:16px;border-color:#3b6ea8"><h3>🗡 طريق الإنسان</h3>' +
+    '<div class="muted">تتعلم السيف في عشيرة، تعدّي اختبارات الرتب، وتقنياتك بتتقوّى بالانضباط. قوتك من التدريب مش من الدم.</div>' +
+    '<button class="btn primary block" style="margin-top:10px" data-act="swPath" data-p="human">أختار طريق الإنسان</button></div>' +
+    '<div class="card" style="border-color:#8b2438"><h3>😈 طريق الشياطين</h3>' +
+    '<div class="muted">تنضم لعشيرة شياطين، قوتك من طبيعتك. لما تقرب من الموت تقدر تتحوّل لشكلك الحقيقي وتبقى أقوى بكتير.</div>' +
+    '<button class="btn danger block" style="margin-top:10px" data-act="swPath" data-p="demon">أختار طريق الشياطين</button></div>' +
+    '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button>' +
+    '</div></div>';
+}
+ACT.swPath = el => {
+  const w = SW();
+  w.path = el.dataset.p; w.entered = true;
+  logIt('sword', 'اخترت ' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين'));
+  save(); sfx('win'); refresh();
+};
+function swordClanScreen() {
+  const w = SW();
+  const list = w.path === 'demon' ? SW_DEMON_CLANS : SW_HUMAN_CLANS;
+  let html = '<div class="screen">' + topbar('اختر عشيرتك', 'swBackPath') + '<div class="scroll">' +
+    '<p class="muted">العشيرة بتديك قوة دائمة وتقنية خاصة. الاختيار نهائي في v1.</p><div class="list">';
+  list.forEach(c => {
+    html += '<div class="item"><div class="g"><b>' + c.ic + ' عشيرة ' + esc(c.n) + '</b><span>' + esc(c.d) + '</span></div>' +
+      '<button class="btn sm" data-act="swClan" data-id="' + c.id + '">انضم</button></div>';
+  });
+  html += '</div></div></div>';
+  return html;
+}
+ACT.swBackPath = () => { SW().path = null; save(); refresh(); };
+ACT.swClan = el => {
+  const w = SW();
+  w.clan = el.dataset.id;
+  const c = swClan();
+  Object.keys(c.p).forEach(k => { w.stats[k] = (w.stats[k] || 0) + c.p[k]; });
+  if (c.p.will) w.max += c.p.will * 8;
+  if (c.p.ki) w.maxKi += c.p.ki * 6;
+  w.hp = w.max; w.ki = w.maxKi;
+  logIt('sword', 'انضممت لعشيرة ' + c.n);
+  save(); sfx('win'); checkAch(); refresh();
+};
+function swordHomeScreen() {
+  const w = SW(), c = swClan();
+  let html = '<div class="screen">' + topbar('السيوف', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="sword">📖</button><button class="iconbtn" data-act="swMissions">📜</button>') + '<div class="scroll">';
+  html += '<div class="card"><div class="spread"><div><h3 style="margin:0">' + c.ic + ' ' + esc(c.n) + '</h3>' +
+    '<div class="muted">' + (w.path === 'human' ? 'طريق الإنسان' : 'طريق الشياطين') + ' · الرتبة ' + w.rank + ' · ' + w.wins + ' انتصار</div></div>' +
+    '<span class="tag gold">مستوى ' + w.lvl + '</span></div>' +
+    '<div style="margin-top:10px">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + '/' + w.max + '</div>' +
+    bar('ki', w.ki, w.maxKi) + '<div class="muted" style="margin-top:4px">الكي ' + w.ki + '/' + w.maxKi + '</div></div>' +
+    '<div class="muted" style="margin-top:8px">الخبرة ' + w.xp + ' من ' + xpNeed(w.lvl) + '</div></div>';
+  html += '<div class="card"><h3>الإحصاءات</h3>' +
+    statLine('قوة', w.stats.power, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('كي', w.stats.ki, 20) + statLine('إرادة', w.stats.will, 20) + '</div>';
+  html += '<div class="card"><h3>التقنية الخاصة</h3><div class="muted">' + esc(c.tech.n) + ' — تكلفة ' + c.tech.cost + ' كي · ضرر ×' + c.tech.mult + '</div>' +
+    (w.path === 'demon' ? '<div class="warnbox" style="margin-top:8px">التحول الشيطاني: لما صحتك تقل عن 40% تقدر تتحول مرة في كل نزال وضررك يزيد 45%.</div>' : '') +
+    '</div>';
+  html += '<div class="card"><h3>النزالات</h3><div class="grid2">' +
+    '<button class="btn sm primary" data-act="swFight" data-k="duel">نزال مبارز</button>' +
+    '<button class="btn sm" data-act="swFight" data-k="rank">اختبار رتبة</button>' +
+    '<button class="btn sm" data-act="swFight" data-k="clanwar">حرب عشائر</button>' +
+    '<button class="btn sm danger" data-act="swFight" data-k="boss">زعيم</button>' +
+    '</div></div>';
+  html += '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button></div></div>';
+  return html;
+}
+ACT.swMissions = () => openSwordMissions();
+
+const SW_MISSIONS = [
+  { id: 's1', t: 'الطريق الأول', d: 'اختر مسارك', xp: 20, pr: w => [w.path ? 1 : 0, 1] },
+  { id: 's2', t: 'عشيرة', d: 'انضم لعشيرة', xp: 30, pr: w => [w.clan ? 1 : 0, 1] },
+  { id: 's3', t: 'أول نزال', d: 'اكسب نزال واحد', xp: 40, pr: w => [w.wins, 1] },
+  { id: 's4', t: 'الرتبة الأولى', d: 'عدّي اختبار الرتبة 1', xp: 60, pr: w => [w.rank, 1] },
+  { id: 's5', t: 'خمسة نزالات', d: 'اكسب 5 نزالات', xp: 80, pr: w => [w.wins, 5] },
+  { id: 's6', t: 'الرتبة الثانية', d: 'عدّي اختبار الرتبة 2', xp: 100, pr: w => [w.rank, 2] },
+  { id: 's7', t: 'حرب العشائر', d: 'اكسب حرب عشائر', xp: 120, pr: w => [w.flags.clanwar ? 1 : 0, 1] },
+  { id: 's8', t: 'عشرة نزالات', d: 'اكسب 10 نزالات', xp: 140, pr: w => [w.wins, 10] },
+  { id: 's9', t: 'الرتبة الثالثة', d: 'عدّي اختبار الرتبة 3', xp: 170, pr: w => [w.rank, 3] },
+  { id: 's10', t: 'الشيطان المتحول', d: 'اهزم شيطانًا متحولًا', xp: 200, pr: w => [w.flags.demonkill ? 1 : 0, 1] },
+  { id: 's11', t: 'خمسة عشر نزال', d: 'اكسب 15 نزال', xp: 230, pr: w => [w.wins, 15] },
+  { id: 's12', t: 'الرتبة الرابعة', d: 'عدّي اختبار الرتبة 4', xp: 260, pr: w => [w.rank, 4] },
+  { id: 's13', t: 'سيد السيوف', d: 'اهزم سيد السيوف', xp: 320, pr: w => [w.flags.swordlord ? 1 : 0, 1] },
+  { id: 's14', t: 'عشرون نزال', d: 'اكسب 20 نزال', xp: 350, pr: w => [w.wins, 20] },
+  { id: 's15', t: 'الرتبة الخامسة', d: 'عدّي اختبار الرتبة 5', xp: 450, pr: w => [w.rank, 5] }
+];
+function openSwordMissions() {
+  const w = SW();
+  let html = '<h2>📜 مهام عالم السيوف</h2><p class="sub">' + Object.keys(w.missions).length + ' من 15</p><div class="list">';
+  SW_MISSIONS.forEach((m, i) => {
+    const done = !!w.missions[m.id], pr = m.pr(w), ok = pr[0] >= pr[1];
+    html += '<div class="item" style="flex-wrap:wrap"><div class="g"><b>' + (i + 1) + '. ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span>' +
+      (done ? '' : '<div class="bar" style="margin-top:6px"><i style="width:' + clamp(100 * pr[0] / pr[1], 0, 100) + '%"></i></div><span style="font-size:10px">' + Math.min(pr[0], pr[1]) + ' من ' + pr[1] + '</span>') +
+      '</div>' + (done ? '<span class="tag">✔</span>' : ok ? '<button class="btn sm gold" data-act="claimS" data-id="' + m.id + '">استلم</button>' : '<span class="tag gold">+' + m.xp + ' خبرة</span>') + '</div>';
+  });
+  html += '</div><button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+}
+ACT.claimS = el => {
+  const m = SW_MISSIONS.find(x => x.id === el.dataset.id), w = SW();
+  if (!m || w.missions[m.id]) return;
+  w.missions[m.id] = Date.now();
+  gainXP('sword', m.xp);
+  logIt('sword', 'مهمة: ' + m.t);
+  toast('مهمة مكتملة: ' + m.t, 'gold'); save(); checkAch(); openSwordMissions();
+};
+
+/* --- sword combat: read the telegraph --- */
+const SW_ENEMIES = {
+  duel: [['مبارز من عشيرة مجاورة', 0], ['سيّاف متجول', 1], ['حارس الطريق', 2], ['قاتل مأجور', 3], ['مبارز مشهور', 4]],
+  rank: [['حارس الرتبة الأولى', 0], ['حارس الرتبة الثانية', 1], ['حارس الرتبة الثالثة', 2], ['حارس الرتبة الرابعة', 3], ['حارس الرتبة الخامسة', 4]],
+  clanwar: [['بطل العشيرة المنافسة', 0]],
+  boss: [['سيد السيوف', 0]]
+};
+const SW_INTENTS = [
+  { k: 'heavy', n: 'هجوم ثقيل', ic: '💥', d: 'ضربة واحدة تقيلة — الصد بيصدّها' },
+  { k: 'fast', n: 'هجوم سريع', ic: '⚡', d: 'ضربة خاطفة — المراوغة أفضل' },
+  { k: 'double', n: 'هجوم مزدوج', ic: '⚔', d: 'ضربتين — الصد بيقلل الضرر' },
+  { k: 'charge', n: 'تجميع كي', ic: '🌀', d: 'بيجهز هجمة كبيرة — اضربه دلوقتي' }
+];
+let swFight = null;
+
+ACT.swFight = el => startSwordFight(el.dataset.k);
+function startSwordFight(kind) {
+  const w = SW(), c = swClan();
+  if (!c) { toast('اختار عشيرتك الأول', 'bad'); return; }
+  if (w.hp < w.max * 0.25) { w.hp = Math.round(w.max * 0.4); }
+  let name, hp, atk;
+  if (kind === 'duel') {
+    const e = SW_ENEMIES.duel[Math.min(4, Math.floor(w.lvl / 2))];
+    name = e[0]; hp = 85 + w.lvl * 24; atk = 8 + w.lvl * 2;
+  } else if (kind === 'rank') {
+    if (w.rank >= 5) { toast('وصلت لأعلى رتبة', 'bad'); return; }
+    const e = SW_ENEMIES.rank[w.rank];
+    name = e[0]; hp = 95 + w.rank * 45 + w.lvl * 12; atk = 10 + w.rank * 4;
+  } else if (kind === 'clanwar') {
+    name = 'بطل العشيرة المنافسة'; hp = 130 + w.lvl * 24; atk = 12 + w.lvl * 2.4;
+  } else {
+    name = 'سيد السيوف'; hp = 240 + w.lvl * 26; atk = 15 + w.lvl * 2.6;
+  }
+  swFight = {
+    kind: kind, name: name, ehp: hp, emax: hp, eatk: Math.round(atk),
+    php: w.hp, pmax: w.max, ki: w.ki, maxKi: w.maxKi,
+    intent: pick(SW_INTENTS), over: false, turn: 1, charge: 0,
+    transformed: false, first: true, log: 'استعد…'
+  };
+  renderSwordFight();
+}
+function swBase() {
+  const w = SW(), c = swClan();
+  let b = 7 + w.stats.power * 1.9 + w.lvl * 0.8;
+  if (c.id === 'flame') b *= 1.15;
+  if (c.id === 'hell') b *= 1.18;
+  if (swFight && swFight.transformed) b *= 1.45;
+  return b;
+}
+function renderSwordFight() {
+  const f = swFight, w = SW(), c = swClan();
+  if (!f) return;
+  const canTrans = w.path === 'demon' && !f.transformed && f.php < f.pmax * 0.4;
+  const techCost = c.tech.cost;
+  openFull('<div class="battle">' +
+    '<div class="log">' + esc(f.log) + '</div>' +
+    '<div class="fighters">' +
+    '<div class="fighter" id="swE"><div class="avatar" style="border-color:#ff5d6c">' + (f.kind === 'boss' ? '👹' : '🗡') + '</div>' +
+    '<div class="info"><div class="nm">' + esc(f.name) + '</div>' + bar('hp', f.ehp, f.emax) +
+    '<div class="hptxt">' + Math.max(0, f.ehp) + ' من ' + f.emax + '</div></div></div>' +
+    '<div class="intent">' + f.intent.ic + ' الخصم بيجهّز: <b>' + f.intent.n + '</b> — ' + f.intent.d + '</div>' +
+    '<div class="fighter" id="swP"><div class="avatar" style="border-color:#2fd3c3">' + (f.transformed ? '😈' : '🧍') + '</div>' +
+    '<div class="info"><div class="nm">' + esc(c.n) + (f.transformed ? ' <span class="tag red">متحول</span>' : '') + '</div>' + bar('hp', f.php, f.pmax) +
+    '<div class="hptxt">' + Math.max(0, f.php) + ' من ' + f.pmax + '</div>' + bar('ki', f.ki, f.maxKi) +
+    '<div class="hptxt">كي ' + f.ki + ' من ' + f.maxKi + '</div></div></div>' +
+    '</div>' +
+    '<div class="actions three">' +
+    '<button class="btn" data-act="swA" data-a="block">🛡 صد</button>' +
+    '<button class="btn" data-act="swA" data-a="dodge">💨 مراوغة</button>' +
+    '<button class="btn" data-act="swA" data-a="attack">⚔ هجوم</button>' +
+    '<button class="btn primary" data-act="swA" data-a="tech">' + c.tech.n + ' (' + techCost + ')</button>' +
+    '<button class="btn" data-act="swA" data-a="focus">🧘 تركيز</button>' +
+    (canTrans ? '<button class="btn danger" data-act="swA" data-a="trans">😈 تحول</button>' : '<button class="btn ghost" data-act="swFlee">انسحاب</button>') +
+    '</div></div>');
+}
+ACT.swFlee = () => { if (swFight) swFight.over = true; closeSheet(); toast('انسحبت من النزال', 'bad'); refresh(); };
+ACT.swA = el => {
+  const f = swFight, w = SW(), c = swClan();
+  if (!f || f.over) return;
+  const a = el.dataset.a, I = f.intent.k;
+  let dealt = 0, taken = 0, txt = '';
+  const pb = swBase(), eb = f.eatk;
+
+  if (a === 'trans') {
+    if (!(w.path === 'demon' && !f.transformed && f.php < f.pmax * 0.4)) return;
+    f.transformed = true; f.php = Math.min(f.pmax, f.php + Math.round(f.pmax * 0.15));
+    f.log = 'تحولت لشكلك الحقيقي! الضرر +45%';
+    sfx('cast'); haptic(30); renderSwordFight(); return;
+  }
+  if (a === 'tech' && f.ki < c.tech.cost) { toast('كي مش كفاية', 'bad'); return; }
+
+  if (a === 'block') {
+    if (I === 'heavy') { taken = 0; txt = 'صديت الهجمة الثقيلة'; if (Math.random() < 0.4) { dealt = Math.round(pb * 0.75); txt += ' وردّيت ضربة'; } }
+    else if (I === 'fast') { taken = Math.round(eb * 0.45); txt = 'المراوغة كانت أفضل، لكن الصد خفّف الضرر'; }
+    else if (I === 'double') { taken = Math.round(eb * 0.6); txt = 'صديت أول ضربة والتانية عدّت'; }
+    else { taken = 0; f.charge++; txt = 'صديت وهو بيجمع كي — اتقدم خطوة'; }
+  } else if (a === 'dodge') {
+    if (I === 'fast') { taken = 0; dealt = Math.round(pb * 0.7); txt = 'مراوغة سريعة وضربة مضادة'; }
+    else if (I === 'heavy') { taken = 0; txt = 'اتفاديت الضربة التقيلة'; }
+    else if (I === 'double') { taken = Math.round(eb * 0.35); txt = 'التانية لحقتك'; }
+    else { taken = 0; txt = 'ابتعدت وهو بيجمع'; }
+    f.ki = Math.max(0, f.ki - 3);
+  } else if (a === 'attack') {
+    if (I === 'charge') { dealt = Math.round(pb * 1.6); txt = 'قطعته وهو بيجمع كي!'; f.charge = 0; }
+    else if (I === 'heavy') { dealt = Math.round(pb); taken = Math.round(eb); txt = 'تبادلتوا الضرب'; }
+    else if (I === 'fast') { dealt = Math.round(pb * 0.7); taken = Math.round(eb); txt = 'هو أسرع منك'; }
+    else { dealt = Math.round(pb); taken = Math.round(eb * 0.8); txt = 'ضربت في نص الهجمة المزدوجة'; }
+  } else if (a === 'tech') {
+    f.ki -= c.tech.cost;
+    const m = c.tech.mult;
+    if (I === 'heavy') { dealt = Math.round(pb * m); taken = Math.round(eb * 0.3); txt = c.tech.n + '!'; }
+    else if (I === 'fast') { dealt = Math.round(pb * m); taken = 0; txt = c.tech.n + ' سبقت الضربة'; }
+    else if (I === 'double') { dealt = Math.round(pb * m * 0.85); taken = Math.round(eb * 0.5); txt = c.tech.n + ' وسط الضربتين'; }
+    else { dealt = Math.round(pb * m * 1.2); taken = 0; f.charge = 0; txt = c.tech.n + ' قطعت التجميع'; }
+    if (c.tech.dodge) taken = 0;
+    if (c.tech.guard) taken = Math.round(taken * 0.5);
+    if (c.tech.kiBack) f.ki = Math.min(f.maxKi, f.ki + c.tech.kiBack);
+    if (c.tech.lifesteal) f.php = Math.min(f.pmax, f.php + Math.round(dealt * 0.12));
+    if (c.tech.extra) dealt += Math.round(pb * 0.35);
+  } else if (a === 'focus') {
+    f.ki = Math.min(f.maxKi, f.ki + 16);
+    if (I === 'heavy') { taken = Math.round(eb); txt = 'جمعت كي وأخدت الضربة'; }
+    else if (I === 'fast') { taken = Math.round(eb * 0.6); txt = 'جمعت كي وضربة سريعة لحقتك'; }
+    else if (I === 'double') { taken = Math.round(eb * 0.9); txt = 'جمعت كي والضربتين وصلوا'; }
+    else { taken = 0; f.charge++; txt = 'جمعتوا كي الاتنين'; }
+  }
+  if (f.first && c.id === 'shadow' && dealt > 0) { dealt = Math.round(dealt * 1.6); f.first = false; }
+  f.first = false;
+  f.ki = Math.min(f.maxKi, f.ki + 3);
+
+  f.ehp -= dealt; f.php -= taken;
+  f.log = txt + (dealt ? ' · ضررك ' + dealt : '') + (taken ? ' · ضررك ' + taken : '');
+  sfx(dealt ? 'hit' : 'bad'); haptic(10);
+  if (f.ehp <= 0) return swWin();
+  if (f.php <= 0) return swLose();
+  f.turn++;
+  if (f.charge >= 2) { f.intent = SW_INTENTS[0]; f.eatk = Math.round(f.eatk * 1.08); }
+  else f.intent = pick(SW_INTENTS);
+  renderSwordFight();
+};
+function swWin() {
+  const f = swFight, w = SW();
+  f.over = true;
+  w.wins++;
+  w.hp = Math.max(1, Math.round(f.php));
+  w.ki = f.maxKi;
+  let xp = 30 + w.lvl * 10 + (f.kind === 'boss' ? 160 : f.kind === 'rank' ? 70 : 0);
+  gainXP('sword', xp);
+  let msg = 'انتصار! +' + xp + ' خبرة.';
+  if (f.kind === 'rank' && w.rank < 5) { w.rank++; msg += ' رتبتك بقت ' + w.rank + '.'; }
+  if (f.kind === 'clanwar') { w.flags.clanwar = 1; w.stats.power += 1; msg += ' عشيرتك كسبت الحرب.'; }
+  if (f.kind === 'boss') { w.flags.swordlord = 1; msg += ' سيد السيوف انهزم.'; }
+  if (w.path === 'demon' && f.kind === 'duel' && Math.random() < 0.5) { w.flags.demonkill = 1; }
+  logIt('sword', 'انتصرت في ' + f.name);
+  save(); checkAch(); sfx('win'); haptic(30);
+  openSheet('<h2>⚔ انتصار</h2><p class="sub">' + esc(msg) + '</p><button class="btn block primary" data-act="swDone">كمّل</button>', { center: true });
+}
+function swLose() {
+  const f = swFight, w = SW();
+  f.over = true;
+  w.hp = Math.round(w.max * 0.25); w.ki = Math.round(w.maxKi * 0.5);
+  logIt('sword', 'خسرت ضد ' + f.name);
+  save(); sfx('bad');
+  openSheet('<h2>خسرت النزال</h2><p class="sub">رجعت لعشيرتك بصعوبة. صحتك اترجعت لجزء بسيط. درّب نفسك وارجع.</p>' +
+    '<button class="btn block primary" data-act="swDone">تمام</button>', { center: true });
+}
+ACT.swDone = () => { swFight = null; closeSheet(); refresh(); };
+
+/* ============================================================
+   WORLD 3 — MARTIAL ARENA  (عالم المصارعة الحرة)
+   ============================================================ */
+const MA_SCHOOLS = [
+  { id: 'boxing', n: 'الملاكمة', ic: '🥊', d: 'لكمات سريعة · سرعة عالية واستنزاف للخصم', p: { speed: 2, stamina: 1 } },
+  { id: 'taekwondo', n: 'التايكوندو', ic: '🦵', d: 'ركلات قوية · أعلى ضرر لكن استهلاك أعلى', p: { strength: 2, balance: 1 } },
+  { id: 'judo', n: 'الجودو', ic: '🤼', d: 'رميات وإمساكات · تفقد الخصم توازنه', p: { balance: 3 } },
+  { id: 'bjj', n: 'الجوجيتسو', ic: '🧎', d: 'قتال أرضي وتحكم · استنزاف قوي', p: { technique: 2, balance: 1 } },
+  { id: 'karate', n: 'الكاراتيه', ic: '🥋', d: 'توازن وتقنية · ضرر ثابت مهما كان الخصم', p: { technique: 2, balance: 1 } },
+  { id: 'mma', n: 'القتال المختلط', ic: '🧠', d: 'كل حاجة شوية · أعلى لياقة وصحة', p: { stamina: 2, strength: 1 } }
+];
+const MA_TIERS = [
+  { n: 'البطولة المحلية', hp: 95, atk: 9, rew: 120 },
+  { n: 'بطولة المدينة', hp: 145, atk: 13, rew: 240 },
+  { n: 'بطولة المحترفين', hp: 205, atk: 18, rew: 420 },
+  { n: 'بطولة النخبة', hp: 285, atk: 24, rew: 700 },
+  { n: 'بطولة العالم', hp: 385, atk: 31, rew: 1200 }
+];
+const MA_OPP = ['لاعب سريع', 'مدافع صلب', 'لاعب لياقة', 'تقني محترف', 'وحش الحلبة', 'بطل غير مهزوم'];
+const MA_STYLES = ['speed', 'defense', 'stamina', 'technique'];
+const MA_STYLE_AR = { speed: 'سرعة', defense: 'دفاع', stamina: 'لياقة', technique: 'تقنية' };
+function MA() { return S.worlds.martial; }
+
+VIEWS.martial = {
+  tpl() {
+    const w = MA();
+    if (!w.school) return martialSchoolScreen();
+    return martialHomeScreen();
+  }
+};
+function martialSchoolScreen() {
+  let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
+    '<p class="muted">اختَر مدرستك. كل مدرسة بتديك إحصاءات مختلفة وأسلوب قتال مختلف. مفيش تغيير بعد الاختيار.</p><div class="list">';
+  MA_SCHOOLS.forEach(s => {
+    html += '<div class="item"><div class="g"><b>' + s.ic + ' ' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div>' +
+      '<button class="btn sm" data-act="maSchool" data-id="' + s.id + '">اختار</button></div>';
+  });
+  html += '</div></div></div>';
+  return html;
+}
+ACT.maSchool = el => {
+  const w = MA(), s = MA_SCHOOLS.find(x => x.id === el.dataset.id);
+  w.school = s.id; w.entered = true;
+  Object.keys(s.p).forEach(k => { w.stats[k] += s.p[k]; });
+  if (s.p.stamina) { w.max += s.p.stamina * 10; w.maxStam += s.p.stamina * 8; }
+  w.hp = w.max; w.stam = w.maxStam;
+  logIt('martial', 'اخترت مدرسة ' + s.n);
+  save(); sfx('win'); checkAch(); refresh();
+};
+function martialHomeScreen() {
+  const w = MA(), s = MA_SCHOOLS.find(x => x.id === w.school);
+  const t = MA_TIERS[Math.min(4, w.tier)];
+  let html = '<div class="screen">' + topbar('المصارعة', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="martial">📖</button><button class="iconbtn" data-act="maMissions">📜</button>') + '<div class="scroll">';
+  html += '<div class="card"><div class="spread"><div><h3 style="margin:0">' + s.ic + ' ' + esc(s.n) + '</h3>' +
+    '<div class="muted">' + w.wins + ' انتصار · المستوى ' + w.lvl + '</div></div><span class="tag gold">' + esc(t.n) + '</span></div>' +
+    '<div style="margin-top:10px">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + '/' + w.max + '</div>' +
+    bar('st', w.stam, w.maxStam) + '<div class="muted" style="margin-top:4px">اللياقة ' + w.stam + '/' + w.maxStam + '</div></div></div>';
+  html += '<div class="card"><h3>الإحصاءات</h3>' +
+    statLine('قوة', w.stats.strength, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('لياقة', w.stats.stamina, 20) +
+    statLine('تقنية', w.stats.technique, 20) + statLine('توازن', w.stats.balance, 20) + '</div>';
+  html += '<div class="card"><h3>الحلبة</h3>' +
+    '<div class="muted">' + esc(t.n) + ' — نزال ' + (w.round + 1) + ' من 4' + (w.round === 3 ? ' (النهائي)' : '') + '</div>' +
+    '<button class="btn primary block" style="margin-top:10px" data-act="maFight">ادخل الحلبة</button>' +
+    '<button class="btn block" style="margin-top:8px" data-act="maRest">استراحة (يرجّع اللياقة والصحة)</button>' +
+    (w.tier < 4 ? '<div class="muted" style="margin-top:8px">لما تخلص الأربع نزالات، البطولة اللي بعدها بتتفتح.</div>' : '<div class="muted" style="margin-top:8px">دي آخر بطولة في v1.</div>') +
+    '</div>';
+  html += '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button></div></div>';
+  return html;
+}
+ACT.maRest = () => {
+  const w = MA();
+  w.hp = w.max; w.stam = w.maxStam;
+  save(); toast('ارتاحت العضلات', 'good'); sfx('good'); refresh();
+};
+let maFight = null;
+ACT.maFight = () => {
+  const w = MA();
+  if (!w.school) return;
+  const t = MA_TIERS[Math.min(4, w.tier)];
+  const isFinal = w.round === 3;
+  const style = MA_STYLES[(w.tier + w.round) % MA_STYLES.length];
+  const hp = Math.round(t.hp * (isFinal ? 1.35 : 1) * (1 + w.round * 0.08));
+  maFight = {
+    name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
+    style: style, ehp: hp, emax: hp,
+    eatk: Math.round(t.atk * (isFinal ? 1.25 : 1)),
+    php: w.hp, pmax: w.max, stam: w.stam, maxStam: w.maxStam,
+    over: false, counter: 0, log: 'الحلبة جاهزة…'
+  };
+  renderMaFight();
+};
+function maDmg(kind) {
+  const w = MA(), f = maFight, st = f.style;
+  const base = {
+    strong: 6 + w.stats.strength * 2.2 + w.stats.technique * 0.4,
+    fast: 5 + w.stats.speed * 1.5 + w.stats.technique * 0.5,
+    grapple: 6 + w.stats.strength * 1.5 + w.stats.balance * 0.9
+  }[kind];
+  let d = base, miss = false;
+  if (kind === 'strong') { if (st === 'defense') d *= 0.55; if (st === 'speed' && Math.random() < 0.3) miss = true; }
+  if (kind === 'fast') { if (st === 'speed' && Math.random() < 0.2) miss = true; d *= 0.9; }
+  if (kind === 'grapple') { if (st === 'technique' && Math.random() < 0.3) miss = true; if (st === 'stamina') d *= 0.8; }
+  return { d: Math.round(d), miss: miss };
+}
+function renderMaFight() {
+  const f = maFight, w = MA();
+  if (!f) return;
+  openFull('<div class="battle">' +
+    '<div class="log">' + esc(f.log) + '</div>' +
+    '<div class="fighters">' +
+    '<div class="fighter"><div class="avatar" style="border-color:#ff9b3d">🥊</div><div class="info">' +
+    '<div class="nm">' + esc(f.name) + ' <span class="tag gold">' + MA_STYLE_AR[f.style] + '</span></div>' +
+    bar('hp', f.ehp, f.emax) + '<div class="hptxt">' + Math.max(0, f.ehp) + ' من ' + f.emax + '</div></div></div>' +
+    '<div class="intent">أسلوب الخصم: <b>' + MA_STYLE_AR[f.style] + '</b> — ' +
+    (f.style === 'speed' ? 'سريع، الهجوم القوي ممكن يطير' : f.style === 'defense' ? 'دفاعه بيقلل الهجوم القوي' :
+      f.style === 'stamina' ? 'لياقته عالية، استنزفه' : 'تقني، الإمساك ممكن ينقلب عليك') + '</div>' +
+    '<div class="fighter"><div class="avatar" style="border-color:#2fd3c3">' + (MA_SCHOOLS.find(s => s.id === w.school).ic) + '</div><div class="info">' +
+    '<div class="nm">' + esc(MA_SCHOOLS.find(s => s.id === w.school).n) + '</div>' + bar('hp', f.php, f.pmax) +
+    '<div class="hptxt">' + Math.max(0, f.php) + ' من ' + f.pmax + '</div>' + bar('st', f.stam, f.maxStam) +
+    '<div class="hptxt">لياقة ' + Math.round(f.stam) + ' من ' + f.maxStam + '</div></div></div>' +
+    '</div>' +
+    '<div class="actions three">' +
+    '<button class="btn" data-act="maA" data-a="strong">💪 هجوم قوي (24)</button>' +
+    '<button class="btn" data-act="maA" data-a="fast">⚡ سريع (11)</button>' +
+    '<button class="btn" data-act="maA" data-a="grapple">🤼 إمساك (18)</button>' +
+    '<button class="btn primary" data-act="maA" data-a="defend">🛡 دفاع (+10)</button>' +
+    '<button class="btn" data-act="maA" data-a="breathe">🌬 تنفس (+26)</button>' +
+    '<button class="btn ghost" data-act="maFlee">انسحاب</button>' +
+    '</div></div>');
+}
+ACT.maFlee = () => { if (maFight) maFight.over = true; closeSheet(); refresh(); };
+ACT.maA = el => {
+  const f = maFight, w = MA();
+  if (!f || f.over) return;
+  const a = el.dataset.a;
+  const cost = { strong: 24, fast: 11, grapple: 18, defend: 0, breathe: 0 }[a];
+  if (f.stam < cost) { toast('لياقتك مش كفاية — اتنفس الأول', 'bad'); return; }
+  let txt = '', dealt = 0, taken = 0, oppStam = 0;
+  f.stam -= cost;
+  if (a === 'strong') { const r = maDmg('strong'); if (r.miss) txt = 'الضربة القوية طارت — الخصم سريع'; else { dealt = r.d; txt = 'ضربة قوية على الوش'; } }
+  else if (a === 'fast') { const r = maDmg('fast'); if (r.miss) txt = 'الضربة السريعة ما وصلتش'; else { dealt = r.d; oppStam = 6; txt = 'لكمة سريعة واستنزفت الخصم'; } }
+  else if (a === 'grapple') { const r = maDmg('grapple'); if (r.miss) { taken = Math.round(f.eatk * 0.7); txt = 'الإمساك انقلب عليك'; } else { dealt = r.d; oppStam = 13; txt = 'رمية أرضية والخصم فقد توازنه'; } }
+  else if (a === 'defend') { f.stam = Math.min(f.maxStam, f.stam + 10); txt = 'غطّيت نفسك'; }
+  else if (a === 'breathe') { f.stam = Math.min(f.maxStam, f.stam + 26); txt = 'خدت نفس عميق'; }
+
+  // opponent attack
+  const oppAtk = Math.round(f.eatk * (0.85 + Math.random() * 0.4));
+  if (a === 'defend') {
+    taken = Math.round(oppAtk * 0.25);
+    txt += ' · صديت أغلب الضربة';
+    f.counter = w.stats.balance + w.stats.technique;
+    const cd = Math.round(4 + f.counter * 0.6);
+    dealt += cd;
+    txt += ' وردّيت ' + cd;
+  } else if (a === 'breathe') {
+    taken = oppAtk;
+    txt += ' · الخصم ضربك وأنت بتتنفس';
+  } else {
+    taken = Math.round(oppAtk * (0.9 - w.stats.balance * 0.01));
+    txt += ' · خدت ' + taken;
+  }
+  if (a === 'strong' || a === 'fast' || a === 'grapple') {
+    if (f.style === 'stamina') f.stam = Math.max(0, f.stam - 4);
+  }
+  f.ehp -= dealt; f.php -= taken;
+  f.stam = Math.min(f.maxStam, f.stam + 5);
+  f.log = txt;
+  sfx(dealt > 0 ? 'hit' : 'bad'); haptic(10);
+  if (f.ehp <= 0) return maWin();
+  if (f.php <= 0) return maLose();
+  renderMaFight();
+};
+function maWin() {
+  const f = maFight, w = MA();
+  f.over = true;
+  w.wins++;
+  w.hp = Math.max(1, Math.round(f.php));
+  w.stam = Math.round(f.stam);
+  const t = MA_TIERS[Math.min(4, w.tier)];
+  const xp = 40 + w.tier * 20 + (w.round === 3 ? 90 : 0);
+  gainXP('martial', xp);
+  let msg = 'كسبت النزال! +' + xp + ' خبرة.';
+  if (w.round === 3) {
+    msg += ' خلصت ' + t.n + '!';
+    if (w.tier < 4) { w.tier++; w.round = 0; msg += ' البطولة اللي بعدها اتفتحت.'; }
+    else msg += ' دي آخر بطولة في v1.';
+    w.stats.strength += 1; w.stats.balance += 1;
+  } else w.round++;
+  w.hp = w.max; w.stam = w.maxStam;
+  save(); checkAch(); sfx('win'); haptic(30);
+  logIt('martial', 'فوز في ' + f.name);
+  openSheet('<h2>🥊 فوز</h2><p class="sub">' + esc(msg) + '</p><button class="btn block primary" data-act="maDone">كمّل</button>', { center: true });
+}
+function maLose() {
+  const f = maFight, w = MA();
+  f.over = true;
+  w.hp = Math.round(w.max * 0.3); w.stam = Math.round(w.maxStam * 0.4);
+  save(); sfx('bad');
+  logIt('martial', 'خسارة ضد ' + f.name);
+  openSheet('<h2>خسرت النزال</h2><p class="sub">الخصم كان أقوى. ارتاح في الاستراحة وجرّب تاني — نفس النزال مستنيك.</p>' +
+    '<button class="btn block primary" data-act="maDone">تمام</button>', { center: true });
+}
+ACT.maDone = () => { maFight = null; closeSheet(); refresh(); };
+
+
+/* --- martial missions --- */
+const MA_MISSIONS = [
+  { id: 'm1', t: 'اختار مدرسة', d: 'اختَر مدرسة قتال', xp: 20, pr: w => [w.school ? 1 : 0, 1] },
+  { id: 'm2', t: 'أول نزال', d: 'اكسب نزال واحد', xp: 40, pr: w => [w.wins, 1] },
+  { id: 'm3', t: 'البطولة المحلية', d: 'خلّص البطولة المحلية', xp: 70, pr: w => [w.tier, 1] },
+  { id: 'm4', t: 'خمسة انتصارات', d: 'اكسب 5 نزالات', xp: 90, pr: w => [w.wins, 5] },
+  { id: 'm5', t: 'بطولة المدينة', d: 'خلّص بطولة المدينة', xp: 120, pr: w => [w.tier, 2] },
+  { id: 'm6', t: 'عشرة انتصارات', d: 'اكسب 10 نزالات', xp: 150, pr: w => [w.wins, 10] },
+  { id: 'm7', t: 'المحترفين', d: 'خلّص بطولة المحترفين', xp: 200, pr: w => [w.tier, 3] },
+  { id: 'm8', t: 'خمسة عشر انتصار', d: 'اكسب 15 نزال', xp: 240, pr: w => [w.wins, 15] },
+  { id: 'm9', t: 'النخبة', d: 'خلّص بطولة النخبة', xp: 300, pr: w => [w.tier, 4] },
+  { id: 'm10', t: 'بطل العالم', d: 'خلّص بطولة العالم', xp: 450, pr: w => [w.tier, 5] }
+];
+ACT.maMissions = () => {
+  const w = MA();
+  let html = '<h2>📜 مهام المصارعة</h2><p class="sub">' + Object.keys(w.missions).length + ' من 10</p><div class="list">';
+  MA_MISSIONS.forEach((m, i) => {
+    const done = !!w.missions[m.id], pr = m.pr(w), ok = pr[0] >= pr[1];
+    html += '<div class="item" style="flex-wrap:wrap"><div class="g"><b>' + (i + 1) + '. ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span>' +
+      (done ? '' : '<div class="bar" style="margin-top:6px"><i style="width:' + clamp(100 * pr[0] / pr[1], 0, 100) + '%"></i></div><span style="font-size:10px">' + Math.min(pr[0], pr[1]) + ' من ' + pr[1] + '</span>') +
+      '</div>' + (done ? '<span class="tag">✔</span>' : ok ? '<button class="btn sm gold" data-act="claimM" data-id="' + m.id + '">استلم</button>' : '<span class="tag gold">+' + m.xp + '</span>') + '</div>';
+  });
+  html += '</div><button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+};
+ACT.claimM = el => {
+  const m = MA_MISSIONS.find(x => x.id === el.dataset.id), w = MA();
+  if (!m || w.missions[m.id]) return;
+  w.missions[m.id] = Date.now();
+  gainXP('martial', m.xp);
+  logIt('martial', 'مهمة: ' + m.t);
+  toast('مهمة مكتملة: ' + m.t, 'gold'); save(); checkAch(); closeSheet(); refresh();
+};
+
+/* ============================================================
+   WORLD 4 — ARCANE  (عالم علماء السحر)
+   ============================================================ */
+const AR_ENERGIES = [
+  { id: 'fire', n: 'النار', ic: '🔥', pow: 1.25, mana: 1.10, stab: -0.08 },
+  { id: 'water', n: 'الماء', ic: '💧', pow: 0.95, mana: 0.90, stab: 0.12 },
+  { id: 'lightning', n: 'البرق', ic: '⚡', pow: 1.35, mana: 1.25, stab: -0.15 },
+  { id: 'earth', n: 'الأرض', ic: '🪨', pow: 1.15, mana: 1.05, stab: 0.10 },
+  { id: 'wind', n: 'الهواء', ic: '🌪', pow: 1.00, mana: 0.85, stab: 0.05 },
+  { id: 'light', n: 'النور', ic: '✨', pow: 0.90, mana: 1.00, stab: 0.18 },
+  { id: 'shadow', n: 'الظل', ic: '🌑', pow: 1.20, mana: 1.15, stab: -0.10 },
+  { id: 'arcane', n: 'الغموض', ic: '🔮', pow: 1.40, mana: 1.40, stab: -0.20 }
+];
+const AR_SHAPES = [
+  { id: 'bolt', n: 'شعاع', pow: 1.10, mana: 1.00, stab: 0.00 },
+  { id: 'orb', n: 'كرة', pow: 1.20, mana: 1.05, stab: -0.05 },
+  { id: 'wave', n: 'موجة', pow: 0.95, mana: 0.95, stab: 0.08 },
+  { id: 'field', n: 'مجال', pow: 0.85, mana: 1.15, stab: 0.10 },
+  { id: 'construct', n: 'مخلوق', pow: 1.15, mana: 1.30, stab: -0.12 }
+];
+const AR_USES = [
+  { id: 'attack', n: 'هجوم', pow: 1.00, mana: 1.00, d: 'ضرر مباشر' },
+  { id: 'defend', n: 'دفاع', pow: 0.60, mana: 0.85, d: 'درع يمتص ضرر' },
+  { id: 'control', n: 'تحكم', pow: 0.70, mana: 1.10, d: 'يشل الخصم جولة' },
+  { id: 'heal', n: 'علاج', pow: 0.80, mana: 1.00, d: 'يرجّع صحة' }
+];
+const AR_ACADEMIES = [
+  { id: 'flame', n: 'أكاديمية اللهب', ic: '🔥', d: '+15% قوة تعاويذ النار والبرق' },
+  { id: 'tide', n: 'أكاديمية المد', ic: '🌊', d: '+15% استقرار كل التعاويذ' },
+  { id: 'star', n: 'أكاديمية النجم', ic: '✨', d: '+20% كفاءة المانا' },
+  { id: 'void', n: 'أكاديمية الفراغ', ic: '🕳', d: '+15% قوة تعاويذ الظل والغموض' }
+];
+function AR() { return S.worlds.arcane; }
+
+VIEWS.arcane = {
+  tpl() {
+    const w = AR();
+    if (!w.academy) return arcaneAcademyScreen();
+    return arcaneHomeScreen();
+  }
+};
+function arcaneAcademyScreen() {
+  let html = '<div class="screen">' + topbar('عالم علماء السحر', 'toWorlds') + '<div class="scroll">' +
+    '<p class="muted">السحر هنا علم: بتختار طاقة وشكل واستخدام، وبعدين تختبر التعويذة في المختبر. الأكاديمية بتديك ميزة دائمة.</p><div class="list">';
+  AR_ACADEMIES.forEach(a => {
+    html += '<div class="item"><div class="g"><b>' + a.ic + ' ' + esc(a.n) + '</b><span>' + esc(a.d) + '</span></div>' +
+      '<button class="btn sm" data-act="arAcad" data-id="' + a.id + '">سجّل</button></div>';
+  });
+  html += '</div></div></div>';
+  return html;
+}
+ACT.arAcad = el => {
+  const w = AR(), a = AR_ACADEMIES.find(x => x.id === el.dataset.id);
+  w.academy = a.id; w.entered = true;
+  logIt('arcane', 'سجلت في ' + a.n);
+  save(); sfx('win'); checkAch(); refresh();
+};
+function spellCalc(e, s, u, inten) {
+  const w = AR();
+  const acad = w.academy;
+  let pow = (6 + w.lvl * 2.2 + w.research * 0.05) * e.pow * s.pow * u.pow * (1 + 0.22 * (inten - 1));
+  if (acad === 'flame' && (e.id === 'fire' || e.id === 'lightning')) pow *= 1.15;
+  if (acad === 'void' && (e.id === 'shadow' || e.id === 'arcane')) pow *= 1.15;
+  let cost = 6 * e.mana * s.mana * u.mana * (1 + 0.15 * (inten - 1));
+  if (acad === 'star') cost *= 0.8;
+  let stab = 0.42 + e.stab + s.stab + inten * -0.05;
+  if (acad === 'tide') stab += 0.15;
+  stab = clamp(stab, 0.08, 0.96);
+  return { power: Math.round(pow), cost: Math.max(3, Math.round(cost)), stab: Math.round(stab * 100) };
+}
+let arDraft = { e: 'fire', s: 'bolt', u: 'attack', inten: 2 };
+function arcaneHomeScreen() {
+  const w = AR(), a = AR_ACADEMIES.find(x => x.id === w.academy);
+  let html = '<div class="screen">' + topbar('السحر', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="arcane">📖</button>') + '<div class="scroll">';
+  html += '<div class="card"><div class="spread"><div><h3 style="margin:0">' + a.ic + ' ' + esc(a.n) + '</h3>' +
+    '<div class="muted">مستوى ' + w.lvl + ' · ' + w.spells.length + ' تعويذة · ' + w.wins + ' انتصار</div></div>' +
+    '<span class="tag violet">بحث ' + w.research + '</span></div>' +
+    '<div style="margin-top:10px">' + bar('mp', w.mana, w.maxMana) + '<div class="muted" style="margin-top:4px">مانا ' + w.mana + '/' + w.maxMana + '</div></div></div>';
+  html += '<div class="grid2">' +
+    '<button class="btn primary" data-act="arInvent">🧪 اختراع تعويذة</button>' +
+    '<button class="btn" data-act="arFight">⚔ نزال سحري</button>' +
+    '<button class="btn" data-act="arMissions">📜 المهام</button>' +
+    '<button class="btn" data-act="arRest">🌙 استراحة (مانا)</button>' +
+    '</div>';
+  html += '<div class="card" style="margin-top:10px"><h3>المذكرة (' + w.spells.length + '/8)</h3>';
+  if (!w.spells.length) html += '<div class="muted">لسه مفيش تعاويذ. اخترع واحدة وشوف نتيجتها في المختبر.</div>';
+  else html += w.spells.map((sp, i) => '<div class="spellcard"><div class="spread"><div class="nm">' + esc(sp.name) + (sp.tested ? ' <span class="tag">مُختبرة</span>' : ' <span class="tag gold">مسودة</span>') + '</div>' +
+    '<span class="tag violet">' + sp.power + ' قوة</span></div>' +
+    '<div class="fx">' + esc(sp.desc) + '</div>' +
+    '<div class="fx">مانا ' + sp.cost + ' · استقرار ' + sp.stab + '% · ' + (AR_USES.find(u => u.id === sp.u) || {}).n + '</div>' +
+    '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="arTest" data-i="' + i + '">اختبار</button>' +
+    '<button class="btn sm ghost" data-act="arDrop" data-i="' + i + '">حذف</button></div></div>').join('');
+  html += '</div>';
+  html += '<button class="btn ghost block" data-act="toWorlds">رجوع للعوالم</button></div></div>';
+  return html;
+}
+ACT.arRest = () => { const w = AR(); w.mana = w.maxMana; save(); toast('المانا اترجعت', 'good'); refresh(); };
+ACT.arDrop = el => { const w = AR(); w.spells.splice(+el.dataset.i, 1); save(); refresh(); };
+ACT.arInvent = () => openInvent();
+function openInvent() {
+  const d = arDraft;
+  const c = spellCalc(AR_ENERGIES.find(x => x.id === d.e), AR_SHAPES.find(x => x.id === d.s), AR_USES.find(x => x.id === d.u), d.inten);
+  let html = '<h2>🧪 مختبر الاختراع</h2><p class="sub">اختَر الطاقة والشكل والاستخدام. كل اختيار بيغيّر القوة والتكلفة والاستقرار.</p>';
+  html += '<div class="card"><h3>الطاقة</h3><div class="choice">' + AR_ENERGIES.map(e =>
+    '<span class="chip ' + (d.e === e.id ? 'on' : '') + '" data-act="arSet" data-k="e" data-v="' + e.id + '">' + e.ic + ' ' + e.n + '</span>').join('') + '</div></div>';
+  html += '<div class="card"><h3>الشكل</h3><div class="choice">' + AR_SHAPES.map(e =>
+    '<span class="chip ' + (d.s === e.id ? 'on' : '') + '" data-act="arSet" data-k="s" data-v="' + e.id + '">' + e.n + '</span>').join('') + '</div></div>';
+  html += '<div class="card"><h3>الاستخدام</h3><div class="choice">' + AR_USES.map(e =>
+    '<span class="chip ' + (d.u === e.id ? 'on' : '') + '" data-act="arSet" data-k="u" data-v="' + e.id + '">' + e.n + '</span>').join('') + '</div></div>';
+  html += '<div class="card"><h3>قوة الشدة <span class="tag gold">' + d.inten + '</span></h3><div class="choice">' + [1, 2, 3, 4, 5].map(n =>
+    '<span class="chip ' + (d.inten === n ? 'on' : '') + '" data-act="arSet" data-k="inten" data-v="' + n + '">' + n + '</span>').join('') + '</div>' +
+    '<div class="muted" style="margin-top:8px">الشدة العالية تزوّد القوة بس بتقلل الاستقرار.</div></div>';
+  html += '<div class="card"><h3>التوقع</h3>' +
+    '<div class="kv"><span>القوة</span><b>' + c.power + '</b></div>' +
+    '<div class="kv"><span>تكلفة المانا</span><b>' + c.cost + '</b></div>' +
+    '<div class="kv"><span>الاستقرار</span><b>' + c.stab + '%</b></div>' +
+    '<div class="muted" style="margin-top:8px">الأرقام دي تقديرية — الاختبار في المختبر هو اللي بيثبتها.</div></div>';
+  html += '<button class="btn primary block" data-act="arCreate">أنشئ التعويذة واختبرها</button>';
+  html += '<button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">إلغاء</button>';
+  openSheet(html);
+}
+ACT.arSet = el => { arDraft[el.dataset.k] = el.dataset.k === 'inten' ? +el.dataset.v : el.dataset.v; openInvent(); };
+ACT.arCreate = () => {
+  const w = AR();
+  if (w.spells.length >= 8) { toast('المذكرة مليانة — احذف تعويذة', 'bad'); return; }
+  const e = AR_ENERGIES.find(x => x.id === arDraft.e), s = AR_SHAPES.find(x => x.id === arDraft.s), u = AR_USES.find(x => x.id === arDraft.u);
+  const c = spellCalc(e, s, u, arDraft.inten);
+  const sp = {
+    id: 'sp' + Date.now(), e: e.id, s: s.id, u: u.id, inten: arDraft.inten,
+    name: s.n + ' ' + e.n, power: c.power, cost: c.cost, stab: c.stab, tested: false,
+    desc: e.n + ' بشكل ' + s.n + ' للاستخدام: ' + u.n + ' — شدة ' + arDraft.inten
+  };
+  w.spells.push(sp);
+  save(); sfx('cast');
+  toast('التعويذة اتسجلت — اختبرها في المختبر', 'good');
+  closeSheet(); refresh();
+};
+ACT.arTest = el => {
+  const w = AR(), sp = w.spells[+el.dataset.i];
+  if (!sp) return;
+  const roll = Math.random() * 100;
+  const ok = roll < sp.stab;
+  w.mana = Math.max(0, w.mana - sp.cost);
+  if (ok) {
+    sp.tested = true;
+    const gain = 4 + sp.inten * 2;
+    w.research += gain;
+    gainXP('arcane', 20 + sp.inten * 6);
+    toast('التعويذة نجحت! +' + gain + ' بحث', 'good'); sfx('win');
+    logIt('arcane', 'اختبار ناجح: ' + sp.name);
+  } else {
+    w.research += 2;
+    toast('التعويذة ارتدّت عليك — +2 بحث بس', 'bad'); sfx('bad');
+    haptic(30);
+  }
+  save(); checkAch(); refresh();
+};
+const AR_MISSIONS = [
+  { id: 'a1', t: 'التسجيل', d: 'سجّل في أكاديمية', xp: 20, pr: w => [w.academy ? 1 : 0, 1] },
+  { id: 'a2', t: 'أول اختراع', d: 'اخترع تعويذة', xp: 30, pr: w => [w.spells.length, 1] },
+  { id: 'a3', t: 'إثبات علمي', d: 'اختبر تعويذة ونجحت', xp: 40, pr: w => [w.spells.filter(s => s.tested).length, 1] },
+  { id: 'a4', t: 'باحث', d: 'اجمع 20 نقطة بحث', xp: 50, pr: w => [w.research, 20] },
+  { id: 'a5', t: 'أول نزال', d: 'اكسب نزال سحري', xp: 60, pr: w => [w.wins, 1] },
+  { id: 'a6', t: 'ثلاث تعاويذ', d: '3 تعاويذ في المذكرة', xp: 80, pr: w => [w.spells.length, 3] },
+  { id: 'a7', t: 'استقرار', d: 'تعويذة باستقرار 60% أو أكتر', xp: 90, pr: w => [w.spells.some(s => s.stab >= 60) ? 1 : 0, 1] },
+  { id: 'a8', t: 'خمسة نزالات', d: 'اكسب 5 نزالات', xp: 120, pr: w => [w.wins, 5] },
+  { id: 'a9', t: 'بحث موسّع', d: '50 نقطة بحث', xp: 150, pr: w => [w.research, 50] },
+  { id: 'a10', t: 'قوة عالية', d: 'تعويذة بقوة 45 أو أكتر', xp: 180, pr: w => [Math.max(0, ...w.spells.map(s => s.power)), 45] },
+  { id: 'a11', t: 'مذكرة كاملة', d: '5 تعاويذ', xp: 220, pr: w => [w.spells.length, 5] },
+  { id: 'a12', t: 'عميد الأكاديمية', d: 'اهزم عميد الأكاديمية', xp: 350, pr: w => [w.flags.dean ? 1 : 0, 1] }
+];
+ACT.arMissions = () => {
+  const w = AR();
+  let html = '<h2>📜 مهام عالم السحر</h2><p class="sub">' + Object.keys(w.missions).length + ' من 12</p><div class="list">';
+  AR_MISSIONS.forEach((m, i) => {
+    const done = !!w.missions[m.id], pr = m.pr(w), ok = pr[0] >= pr[1];
+    html += '<div class="item" style="flex-wrap:wrap"><div class="g"><b>' + (i + 1) + '. ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span>' +
+      (done ? '' : '<div class="bar" style="margin-top:6px"><i style="width:' + clamp(100 * pr[0] / pr[1], 0, 100) + '%"></i></div><span style="font-size:10px">' + Math.min(pr[0], pr[1]) + ' من ' + pr[1] + '</span>') +
+      '</div>' + (done ? '<span class="tag">✔</span>' : ok ? '<button class="btn sm gold" data-act="claimA" data-id="' + m.id + '">استلم</button>' : '<span class="tag violet">+' + m.xp + '</span>') + '</div>';
+  });
+  html += '</div><button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+};
+ACT.claimA = el => {
+  const m = AR_MISSIONS.find(x => x.id === el.dataset.id), w = AR();
+  if (!m || w.missions[m.id]) return;
+  w.missions[m.id] = Date.now();
+  gainXP('arcane', m.xp);
+  logIt('arcane', 'مهمة: ' + m.t);
+  toast('مهمة مكتملة: ' + m.t, 'gold'); save(); checkAch(); refresh();
+  closeSheet();
+};
+let arFight = null;
+ACT.arFight = () => {
+  const w = AR();
+  const boss = w.wins >= 6 && !w.flags.dean;
+  arFight = {
+    name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
+    ehp: boss ? 340 : 80 + w.lvl * 24, emax: boss ? 340 : 80 + w.lvl * 24,
+    eatk: boss ? 24 : 9 + w.lvl * 2.6, mana: w.mana, pmax: w.maxMana, over: false,
+    shield: 0, stun: 0, log: 'المختبر اتحوّل لحلبة…', boss: boss
+  };
+  renderArFight();
+};
+function renderArFight() {
+  const f = arFight, w = AR();
+  if (!f) return;
+  openFull('<div class="battle">' +
+    '<div class="log">' + esc(f.log) + '</div>' +
+    '<div class="fighters">' +
+    '<div class="fighter"><div class="avatar" style="border-color:#a97bff">' + (f.boss ? '🧙‍♂️' : '🎓') + '</div><div class="info">' +
+    '<div class="nm">' + esc(f.name) + (f.stun > 0 ? ' <span class="tag">مشلول</span>' : '') + '</div>' + bar('hp', f.ehp, f.emax) +
+    '<div class="hptxt">' + Math.max(0, f.ehp) + ' من ' + f.emax + '</div></div></div>' +
+    '<div class="intent">' + (f.shield > 0 ? '🛡 عندك درع ' + f.shield : 'اختَر تعويذة من مذكرتك') + '</div>' +
+    '<div class="fighter"><div class="avatar" style="border-color:#5ad1ff">🔮</div><div class="info"><div class="nm">أنت</div>' +
+    bar('mp', f.mana, f.pmax) + '<div class="hptxt">مانا ' + Math.max(0, Math.round(f.mana)) + ' من ' + f.pmax + '</div></div></div>' +
+    '</div>' +
+    '<div class="actions" style="grid-template-columns:1fr">' +
+    (w.spells.length ? w.spells.map((sp, i) => '<button class="btn" data-act="arCast" data-i="' + i + '" style="flex-direction:column;gap:2px"><b style="font-size:13px">' + esc(sp.name) + '</b><span style="font-size:10.5px;opacity:.75">مانا ' + sp.cost + ' — قوة ' + sp.power + '</span></button>').join('') :
+      '<div class="muted center">مفيش تعاويذ — اقفل واخترع واحدة</div>') +
+    '<div class="grid2"><button class="btn ghost" data-act="arFocus">تركيز (+18 مانا)</button>' +
+    '<button class="btn ghost" data-act="arRun">انسحاب</button></div>' +
+    '</div></div>');
+}
+ACT.arRun = () => { if (arFight) arFight.over = true; closeSheet(); refresh(); };
+ACT.arFocus = () => {
+  const f = arFight, w = AR();
+  if (!f || f.over) return;
+  f.mana = Math.min(f.pmax, f.mana + 18);
+  const d = Math.round(f.eatk * 0.7);
+  f.log = 'جمعت مانا وخدت ' + d;
+  w.mana = f.mana;
+  sfx('cast');
+  renderArFight();
+};
+ACT.arCast = el => {
+  const f = arFight, w = AR(), sp = w.spells[+el.dataset.i];
+  if (!f || f.over || !sp) return;
+  if (f.mana < sp.cost) { toast('مانا مش كفاية', 'bad'); return; }
+  f.mana -= sp.cost;
+  const misfire = Math.random() * 100 > sp.stab;
+  let txt;
+  if (misfire) {
+    txt = esc(sp.name) + ' ارتدّت! مفيش ضرر';
+    f.mana = Math.max(0, f.mana - 2);
+    sfx('bad');
+  } else {
+    let dmg = sp.power;
+    if (sp.u === 'attack') { f.ehp -= dmg; txt = esc(sp.name) + ' ضربت ' + dmg; }
+    else if (sp.u === 'defend') { f.shield += Math.round(sp.power * 0.8); txt = 'درع ' + Math.round(sp.power * 0.8); }
+    else if (sp.u === 'control') { f.stun = 1; txt = esc(sp.name) + ' شلّت الخصم'; }
+    else if (sp.u === 'heal') { w.mana = Math.min(w.maxMana, w.mana + Math.round(sp.power)); txt = 'علاج ' + Math.round(sp.power) + ' مانا'; }
+    sfx('cast');
+  }
+  if (f.ehp <= 0) return arWin();
+  // enemy turn
+  if (f.stun > 0) { f.stun = 0; f.log = txt + ' · الخصم مشلول'; }
+  else {
+    let d = Math.round(f.eatk * (0.85 + Math.random() * 0.3));
+    if (f.shield > 0) { const abs = Math.min(f.shield, d); f.shield -= abs; d -= abs; }
+    w.mana = Math.max(0, w.mana - 0);
+    w.hp = w.hp;
+    f.log = txt + ' · الخصم ضرب ' + d;
+    // mana is our health here: reflect damage into mana pool
+    f.mana = Math.max(0, f.mana - d * 0.42);
+    if (f.mana <= 0) return arLose();
+  }
+  w.mana = Math.round(f.mana);
+  renderArFight();
+};
+function arWin() {
+  const f = arFight, w = AR();
+  f.over = true;
+  w.wins++;
+  w.research += 6;
+  const xp = f.boss ? 220 : 45 + w.lvl * 12;
+  if (f.boss) w.flags.dean = 1;
+  gainXP('arcane', xp);
+  w.mana = Math.round(f.mana);
+  save(); checkAch(); sfx('win'); haptic(30);
+  logIt('arcane', 'فوز على ' + f.name);
+  openSheet('<h2>✨ فوز</h2><p class="sub">' + esc(f.name) + ' انسحب من الحلبة. +' + xp + ' خبرة و +6 بحث.' +
+    (f.boss ? '<br>عميد الأكاديمية نفسه انهزم.' : '') + '</p><button class="btn block primary" data-act="arDone">كمّل</button>', { center: true });
+}
+function arLose() {
+  const f = arFight, w = AR();
+  f.over = true;
+  w.mana = Math.round(w.maxMana * 0.4);
+  save(); sfx('bad');
+  logIt('arcane', 'خسارة ضد ' + f.name);
+  openSheet('<h2>خسرت النزال</h2><p class="sub">ماناك خلص. ارتاح وارجع — التعاويذ المستقرة بتقلل احتمال الارتداد.</p>' +
+    '<button class="btn block primary" data-act="arDone">تمام</button>', { center: true });
+}
+ACT.arDone = () => { arFight = null; closeSheet(); refresh(); };
+
+/* ============================================================
+   SHELL — title, world select, log, achievements, settings
+   ============================================================ */
+VIEWS.title = {
+  tpl() {
+    return '<div class="screen" id="title">' +
+      '<div class="stars" id="stars"></div>' +
+      '<div class="title-wrap">' +
+      '<div class="logo">THE FOUR REALMS<small>العوالم الأربعة</small></div>' +
+      '<div class="runes"><span>🏴‍☠️</span><span>🗡</span><span>🥊</span><span>🔮</span></div>' +
+      '<p class="sub">أربع عوالم، كل واحد بقصته ونظام قوته. اختَر عالمك، طوّر شخصيتك، وافتح أسراره.</p>' +
+      '<div style="width:100%;max-width:320px;margin-top:22px">' +
+      '<button class="btn gold block" data-act="startGame" style="font-size:16px">ابدأ اللعب</button>' +
+      '<div class="grid2" style="margin-top:8px">' +
+      '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
+      '<button class="btn" data-act="openLog">📓 السجل</button>' +
+      '</div>' +
+      '<button class="btn ghost block" style="margin-top:8px" data-act="openSettings">⚙ الإعدادات</button>' +
+      '</div>' +
+      '<div class="muted" style="margin-top:18px;font-size:11px">نسخة 1.0 · شغّالة أوفلاين · الحفظ تلقائي على جهازك</div>' +
+      '</div></div>';
+  },
+  mount() {
+    const s = $('#stars');
+    if (!s) return;
+    let h = '';
+    for (let i = 0; i < 46; i++) {
+      h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 3).toFixed(2) + 's"></i>';
+    }
+    s.innerHTML = h;
+  }
+};
+ACT.startGame = () => go('worlds');
+ACT.openAch = () => {
+  let html = '<h2>🏆 الإنجازات</h2><p class="sub">' + Object.keys(S.ach).length + ' من ' + ACH.length + '</p><div class="list">';
+  ACH.forEach(a => {
+    const got = !!S.ach[a.id];
+    html += '<div class="item ' + (got ? '' : 'lockeditem') + '"><div class="g"><b>' + (got ? '🏆 ' : '🔒 ') + esc(a.n) + '</b><span>' + esc(a.d) + '</span></div></div>';
+  });
+  html += '</div><button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+};
+ACT.openLog = () => {
+  let html = '<h2>📓 سجل الرحلة</h2><p class="sub">آخر الأحداث في العوالم الأربعة</p>';
+  if (!S.log.length) html += '<div class="muted">لسه مفيش أحداث.</div>';
+  else {
+    const ic = { pirate: '🏴‍☠️', sword: '🗡', martial: '🥊', arcane: '🔮' };
+    html += '<div class="list">' + S.log.slice(0, 40).map(e => {
+      const d = new Date(e.t);
+      const t = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      return '<div class="item"><div class="g"><b>' + (ic[e.w] || '•') + ' ' + esc(e.m) + '</b><span>' + esc(t) + '</span></div></div>';
+    }).join('') + '</div>';
+  }
+  html += '<button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+};
+ACT.openSettings = () => {
+  openSheet('<h2>⚙ الإعدادات</h2>' +
+    '<div class="card"><div class="spread"><span>الصوت</span><button class="btn sm" data-act="toggleSound">' + (S.settings.sound ? 'مفتوح 🔊' : 'مقفول 🔇') + '</button></div>' +
+    '<div class="spread" style="margin-top:8px"><span>الاهتزاز</span><button class="btn sm" data-act="toggleHaptic">' + (S.settings.haptics ? 'مفتوح 📳' : 'مقفول') + '</button></div></div>' +
+    '<div class="card"><h3>الحفظ</h3><div class="muted">كل تقدمك محفوظ على المتصفح في جهازك. لو مسحت بيانات الموقع، الحفظ بيروح.</div>' +
+    '<button class="btn danger block" style="margin-top:8px" data-act="resetAsk">مسح كل التقدم والبدء من جديد</button></div>' +
+    '<div class="card"><h3>عن اللعبة</h3><div class="muted">THE FOUR REALMS — نسخة 1.0. أربع عوالم بنظم لعب مختلفة، بدون صور خارجية وبدون إنترنت. النهاية الكبرى (حكاية الأبطال الخمسة) لسه مقفولة في النسخة دي.</div></div>' +
+    '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
+};
+ACT.toggleSound = () => { S.settings.sound = !S.settings.sound; save(); if (S.settings.sound) sfx('good'); ACT.openSettings(); };
+ACT.toggleHaptic = () => { S.settings.haptics = !S.settings.haptics; save(); ACT.openSettings(); };
+ACT.resetAsk = () => {
+  openSheet('<h2>متأكد؟</h2><p class="sub">هيمسح كل التقدم في الأربع عوالم ومفيش رجوع.</p>' +
+    '<button class="btn danger block" data-act="resetDo">امسح كل حاجة</button>' +
+    '<button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">لا، رجوع</button>', { center: true });
+};
+ACT.resetDo = () => {
+  try { localStorage.removeItem(KEY); } catch (e) { }
+  S = fresh();
+  save();
+  closeSheet(); go('title');
+  toast('بدأت من جديد', 'good');
+};
+ACT.closeSheet = () => closeSheet();
+
+VIEWS.worlds = {
+  tpl() {
+    const p = S.worlds.pirate, sw = S.worlds.sword, ma = S.worlds.martial, ar = S.worlds.arcane;
+    const card = (cls, ic, title, sub, meta, act) =>
+      '<div class="wcard ' + cls + '" data-act="' + act + '"><div class="glow"></div><div class="ico">' + ic + '</div>' +
+      '<div><h2>' + title + '</h2><p>' + sub + '</p></div><div class="meta">' + meta + '</div></div>';
+    return '<div class="screen">' + topbar('اختَر عالمك', 'toTitle', '<button class="iconbtn" data-act="openSettings">⚙</button>') +
+      '<div class="scroll">' +
+      '<div class="muted" style="margin-bottom:10px">الأربع عوالم مفتوحة من الأول. تقدم كل عالم منفصل عن التاني.</div>' +
+      card('pirate', '🏴‍☠️', 'عالم القراصنة', 'بحر مفتوح، 50 جزيرة، لغز في كل جزيرة، 30 مهمة وطاقم ومركب.',
+        '<span class="tag">' + solvedCount() + '/50 لغز</span><span class="tag gold">' + Object.keys(p.missions).length + '/30 مهمة</span><span class="tag">مستوى ' + p.lvl + '</span>', 'enterPirate') +
+      card('sword', '🗡', 'عالم السيوف والشياطين', 'اختَر طريق الإنسان أو الشياطين، انضم لعشيرة، ونزال بنظام قراءة نية الخصم.',
+        '<span class="tag red">' + (sw.path === 'human' ? 'إنسان' : sw.path === 'demon' ? 'شياطين' : 'لسه مختارش') + '</span><span class="tag">' + sw.wins + ' انتصار</span><span class="tag gold">رتبة ' + sw.rank + '</span>', 'enterSword') +
+      card('martial', '🥊', 'عالم المصارعة الحرة', '6 مدارس قتال، إدارة لياقة، وبطولات من المحلي للعالم.',
+        '<span class="tag">' + (ma.school ? esc(MA_SCHOOLS.find(s => s.id === ma.school).n) : 'لسه مختارش') + '</span><span class="tag gold">' + ma.wins + ' فوز</span>', 'enterMartial') +
+      card('arcane', '🔮', 'عالم علماء السحر', 'اخترع تعاويذك من طاقة وشكل واستخدام، اختبرها في المختبر، ونازل بيه.',
+        '<span class="tag violet">' + ar.spells.length + ' تعويذة</span><span class="tag">بحث ' + ar.research + '</span><span class="tag gold">' + ar.wins + ' فوز</span>', 'enterArcane') +
+      '<div class="grid2" style="margin-top:4px">' +
+      '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
+      '<button class="btn" data-act="openLog">📓 السجل</button></div>' +
+      '<div class="muted" style="margin-top:14px;font-size:11px">النهاية الكبرى وحكاية الأبطال الخمسة لسه مقفولة في النسخة دي.</div>' +
+      '</div></div>';
+  }
+};
+ACT.toTitle = () => go('title');
+ACT.enterPirate = () => {
+  const p = S.worlds.pirate;
+  if (!p.entered) {
+    p.entered = true;
+    if (!p.pos || (!p.pos.x && !p.pos.y)) { const home = islands()[0]; p.pos = { x: home.x, y: home.y }; }
+    save(); checkAch();
+    openSheet('<h2>🏴‍☠️ عالم القراصنة</h2><p class="sub">بحر مفتوح فيه 50 جزيرة موزعة على خمسة نطاقات. كل جزيرة فيها لغز رون وكنز، وأول 5 مهام سهلة والباقي محتاج شغل. اسحب الجويستيك أو المس البحر عشان تبحر.</p>' +
+      '<button class="btn primary block" data-act="enterPirate2">ابحر</button>', { center: true });
+    return;
+  }
+  go('pirate');
+};
+ACT.enterPirate2 = () => { closeSheet(); go('pirate'); };
+ACT.enterSword = () => { S.worlds.sword.entered = true; save(); go('sword'); };
+ACT.enterMartial = () => { S.worlds.martial.entered = true; save(); go('martial'); };
+ACT.enterArcane = () => { S.worlds.arcane.entered = true; save(); go('arcane'); };
+
+
+/* ---------- story threads (shared "حكاية" system) ---------- */
+const STORIES = {
+  pirate: {
+    n: 'البحر المسروق',
+    parts: [
+      { need: () => true, t: 'الخريطة اللي ورثتها من جدك مش خريطة كنز… دي خريطة سجن. الخمسين جزيرة كانت سجون، والبحر اتسرق من أصحابه.' },
+      { need: () => Object.keys(S.worlds.pirate.missions).length >= 3, t: 'أول جزيرة فتحتها كان الرون فيها بيتكلم عن اسم واحد متكرر: «دان». الاسم موجود في كل نطاق تقريبًا.' },
+      { need: () => Object.keys(S.worlds.pirate.missions).length >= 12, t: 'سيد القراصنة قال قبل ما ينهار: «اللي بيدور على الكنز بيلاقي القفل، واللي بيدور على الحقيقة بيلاقي المفتاح».' },
+      { need: () => !!S.worlds.pirate.flags.legend, t: 'حارس الكنز فتح صندوق فاضي، مكتوب جواه خمس أسماء: دان، لويد، ديفل، المقاتل، لوكاس. الباقي لسه مقفول.' }
+    ]
+  },
+  sword: {
+    n: 'حرب العشائر',
+    parts: [
+      { need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة دي بقت في إيدك.' },
+      { need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى قال: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
+      { need: () => S.worlds.sword.rank >= 3, t: 'في أرشيف العشيرة لقيت ورقة قديمة: الشياطين والإنسان كانوا عشيرة واحدة قبل الانقسام.' },
+      { need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' }
+    ]
+  },
+  martial: {
+    n: 'طريق البطولة',
+    parts: [
+      { need: () => true, t: 'الحلبة مش بتسأل عن مدرستك، بتسأل عن اللياقة اللي فضلت في آخر جولة.' },
+      { need: () => S.worlds.martial.tier >= 1, t: 'أول بطولة محلية خلصتها، والناس في المدينة بدأت تعرف اسمك.' },
+      { need: () => S.worlds.martial.tier >= 3, t: 'المحترفين بيلعبوا على النقطة، وأنت لسه بتلعب على الضربة. الفرق ده هو اللي بيتدرّب.' },
+      { need: () => S.worlds.martial.tier >= 5, t: 'بطل العالم قال: «القوة البدنية آخر حاجة بتفرق».' }
+    ]
+  },
+  arcane: {
+    n: 'أطروحة الغموض',
+    parts: [
+      { need: () => true, t: 'السحر هنا علم: كل تعويذة فرضية، وكل اختبار دليل. اللي بيثبت يفضل، واللي بيرتد يتسجل.' },
+      { need: () => S.worlds.arcane.spells.filter(x => x.tested).length >= 2, t: 'أول تعويذتين مستقرتين أثبتوا إن «الغموض» طاقة مش مصدر.' },
+      { need: () => S.worlds.arcane.research >= 30, t: 'الأكاديمية خبت بحثك في الأرشيف، ولقيت ملف عن «الخمسة» متشال من كل النسخ.' },
+      { need: () => !!S.worlds.arcane.flags.dean, t: 'عميد الأكاديمية: «اللي بيسأل عن الخمسة بيسأل عن نهاية اللعبة».' }
+    ]
+  }
+};
+ACT.openStory = el => {
+  const w = el.dataset.w, st = STORIES[w];
+  if (!st) return;
+  const unlocked = st.parts.filter(p => p.need());
+  const next = st.parts[unlocked.length];
+  let html = '<h2>📖 ' + esc(st.n) + '</h2><p class="sub">الحكاية بتتفتح مع تقدمك · ' + unlocked.length + ' من ' + st.parts.length + '</p>';
+  html += '<div class="list">' + unlocked.map((p, i) =>
+    '<div class="item"><div class="g"><b>الجزء ' + (i + 1) + '</b><span style="line-height:1.9">' + esc(p.t) + '</span></div></div>').join('') + '</div>';
+  if (next) html += '<div class="warnbox" style="margin-top:10px">الجزء الجاي لسه مقفول — كمّل مهام ونزالات في العالم ده.</div>';
+  html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
+    (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
+  html += '<button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
+  openSheet(html);
+};
+
+/* ---------- short how-to-play per world ---------- */
+const HELP = {
+  pirate: ['اسحب الجويستيك أو المس البحر عشان تبحر، والمس «ابحر» من خريطة الجزر عشان القارب يقود لوحده.',
+    'قرّب من جزيرة واضغط زر الجزيرة عشان تدخل لغز الرون: أطفئ كل الرون في عدد لمسات محدود، كل لمسة تقلب الرون وجيرانه.',
+    'في النطاقات الأعلى في معارك بحرية: اضغط «أطلق» لما المؤشر يبقى جوه المنطقة الخضرا.',
+    'المرسى فيه ترقيات المركب والطاقم والمهام الجانبية، والمهام الرئيسية 30 في زرار 📜.'],
+  sword: ['كل جولة الخصم بيعلن نيته قبل ما تضرب. اختَر ردّك على أساس النية دي.',
+    'هجوم ثقيل ← صد. هجوم سريع ← مراوغة. تجميع كي ← اضربه فورًا. المزدوج ← صد واقبل نص الضرر.',
+    'التقنية الخاصة بتستهلك كي، والتركيز بيرجّع كي. طريق الشياطين بيفتح تحول لما صحتك تقل عن 40%.'],
+  martial: ['اللياقة هي كل حاجة: كل هجمة بتستهلكها، والدفاع والتنفس بيرجّعوها.',
+    'الخصم ليه أسلوب: السريع بيفلت من الهجوم القوي، المدافع بيقلل ضرره، اللياقة بيستنزفك، التقني بيقلب الإمساك عليك.',
+    'اختر هجماتك على أساس الأسلوب، واستخدم الاستراحة بين النزالات.'],
+  arcane: ['اختَر طاقة + شكل + استخدام + شدة، وشوف التوقع، وبعدين اختبر التعويذة في المختبر.',
+    'الاستقرار هو نسبة نجاح التعويذة. الشدة العالية تزوّد القوة وتقلل الاستقرار. التعويذة اللي بترتد بتديك بحث بسيط بس.',
+    'في النزال المانا هي حياتك: كل تعويذة بتكلف مانا، والخصم بيستنزفها. التركيز بيرجّع 18.']
+};
+ACT.openHelp = el => {
+  const w = el.dataset.w, lines = HELP[w] || [];
+  openSheet('<h2>؟ إزاي تلعب</h2><div class="list" style="margin-top:8px">' +
+    lines.map(l => '<div class="item"><div class="g"><span style="line-height:1.9">' + esc(l) + '</span></div></div>').join('') +
+    '</div><button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">تمام</button>');
+};
+
+/* ---------- boot ---------- */
+const _origRender = render;
+render = function () {
+  if (window.__mapStop) { try { window.__mapStop(); } catch (e) { } window.__mapStop = null; }
+  _origRender();
+};
+const _origClose = closeSheet;
+closeSheet = function () {
+  if (window.__battleStop) { try { window.__battleStop(); } catch (e) { } window.__battleStop = null; }
+  _origClose();
+};
+
+S = loadState() || fresh();
+if (!S.worlds.pirate.islands) { S.worlds.pirate.islands = buildIslands(); }
+if (!S.worlds.pirate.pos || (!S.worlds.pirate.pos.x && !S.worlds.pirate.pos.y)) {
+  const home = S.worlds.pirate.islands[0];
+  S.worlds.pirate.pos = { x: home.x, y: home.y };
+}
+go('title');
+save();
+setInterval(save, 4000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', save);
+
+/* debug / test hook (harmless in play) */
+window.FR = {
+  get S() { return S; }, save: save, go: go, fresh: fresh, ACH: ACH,
+  islands: islands, puzzleFor: puzzleFor, P_MISSIONS: P_MISSIONS, SW_MISSIONS: SW_MISSIONS,
+  AR_MISSIONS: AR_MISSIONS, spellCalc: spellCalc, startSwordFight: startSwordFight,
+  startSeaBattle: startSeaBattle, MA_TIERS: MA_TIERS, render: render,
+  views: VIEWS, acts: ACT, toast: toast, claimPMission: claimPMission,
+  openIsland: openIsland, openPort: openPort, openPMissions: openPMissions, openInvent: openInvent, openIslandList: openIslandList
+};
+</script></body></html>
