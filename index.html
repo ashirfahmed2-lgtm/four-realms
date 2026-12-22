@@ -232,6 +232,38 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 @media (prefers-reduced-motion: reduce){.intro,.intro p,.intro .enter{animation:none!important}}
 .intro .enter{margin-top:14px;animation:fadeUp .6s ease 1s both}
 .intro .foot{text-align:center;font-size:10.5px;color:rgba(255,255,255,.4);margin-top:12px}
+/* ---------- cinematic intro ---------- */
+.cineWrap{position:fixed;inset:0;z-index:60;background:#02040a;overflow:hidden}
+.cineWrap .cineCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cineGrain{position:absolute;inset:-20%;pointer-events:none;opacity:.14;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.6'/></svg>");animation:grainMove .9s steps(3) infinite}
+@keyframes grainMove{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
+.cineVig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 40%,rgba(0,0,0,.34) 78%,rgba(0,0,0,.72) 100%)}
+.cineBars{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0,rgba(0,0,0,0) 11%),linear-gradient(0deg,#000 0,rgba(0,0,0,0) 38%)}
+.cineTop{position:absolute;top:0;left:0;right:0;padding:calc(20px + var(--safe-t)) 20px 0;text-align:center;pointer-events:none}
+.cineTop .ck{font-size:10px;letter-spacing:5px;color:rgba(255,255,255,.5)}
+.cineTop h1{margin:4px 0 2px;font-size:26px;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.95)}
+.cineTop .csub{font-size:11.5px;color:var(--wc,#2fd3c3);font-weight:700;letter-spacing:1px}
+.cineTop .crule{width:52px;height:2px;margin:9px auto 0;background:linear-gradient(90deg,transparent,var(--wc,#2fd3c3),transparent)}
+.cineBot{position:absolute;left:0;right:0;bottom:0;padding:14px 18px calc(16px + var(--safe-b));display:flex;flex-direction:column;gap:11px;align-items:center}
+.cineLine{min-height:104px;max-width:560px;width:100%;font-size:15.5px;line-height:2.05;color:#e8eefb;text-align:center;text-shadow:0 3px 18px rgba(0,0,0,.95)}
+.cineLine.hi{color:#fff;font-weight:700}
+.cineLine .w{display:inline-block;opacity:0;transform:translateY(7px);transition:opacity .5s ease,transform .5s ease}
+.cineLine .w.on{opacity:1;transform:none}
+.cineCtl{display:flex;gap:8px;width:100%;max-width:560px}
+.cineCtl .cbtn{flex:1;padding:11px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-size:12px;font-weight:700}
+.cineCtl .cbtn.gold{background:linear-gradient(180deg,#f2c14e,#d99a2b);color:#22180a;border-color:transparent;box-shadow:0 8px 24px rgba(242,193,78,.25)}
+.cineDots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:300px}
+.cineDots i{width:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.22)}
+.cineDots i.on{background:var(--wc,#2fd3c3);width:16px}
+@media (min-width:640px){.cineWrap{left:0!important;right:0!important;width:auto!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){.cineGrain{animation:none}.cineLine .w{animation-duration:.01s}}
+.encprog{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0}
+.encprog>i{display:block;height:100%;border-radius:99px;transition:width .2s ease}
+.encopts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.encbar{position:relative;height:34px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);overflow:hidden;margin:10px 0}
+.enczone{position:absolute;top:0;bottom:0;background:rgba(47,211,195,.25);border-left:1px solid rgba(47,211,195,.6);border-right:1px solid rgba(47,211,195,.6)}
+.encmk{position:absolute;top:0;bottom:0;width:3px;background:#f2c14e;box-shadow:0 0 12px rgba(242,193,78,.8)}
+.encsym{font-size:44px;text-align:center;margin:14px 0;color:#f2c14e;transition:opacity .2s;text-shadow:0 0 24px rgba(242,193,78,.5)}
 </style>
 </head>
 <body>
@@ -373,7 +405,7 @@ function openSheet(html, opts) {
   if (opts.onMount) opts.onMount(o);
   return o;
 }
-function closeSheet() { const o = $('#overlay'); o.classList.add('hidden'); o.innerHTML = ''; o.className = 'hidden'; sheetOpen = false; }
+function closeSheet() { try { stopCine(); } catch (e) {} try { stopEnc(); } catch (e) {} const o = $('#overlay'); o.classList.add('hidden'); o.innerHTML = ''; o.className = 'hidden'; sheetOpen = false; }
 
 /* ---------- mission log ---------- */
 function logIt(world, msg) {
@@ -507,42 +539,6 @@ function solvedCount() { return Object.keys(P().solved).length; }
 function bandVisited(b) { return islands().filter(x => x.band === b && P().visited[x.i]).length; }
 function bandSolved(b) { return islands().filter(x => x.band === b && P().solved[x.i]).length; }
 
-/* --- island puzzle: rune grid (lights-out), generated from island seed --- */
-function puzzleFor(isl) {
-  const size = isl.band <= 2 ? 3 : 4;
-  const r = mulberry(isl.seed ^ 0x9e3779b9);
-  const n = size * size;
-  const clicks = new Array(n).fill(0);
-  const amount = 3 + isl.band;
-  for (let k = 0; k < amount; k++) clicks[Math.floor(r() * n)] ^= 1;
-  let ones = clicks.reduce((a, b) => a + b, 0), guard = 0;
-  while (ones < 2 && guard++ < 40) { clicks[Math.floor(r() * n)] ^= 1; ones = clicks.reduce((a, b) => a + b, 0); }
-  const grid = new Array(n).fill(0);
-  const toggle = (g, i) => {
-    const x = i % size, y = Math.floor(i / size);
-    g[i] ^= 1;
-    if (x > 0) g[i - 1] ^= 1;
-    if (x < size - 1) g[i + 1] ^= 1;
-    if (y > 0) g[i - size] ^= 1;
-    if (y < size - 1) g[i + size] ^= 1;
-  };
-  for (let i = 0; i < n; i++) if (clicks[i]) toggle(grid, i);
-  const limit = Math.max(6, Math.round(ones * 2 + 2 - isl.band * 0.2));
-  return { size: size, grid: grid, limit: limit, moves: 0, done: grid.every(v => v === 0) };
-}
-let puzzleState = null;
-
-const RIDDLES = [
-  'كل ما تلمسه ينطفئ حوله، والضوء لا يثبت إلا إذا لمست الغرفة كلها بترتيب.',
-  'الرون المضاء يشعل جيرانه، فاختَر من تُوقظ بحكمة قبل أن ينفد صبر البحر.',
-  'ثلاث لمسات قد تكفي، وسبع قد تُغرقك. عُدّ قبل أن تلمس.',
-  'البحر لا ينسى، لكن الرون ينسى كل شيء إذا أطفأته كله في نفس اللحظة.',
-  'من يلمس الوسط يخسر الطرفين. ابدأ من الحواف.',
-  'الضوء ينتشر كالموج: كل نقطة تشعل ما حولها ثم تختفي.',
-  'الجزيرة تحرس سرّها بشبكة من الرون. أطفئها كلها في عدد لمسات محدود.'
-];
-
-/* --- pirate mission board --- */
 const P_MISSIONS = [
   { id: 'p1', t: 'أول إبحار', d: 'اكتشف جزيرتين جديدتين', g: 70, xp: 30, pr: p => [visitedCount(), 2] },
   { id: 'p2', t: 'الرون الأول', d: 'حلّ لغز جزيرة واحدة', g: 90, xp: 35, pr: p => [solvedCount(), 1] },
@@ -923,6 +919,152 @@ ACT.sailTo = el => {
 };
 
 /* --- island sheet + rune puzzle --- */
+/* ============================================================
+   ISLAND ENCOUNTERS — each island has its own story and its own
+   kind of mission (no more repeated rune grid)
+   ============================================================ */
+const ENC_TYPES = ['rescue', 'chase', 'bargain', 'map', 'guardian', 'crew', 'choice', 'storm', 'stranger', 'dive'];
+const ENC_LABEL = { rescue: 'إنقاذ', chase: 'مطاردة', bargain: 'مساومة', map: 'خريطة مدفونة', guardian: 'حارس', crew: 'خلاف طاقم', choice: 'قرار', storm: 'عاصفة', stranger: 'غريب', dive: 'ذاكرة الغريق' };
+const ENC_ICON = { rescue: '🛟', chase: '⛵', bargain: '⚖', map: '🗺', guardian: '🗿', crew: '👥', choice: '🔀', storm: '🌩', stranger: '🧍', dive: '🌀' };
+function encTypeFor(isl) { return ENC_TYPES[(isl.i * 7 + (isl.band - 1) * 3) % 10]; }
+const ISLE_STORY = [
+  'أول جزيرة رسيت عليها كانت مأوى لبحّار واحد، عاش فيها سنين لوحده وكتب على الصخر: اللي جاي، خد حذرك من البحر.',
+  'في الجزيرة دي بئر ما بينشفش. الناس بتقول إن اللي بيشرب منه بيفتكر حاجة نساها، ومحدش عايز يفتكر.',
+  'كانت مخزن ملح ومؤونة، وأهلها سابوها في ليلة واحدة. الموازين لسه واقفة، والملح لسه مرصوص.',
+  'جزيرة صغيرة كان فيها مرسى للمهربين. الحبال لسه مربوطة، بس مفيش مركب واحد رجع.',
+  'فيها برج مبني على صخور عالية، ونور البرج كان بيدل المراكب… وبعدين بقى بيدلها على الغلط.',
+  'أهلها كانوا صيادين، وبيقولوا إن سمكهم بقى بيطلع بعيون بشرية. من يومها بطلوا يرسوا.',
+  'الجزيرة دي كانت ساحة تحكيم بين قبيلتين، والدية اللي فيها لسه عليها علامات سيوف.',
+  'فيها مقبرة بحّارة، والقبور كلها متجهة للبحر مش للقبلة. كأنهم بيستنوا حد يرجع.',
+  'كانت جزيرة تعليم، والأطفال فيها كانوا بيتعلموا القراية من خرائط مش من كتب.',
+  'فيها حطام سفينة حربية قديمة، والمدافع لسه موجهة على البحر. محدش عارف على إيه كانت بتحرس.',
+  'أول جزيرة في نطاق الخطر: فيها معسكر فاضي، والقدور لسه سخنة. يعني اللي كانوا هنا لسه قريبين.',
+  'الجزيرة دي بيحرسها ناس مش قراصنة — ناس عايشين على صيد الحيتان، وبيكرهوا أي راية غريبة.',
+  'فيها نبع مية حلوة، وعشان كده كل قرصان في النطاق ده بيدور عليها. وعشان كده كل قرصان في النطاق ده عدوّك.',
+  'كانت سجن مؤقت، والأقفاص مصنوعة من خشب المراكب الغرقانة. المسامير لسه فيها.',
+  'فيها ورشة حداد شغالة من غير حداد. النار لسه مولعة، والمطرقة على السندان.',
+  'الجزيرة دي بتختفي في الضباب كل ليلة. اللي بيرسو فيها بالليل بيلاقي المرسى في مكان تاني لما يصحى.',
+  'فيها سوق أسود بيقفل قبل ما الشمس تطلع. اللي بيبيع فيه بيبيع حاجات مش بتاعته.',
+  'كانت محطة إشارات، وفيها علم كبير مقطوع في نصه. العلم ده كان بيقول للقراصنة: الطريق آمن.',
+  'فيها بئر مالح، وحواليه علامات ناس حاولوا يحفروا أعمق. محدش كمّل.',
+  'الجزيرة دي كان فيها مستشفى للطاعون، والباب متقفل من برّه.',
+  'أول جزيرة في النطاق المفقود: الخرايط بتقول إنها موجودة، والبحر بيقول العكس.',
+  'فيها مدينة غرقانة نصها تحت الماية، والباقي بيطلع من الموج وقت الجزر.',
+  'الجزيرة دي فيها غابة ملهاش صوت. ولا طير، ولا حشرة، ولا ريح.',
+  'فيها هيكل عظمي لحوت أكبر من أي حوت شافه حد. الناس بتقول إن ده كان مركب مقبرة.',
+  'كانت مركز تجارة زمان، والأقفاص لسه على الشط. اللي بيرسو هنا بيسمع صوت سلاسل.',
+  'فيها منارة مطفية، وحواليها بقايا مراكب دخلت في بعضها في نفس الليلة.',
+  'الجزيرة دي فيها حدائق زرعها ناس مش عارفين البحر. الزرع لسه بينمو، ومحدش بيسقيه.',
+  'فيها نفق تحت الماية بيربطها بجزيرة تانية. اللي دخل النفق ده محدش طلع من الناحية التانية.',
+  'كانت مخزن أسلحة، وفيها مدافع بتضرب لوحدها لما تقرب مركب كبيرة.',
+  'فيها كنيسة صغيرة للبحّارة، وفيها جرس بيدق مرة واحدة كل سنة. محدش يعرف مين بيدقه.',
+  'أول جزيرة في المياه المحرّمة: كل الخرايط اللي وصلتلها اتحرقت، واللي رجع منها رجع أخرس.',
+  'فيها هيكل حجري مبني على شكل مرساة. الحجر لسه دافي.',
+  'الجزيرة دي بتتحرك. الخرايط بتحطها في مكان، والبحّارة بيلاقوها في مكان تاني.',
+  'فيها حقل عظام، والعظام مرصوصة بترتيب مش طبيعي — زي خريطة.',
+  'كانت محكمة بحرية، والقراصنة كانوا بيتحاكموا فيها قبل ما يتعلقوا. الحبل لسه معلق.',
+  'فيها باب حجري في وسط الجزيرة، مفتوح على نفق مظلم. مفيش حد شاف آخره.',
+  'الجزيرة دي فيها ناس عايشين من غير مراكب — بيتولدوا ويموتوا هنا، وبيكرهوا البحر.',
+  'فيها مرصد فلكي، والعدسات مكسورة، والأوراق مرسوم عليها نجم مش موجود في السما.',
+  'كانت مخبأ لقرصان كبير، وفيها خزنة مفتوحة وفاضية. المفتاح لسه في الباب.',
+  'فيها مقبرة مراكب: عشرات الهياكل الخشبية متراكبة، وكل واحدة فيها اسم مرسوم.',
+  'أول جزيرة في مياه الأسطورة: البحر حواليها ساكت، والموج بيقف على حدودها.',
+  'فيها ساحة دايرية من الحجر الأسود، والناس بتقول إن ده مكان ما اتجمعوا.',
+  'الجزيرة دي مش على أي خريطة حديثة. بس اسمها موجود في خرايط أقدم منها بقرنين.',
+  'فيها بيت مبني من حطام مراكب، وفيه أوضة مقفولة بمفتاح من جوه.',
+  'فيها بئر عميق، ولو رميت حجر مش هتسمع صوت الوقوع. حد بيقول إنه مش بئر.',
+  'الجزيرة دي فيها علم قرصان مرفوع، ومحدش رفعه. العلم بيتحرك عكس الريح.',
+  'فيها مرسى مبني بحجارة مش من الجزيرة. الحجر جاي من مكان تاني، ومحدش عارف منين.',
+  'فيها بوابة حجرية واقفة لوحدها في نص الساحة، ومفيش سور حواليها. البوابة بتودّي فين؟',
+  'الجزيرة دي ساكنة، بس لما تقرب بتحس إن فيه حد بيراقبك من الشبابيك.',
+  'الجزيرة رقم خمسين. الخرايط كلها بتقف عندها، والبحّارة كلهم بيسكتوا عند اسمها.'
+];
+const ENC_BRIEF = {
+  rescue: 'فيه ناس محتجزين جوه الجزيرة، والوقت بيجري. اختار طريقة الإنقاذ.',
+  chase: 'مركب صغير خد حاجة منك وهرب بين الصخور. ارمي الشراع في اللحظة الصح.',
+  bargain: 'تاجر مستعد يبيعك سر الجزيرة… بس بسعر. فاوض صح.',
+  map: 'معاك جزء خريطة ناقص. اتبع العلامات للكنز المدفون.',
+  guardian: 'الجزيرة دي ليها حارس، ومش هيسيبك تاخد حاجة من غير نزال.',
+  crew: 'الطاقم اتخانق على الغنيمة، والخلاف هيكسر المركب لو ما حلتوش.',
+  choice: 'قرار لازم تاخده، ومفيش قرار من غير تمن.',
+  storm: 'عاصفة جاية على الجزيرة، والمركب مش هتستحمل غلطة كتير.',
+  stranger: 'واحد غريب على الشط بيطلب مساعدة. مش واضح هو مين ولا عايز إيه.',
+  dive: 'الكنز تحت الماية، والغريق بيردد ترتيب معين قبل ما يغرق. افتكره.'
+};
+let encState = null;
+function stopEnc() {
+  if (!encState) return;
+  clearInterval(encState.timer);
+  (encState.timers || []).forEach(t => clearTimeout(t));
+  encState.timer = null; encState.timers = [];
+}
+function encNew(i) {
+  const it = islandById(i);
+  const type = encTypeFor(it);
+  const r = mulberry(it.seed ^ 0x51ed);
+  const band = it.band;
+  const st = { i: i, type: type, step: 0, ok: 0, bad: 0, timers: [], timer: null, data: {} };
+  if (type === 'map') {
+    const dirs = ['شمال', 'شرق', 'جنوب', 'غرب'];
+    st.data.ans = [Math.floor(r() * 4), Math.floor(r() * 4), Math.floor(r() * 4)];
+    st.data.dirs = dirs;
+  } else if (type === 'storm') {
+    st.data.ans = [];
+    for (let k = 0; k < 4; k++) st.data.ans.push(Math.floor(r() * 3));
+  } else if (type === 'dive') {
+    const syms = ['☾', '✦', '⚓', '☗', '◈', '⌘'];
+    st.data.seq = [];
+    for (let k = 0; k < 4; k++) st.data.seq.push(Math.floor(r() * syms.length));
+    st.data.syms = syms;
+    st.data.phase = 'show';
+    st.data.typed = [];
+    st.data.showIdx = 0;
+  } else if (type === 'bargain') {
+    st.data.offer = 40 + band * 32;
+    st.data.deals = 0;
+  }
+  return st;
+}
+function encChance(base, band) { return clamp(base - (band - 1) * 0.07, 0.25, 0.92); }
+function encRoll(base, band) { return Math.random() < encChance(base, band); }
+function encStatMax() { const p = P(); return Math.max(p.stats.body || 1, p.stats.skill || 1, p.stats.will || 1); }
+function encFailShip(dmg, msg) {
+  const p = P();
+  p.ship.hp = Math.max(8, p.ship.hp - dmg);
+  save();
+  toast(msg, 'bad');
+}
+function solveEnc(bonus, silent) {
+  const p = P(), it = islandById(encState.i), type = encState.type;
+  if (p.solved[it.i]) { renderIslandSheet(); return; }
+  p.solved[it.i] = Date.now();
+  let gold = it.gold + ri(0, 25), xp = 20 + it.band * 14, rep = 2, extra = '';
+  if (type === 'rescue') { rep += 2; xp += 10; extra = ' والناس اللي أنقذتهم شكروا اسمك.'; }
+  if (type === 'bargain') { gold = Math.round(gold * 1.4); extra = ' والتاجر ادّاك سعر أحسن من اللي طلبه.'; }
+  if (type === 'map') { if (!it.relic) it.relic = true; extra = ' والكنز كان أقدم من الجزيرة نفسها.'; }
+  if (type === 'guardian') { gold = Math.round(gold * 1.8); xp += 20; rep += 2; extra = ' والحارس وقع، والجزيرة بقت مفتوحة.'; }
+  if (type === 'storm') { p.ship.hp = Math.min(p.ship.max, p.ship.hp + 15); extra = ' والمركب عدّت العاصفة بأقل خسارة.'; }
+  if (type === 'stranger') { rep += 3; extra = ' والغريب مشي قبل ما تقول اسمك.'; }
+  if (type === 'crew') { rep += 1; extra = ' والطاقم رجع يشتغل مع بعض.'; }
+  if (type === 'dive') { gold = Math.round(gold * 1.3); extra = ' وطلعت من تحت الماية بحاجة مش بتاعت حد.'; }
+  if (type === 'choice') { gold += (bonus && bonus.gold) || 0; rep += (bonus && bonus.rep) || 0; extra = (bonus && bonus.txt) || ''; }
+  p.gold += gold;
+  gainXP('pirate', xp);
+  p.rep += rep;
+  if (it.relic) p.relics++;
+  if (it.crew && p.crew.length < 6) {
+    const c = crewRoll(it);
+    p.crew.push(c);
+    extra += ' وضميت ' + c.name + ' للطاقم.';
+  }
+  p.story['s' + it.i] = ENC_LABEL[type] + ' في ' + it.name + ' — ' + (it.band >= 4 ? 'مكان كان محدش رجع منه.' : 'الخريطة اتوسّعت.');
+  logIt('pirate', ENC_LABEL[type] + ' في ' + it.name);
+  sfx('win'); haptic(30);
+  toast('+' + gold + ' ذهب و +' + xp + ' خبرة.' + extra, 'gold');
+  save(); checkAch();
+  stopEnc();
+  if (!silent) renderIslandSheet();
+}
 function openIsland(i) {
   const p = P(), it = islandById(i);
   if (!p.visited[i]) {
@@ -933,92 +1075,273 @@ function openIsland(i) {
     toast('جزيرة جديدة: ' + it.name, 'good');
     save(); checkAch();
   }
-  puzzleState = { i: i, pz: p.solved[i] ? null : puzzleFor(it) };
+  stopEnc();
+  encState = encNew(i);
   renderIslandSheet();
-}
-function renderIslandSheet() {
-  const p = P(), it = islandById(puzzleState.i);
-  let html = '<h2>' + esc(it.name) + '</h2>' +
-    '<p class="sub">جزيرة ' + it.kind + ' · النطاق ' + it.band + ' (' + BAND_NAMES[it.band] + ') · #' + (it.i + 1) + '</p>';
-  if (p.solved[it.i]) {
-    html += '<div class="card"><h3>الجزيرة مفتوحة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>';
-    html += '<button class="btn block" data-act="closeSheet">رجوع للبحر</button>';
-    openSheet(html);
-    return;
-  }
-  const pz = puzzleState.pz;
-  html += '<div class="card"><h3>لغز الرون</h3><div class="muted">' + esc(RIDDLES[it.seed % RIDDLES.length]) + '</div>' +
-    '<div class="muted" style="margin-top:6px">أطفئ كل الرون. كل لمسة تقلب الرون وجيرانه الأربعة. عندك <b style="color:#f2c14e">' + (pz.limit - pz.moves) + '</b> لمسة بس.</div></div>';
-  html += '<div style="display:grid;grid-template-columns:repeat(' + pz.size + ',1fr);gap:8px;margin:10px 0">';
-  pz.grid.forEach((v, k) => {
-    html += '<div class="rune ' + (v ? 'on' : '') + '" data-act="rune" data-k="' + k + '" style="aspect-ratio:1">' + (v ? '✦' : '·') + '</div>';
-  });
-  html += '</div>';
-  html += '<div class="row"><button class="btn block" data-act="resetPuzzle">إعادة ترتيب الرون (25 ذهب)</button></div>';
-  html += '<button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">انسحاب</button>';
-  openSheet(html);
 }
 function secretOf(it) {
   const p = P();
   if (p.story['s' + it.i]) return p.story['s' + it.i];
-  return 'الكنز اتحفظ في سجل رحلتك.';
+  return 'الجزيرة دي محفوظة في سجل رحلتك.';
 }
-ACT.rune = el => {
-  const k = +el.dataset.k;
-  if (!puzzleState) return;
-  const pz = puzzleState.pz, size = pz.size;
-  const x = k % size, y = Math.floor(k / size);
-  const flip = j => { pz.grid[j] ^= 1; };
-  flip(k);
-  if (x > 0) flip(k - 1);
-  if (x < size - 1) flip(k + 1);
-  if (y > 0) flip(k - size);
-  if (y < size - 1) flip(k + size);
-  pz.moves++;
-  sfx('tap'); haptic(8);
-  if (pz.grid.every(v => v === 0)) { solveIsland(); return; }
-  if (pz.moves >= pz.limit) { failPuzzle(); return; }
-  renderIslandSheet();
-};
-ACT.resetPuzzle = () => {
-  if (!puzzleState) return;
-  if (P().gold < 25) { toast('محتاج 25 ذهب', 'bad'); return; }
-  P().gold -= 25;
-  puzzleState.pz.moves = 0;
-  puzzleState.pz.grid = puzzleFor(islandById(puzzleState.i)).grid;
-  save(); renderIslandSheet();
-};
-function failPuzzle() {
-  const it = islandById(puzzleState.i);
-  P().ship.hp = Math.max(8, P().ship.hp - 12);
-  save(); sfx('bad');
-  toast('الرون قفل تاني — المركب خد ضرر بسيط', 'bad');
-  puzzleState.pz.moves = 0;
-  puzzleState.pz.grid = puzzleFor(it).grid;
-  renderIslandSheet();
-}
-function solveIsland() {
-  const p = P(), it = islandById(puzzleState.i);
-  p.solved[it.i] = Date.now();
-  const gold = it.gold + ri(0, 25);
-  p.gold += gold;
-  gainXP('pirate', 20 + it.band * 14);
-  p.rep += 2;
-  let msg = 'الرون انطفأ. +' + gold + ' ذهب.';
-  if (it.relic) { p.relics++; msg += ' ولقيت قطعة أثرية!'; }
-  if (it.crew && p.crew.length < 6) {
-    const c = crewRoll(it);
-    p.crew.push(c);
-    msg += ' وضميت ' + c.name + ' للطاقم.';
+function renderIslandSheet() {
+  if (!encState) { closeSheet(); return; }
+  const p = P(), it = islandById(encState.i), st = encState, type = st.type;
+  stopEnc();
+  const story = ISLE_STORY[it.i % ISLE_STORY.length];
+  let html = '<h2>' + ENC_ICON[type] + ' ' + esc(it.name) + '</h2>' +
+    '<p class="sub">جزيرة ' + esc(it.kind) + ' · النطاق ' + it.band + ' (' + BAND_NAMES[it.band] + ') · #' + (it.i + 1) + ' · ' + ENC_LABEL[type] + '</p>' +
+    '<div class="card"><div class="muted" style="line-height:1.95">' + esc(story) + '</div></div>';
+  if (p.solved[it.i]) {
+    html += '<div class="card"><h3>خلصت المهمة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>' +
+      '<button class="btn block" data-act="closeSheet">رجوع للبحر</button>';
+    openSheet(html);
+    return;
   }
-  p.story['s' + it.i] = 'لغز ' + it.name + ' محلول — ' + (it.band >= 4 ? 'منطقة كان محدش رجع منها.' : 'الخريطة اتوسّعت.');
-  logIt('pirate', 'حلّيت لغز ' + it.name);
-  sfx('win'); haptic(30);
-  toast(msg, 'gold');
-  save(); checkAch();
-  renderIslandSheet();
-  puzzleState = null;
+  html += '<div class="card"><h3>' + ENC_LABEL[type] + '</h3><div class="muted">' + esc(ENC_BRIEF[type]) + '</div>';
+  html += encBody(it, st);
+  html += '</div>';
+  html += '<button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">انسحاب للبحر</button>';
+  openSheet(html);
+  encAfterRender(it, st);
 }
+function encBar(cur, max, col) {
+  return '<div class="encprog"><i style="width:' + clamp(100 * cur / Math.max(1, max), 0, 100) + '%;background:' + (col || '#2fd3c3') + '"></i></div>';
+}
+function encBody(it, st) {
+  const band = it.band, type = st.type;
+  const opts = (arr) => '<div class="encopts">' + arr.map(o => '<button class="btn block" data-act="encA" data-c="' + o.c + '">' + o.t + '</button>').join('') + '</div>';
+  if (type === 'rescue') {
+    const scenes = [
+      'الحرس واقفين على البوابة، وفي إيديهم فوانيس. في ناس محبوسة جوه، والوقت بيقصر.',
+      'الطريق جوه ضيق، وفيه باب مقفول بمسمار قديم. الصوت جاي من ورا الباب.',
+      'طلعت بيهم للسطح، والمركب بعيدة. لازم تقرر إزاي توصل قبل ما ينتبهوا.'
+    ];
+    return '<div class="muted" style="margin:8px 0">' + esc(scenes[Math.min(st.step, 2)]) + '</div>' +
+      '<div class="muted">الخطوة ' + (st.step + 1) + ' من 3 · غلطات: ' + st.bad + ' من 2</div>' + encBar(st.step, 3, '#2fd3c3') +
+      opts([
+        { c: 'force', t: '⚔ ادخل بالقوة' },
+        { c: 'sneak', t: '🌑 اتسلل بهدوء' },
+        { c: 'talk', t: '🗣 فاوضهم بالكلام' }
+      ]);
+  }
+  if (type === 'chase') {
+    return '<div class="muted" style="margin:8px 0">المركب الهارب بيتحرك. دوس في اللحظة اللي العلامة فيها جوه المنطقة.</div>' +
+      '<div class="encbar"><div class="enczone" id="encZone"></div><div class="encmk" id="encMk"></div></div>' +
+      '<div class="muted">إصابات: ' + st.ok + ' من 3 · أخطاء: ' + st.bad + ' من 2</div>' +
+      '<button class="btn gold block" data-act="encA" data-c="fire">ارمي الشراع</button>';
+  }
+  if (type === 'bargain') {
+    return '<div class="muted" style="margin:8px 0">التاجر عارض ' + st.data.offer + ' ذهب مقابل سر الجزيرة. عايز deals ناجحة: ' + st.data.deals + ' من 2.</div>' +
+      opts([
+        { c: 'take', t: '💰 اقبل السعر (' + st.data.offer + ' ذهب)' },
+        { c: 'push', t: '⚖ فاوض على سعر أعلى' },
+        { c: 'walk', t: '🚶 امشي وخليه هو اللي ينادي عليك' }
+      ]);
+  }
+  if (type === 'map') {
+    const clues = [
+      'العلامة الأولى: الشمس بتغرب على شمالك، والصخر اللي شكله مرساة في ضهرك.',
+      'العلامة التانية: الطريق بتتبع الريح، والريح جاية من البحر.',
+      'العلامة التالتة: الكنز في الجهة اللي البحر فيها ساكت.'
+    ];
+    const dirs = st.data.dirs;
+    return '<div class="muted" style="margin:8px 0">' + esc(clues[Math.min(st.step, 2)]) + '</div>' +
+      '<div class="muted">العلامة ' + (st.step + 1) + ' من 3 · أخطاء: ' + st.bad + ' من 3</div>' + encBar(st.step, 3, '#f2c14e') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' +
+      dirs.map((d, k) => '<button class="btn" data-act="encA" data-c="d' + k + '">' + d + '</button>').join('') + '</div>';
+  }
+  if (type === 'guardian') {
+    return '<div class="muted" style="margin:8px 0">الحارس ده مش مركب ولا وحش عادي. لو غلبته، الجزيرة كلها تحت إيدك.</div>' +
+      '<div class="muted">قوة الحارس: ' + (50 + band * 26) + ' · ضرره: ' + (5 + band * 2) + '</div>' +
+      '<button class="btn gold block" style="margin-top:10px" data-act="encA" data-c="fight">ابدأ النزال</button>';
+  }
+  if (type === 'crew') {
+    const a = ['سالم', 'حسن', 'فاطمة', 'كريم', 'نور'][st.step % 5];
+    const b = ['علي', 'زينب', 'رامي', 'مروان', 'سلمى'][st.step % 5];
+    return '<div class="muted" style="margin:8px 0">' + esc(a) + ' بيقول إن الغنيمة تتقسم بالتساوي، و' + esc(b) + ' بيقول إن اللي بيشتغل أكتر ياخد أكتر. الاتنين واقفين قدامك.</div>' +
+      '<div class="muted">اتفاقات: ' + st.ok + ' من 2</div>' +
+      opts([
+        { c: 'eq', t: '🤝 اقسم بالتساوي' },
+        { c: 'work', t: '💪 اللي بيشتغل أكتر ياخد أكتر' },
+        { c: 'both', t: '⚓ اقسم بالتساوي ووعدهم بحصة من الغنيمة الجاية' }
+      ]);
+  }
+  if (type === 'choice') {
+    return '<div class="muted" style="margin:8px 0">في صندوق على الشط، وحواليه ناس غرقانين لسه بيتنفسوا. الصندوق فيه ذهب كفاية ليك، ومش كفاية ليهم كلهم.</div>' +
+      opts([
+        { c: 'save', t: '🛟 سيب الصندوق وأنقذهم' },
+        { c: 'take', t: '💰 خد الصندوق وامشي' },
+        { c: 'split', t: '⚖ خد نص الصندوق وادّي النص للتانيين' }
+      ]);
+  }
+  if (type === 'storm') {
+    return '<div class="muted" style="margin:8px 0">الموج بيعلّي، والريح بتضرب من الجنوب. لازم تختار صح كل موجة.</div>' +
+      '<div class="muted">عدّيت: ' + st.ok + ' من 4 · صحة المركب: ' + P().ship.hp + ' من ' + P().ship.max + '</div>' + encBar(st.ok, 4, '#5ad1ff') +
+      opts([
+        { c: 'reef', t: '⛵ قلّل الشراع وامشي مع الموج' },
+        { c: 'ride', t: '🌊 اطلع فوق الموجة بسرعة' },
+        { c: 'into', t: '🌬 اتجه عكس الريح' }
+      ]);
+  }
+  if (type === 'stranger') {
+    return '<div class="muted" style="margin:8px 0">راجل على الشط، هدومه مقطعة، وبيقول إن مركبه غرقت وإنه محتاج مؤونة. مش لابس أي راية، ومش عايز يقول اسمه.</div>' +
+      opts([
+        { c: 'help', t: '🤲 ادّيه مؤونة من المركب (30 ذهب)' },
+        { c: 'refuse', t: '🚫 ارفض وكمّل شغلك' },
+        { c: 'ask', t: '❓ اسأله يشتغل معاك الأول' }
+      ]);
+  }
+  if (type === 'dive') {
+    const syms = st.data.syms;
+    if (st.data.phase === 'show') {
+      return '<div class="muted" style="margin:8px 0">الغريق بيردد ترتيب. ركّز فيه…</div>' +
+        '<div class="encsym" id="encSym">' + syms[st.data.seq[st.data.showIdx] || 0] + '</div>' +
+        '<div class="muted">العلامة ' + (st.data.showIdx + 1) + ' من 4</div>';
+    }
+    return '<div class="muted" style="margin:8px 0">دلوقتي ردد الترتيب اللي شفته.</div>' +
+      '<div class="muted">كتبت: ' + st.data.typed.length + ' من 4 · أخطاء: ' + st.bad + ' من 2</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">' +
+      syms.map((s, k) => '<button class="btn" data-act="encA" data-c="s' + k + '" style="font-size:20px">' + s + '</button>').join('') + '</div>';
+  }
+  return '';
+}
+function encAfterRender(it, st) {
+  if (st.type === 'chase') {
+    st.data.pos = 0; st.data.dir = 1;
+    const zone = 30 + Math.floor(Math.random() * 40);
+    st.data.zone = zone;
+    st.data.w = Math.max(8, 17 - it.band * 1.6);
+    const z = $('#encZone'), mk = $('#encMk');
+    if (z) { z.style.right = (zone - st.data.w) + '%'; z.style.width = (st.data.w * 2) + '%'; }
+    clearInterval(st.timer);
+    st.timer = setInterval(() => {
+      if (!encState || encState !== st) { clearInterval(st.timer); return; }
+      st.data.pos += st.data.dir * (1.6 + it.band * 0.5);
+      if (st.data.pos >= 100) { st.data.pos = 100; st.data.dir = -1; }
+      if (st.data.pos <= 0) { st.data.pos = 0; st.data.dir = 1; }
+      const m = $('#encMk');
+      if (m) m.style.right = (100 - st.data.pos) + '%';
+    }, 33);
+  }
+  if (st.type === 'dive' && st.data.phase === 'show') {
+    const syms = st.data.syms, el = () => $('#encSym');
+    st.data.showIdx = 0;
+    const tick = () => {
+      if (!encState || encState !== st) return;
+      const e = el();
+      if (e) { e.textContent = syms[st.data.seq[st.data.showIdx]]; e.style.opacity = 1; }
+      st.timers.push(setTimeout(() => { const e2 = el(); if (e2) e2.style.opacity = 0.15; }, 520));
+      st.data.showIdx++;
+      if (st.data.showIdx < 4) st.timers.push(setTimeout(tick, 800));
+      else st.timers.push(setTimeout(() => { if (!encState || encState !== st) return; st.data.phase = 'type'; st.data.typed = []; renderIslandSheet(); }, 1100));
+    };
+    st.timers.push(setTimeout(tick, 300));
+  }
+}
+ACT.encA = el => {
+  if (!encState) return;
+  const c = el.dataset.c, it = islandById(encState.i), st = encState, band = it.band;
+  sfx('tap'); haptic(8);
+  if (st.type === 'rescue') {
+    const base = c === 'force' ? 0.55 : c === 'sneak' ? 0.6 : 0.52;
+    if (encRoll(base, band)) {
+      st.step++;
+      toast('نجحت — الناس قربت تطلع', 'good');
+      if (st.step >= 3) { solveEnc(); return; }
+    } else {
+      st.bad++;
+      encFailShip(7, 'الحرس شافوك — المركب خدت ضرر');
+      if (st.bad >= 2) { st.bad = 0; st.step = 0; toast('الإنقاذ فشل، جرّب من الأول', 'bad'); }
+    }
+    renderIslandSheet(); return;
+  }
+  if (st.type === 'chase') {
+    const d = Math.abs(st.data.pos - st.data.zone);
+    if (d <= st.data.w) { st.ok++; toast('إصابة! المركب قرب', 'good'); }
+    else { st.bad++; toast('الطلقة طارت في المية', 'bad'); }
+    if (st.ok >= 3) { solveEnc(); return; }
+    if (st.bad >= 2) { st.bad = 0; st.ok = 0; encFailShip(8, 'المركب هرب — خسرت وقت ووقود'); }
+    renderIslandSheet(); return;
+  }
+  if (st.type === 'bargain') {
+    if (c === 'take') { P().gold += st.data.offer; st.data.deals++; toast('اتفقتم. +' + st.data.offer + ' ذهب', 'gold'); }
+    else if (c === 'push') {
+      if (encRoll(0.5 + Math.min(0.3, P().rep / 300), band)) { const g = Math.round(st.data.offer * 1.6); P().gold += g; st.data.deals++; toast('التاجر نزل. +' + g + ' ذهب', 'gold'); }
+      else { toast('التاجر قفل الموضوع', 'bad'); st.bad++; }
+    } else { P().rep += 2; toast('مشيت — سمعتك كسبت', 'good'); st.data.deals++; }
+    save();
+    if (st.data.deals >= 2) { solveEnc(); return; }
+    st.data.offer = Math.round(st.data.offer * 0.85) + 15;
+    renderIslandSheet(); return;
+  }
+  if (st.type === 'map') {
+    const k = +c.slice(1);
+    if (k === st.data.ans[st.step]) { st.step++; toast('العلامة صح — كمّل', 'good'); if (st.step >= 3) { solveEnc(); return; } }
+    else { st.bad++; toast('ده مش الاتجاه الصح', 'bad'); if (st.bad >= 3) { st.bad = 0; st.step = 0; encFailShip(6, 'الخريطة ضاعت منك — رجعت للأول'); } }
+    renderIslandSheet(); return;
+  }
+  if (st.type === 'guardian') {
+    stopEnc();
+    const cfg = { name: 'حارس ' + it.name, hp: 50 + band * 26, dmg: 5 + band * 2, gold: it.gold * 2, xp: 40 + band * 20, band: band, island: it.i };
+    closeSheet();
+    setTimeout(() => startSeaBattle(cfg), 220);
+    return;
+  }
+  if (st.type === 'crew') {
+    if (c === 'eq') { st.ok++; P().rep += 1; toast('اتفقوا — الطاقم هدي', 'good'); }
+    else if (c === 'work') { st.ok++; toast('اتفقوا على الحصة', 'good'); }
+    else { st.ok++; P().gold -= 10; toast('وعدتهم بحصة — خسرت 10 ذهب بس كسبت ولائهم', 'good'); }
+    save();
+    if (st.ok >= 2) { solveEnc(); return; }
+    st.step++; renderIslandSheet(); return;
+  }
+  if (st.type === 'choice') {
+    if (c === 'save') { solveEnc({ gold: -20, rep: 4, txt: ' وسيبت الذهب، والناس اللي أنقذتهم مشيوا وهما بيسألوا عن اسمك.' }); return; }
+    if (c === 'take') { solveEnc({ gold: 90, rep: -3, txt: ' وخدت الصندوق. الذهب في المركب، والصوت اللي سمعته مش هتنساه.' }); return; }
+    solveEnc({ gold: 40, rep: 1, txt: ' وخدت نص الصندوق وادّيت النص. محدش كان مبسوط، ومحدش كان خايب.' }); return;
+  }
+  if (st.type === 'storm') {
+    const want = st.data.ans[Math.min(3, st.ok + st.bad)] || 0;
+    const idx = c === 'reef' ? 0 : c === 'ride' ? 1 : 2;
+    if (idx === want) { st.ok++; toast('الموجة عدت — المركب ثابتة', 'good'); }
+    else { st.bad++; encFailShip(9, 'الموجة ضربت الجناح — خسارة'); toast('الموجة ضربت المركب', 'bad'); }
+    if (st.ok >= 4) { solveEnc(); return; }
+    if (st.bad >= 3) { st.bad = 0; st.ok = 0; encFailShip(10, 'المركب رجعت للمرسى — العاصفة غلبتك'); }
+    renderIslandSheet(); return;
+  }
+  if (st.type === 'stranger') {
+    if (c === 'help') {
+      if (P().gold < 30) { toast('مش معاك 30 ذهب', 'bad'); return; }
+      P().gold -= 30; save();
+      solveEnc({ gold: 60, rep: 3, txt: ' والغريب مشي، وبعد ساعة لقيت على الشط كيس ذهب مكتوب عليه: دين.' }); return;
+    }
+    if (c === 'refuse') { P().gold += 20; save(); solveEnc({ gold: 20, rep: -2, txt: ' وخدت حاجته وكمّلت. محدش شافك، بس إنت شفت نفسك.' }); return; }
+    if (encRoll(0.6, band)) { solveEnc({ gold: 40, rep: 2, txt: ' واشتغل معاك يومين، وبعدين مشي وسابلك خريطة صغيرة.' }); return; }
+    P().rep -= 1; save(); solveEnc({ gold: 0, rep: -1, txt: ' ورفض يشتغل، ومشي وهو بيقول إنه كان متوقع منك حاجة أحسن.' }); return;
+  }
+  if (st.type === 'dive') {
+    const k = +c.slice(1);
+    st.data.typed.push(k);
+    if (st.data.typed[st.data.typed.length - 1] !== st.data.seq[st.data.typed.length - 1]) {
+      st.bad++;
+      toast('الترتيب غلط — الغريق اختفى', 'bad');
+      if (st.bad >= 2) { st.bad = 0; encFailShip(7, 'المية سحبتك — خسارة'); st.data.phase = 'show'; st.data.showIdx = 0; st.data.typed = []; }
+      else { st.data.typed = []; }
+      renderIslandSheet(); return;
+    }
+    if (st.data.typed.length >= 4) { solveEnc(); return; }
+    renderIslandSheet(); return;
+  }
+};
+function encGuardianWin(i) {
+  const it = islandById(i);
+  if (!it) return;
+  stopEnc();
+  encState = encNew(i);
+  solveEnc(null, true);
+}
+
 const CREW_NAMES = ['سالم الجدّاوي', 'حسن الموج', 'فاطمة الريح', 'كريم الصاري', 'نور الشط', 'علي المرسى', 'زينب النجم', 'رامي الحبل'];
 const CREW_ROLE = [
   { r: 'مدفعجي', b: 'ضرر +12%', k: 'dmg' },
@@ -1274,6 +1597,7 @@ function startSeaBattle(cfg) {
     p.ship.hp = Math.max(12, st.php);
     if (cfg.boss) { p.flags[cfg.boss] = 1; }
     if (cfg.side) { p.sideDone[cfg.side] = 1; }
+    if (cfg.island != null) { try { encGuardianWin(cfg.island); } catch (e) {} }
     save(); checkAch();
     sfx('win'); haptic(35);
     openSheet('<h2>انتصار ⚔</h2><p class="sub">' + esc(cfg.name) + ' غرق. +' + gold + ' ذهب و +' + cfg.xp + ' خبرة.' +
@@ -2321,6 +2645,19 @@ function startField(world) {
     });
     // props
     cfg.props.forEach(pr => drawProp(ctx, pr, st.t));
+    // hero light pool
+    const hp = ctx.createRadialGradient(st.x, st.y, 4, st.x, st.y, 130);
+    hp.addColorStop(0, 'rgba(255,240,200,.10)'); hp.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = hp; ctx.beginPath(); ctx.arc(st.x, st.y, 130, 0, 7); ctx.fill();
+    // ambient motes
+    const vx0 = st.cam.x - W / (2 * zoom), vy0 = st.cam.y - H / (2 * zoom), vw = W / zoom, vh = H / zoom;
+    for (let k = 0; k < 22; k++) {
+      const mx = vx0 + (((k * 431 + st.t * (7 + (k % 5) * 4)) % vw) + vw) % vw;
+      const my = vy0 + (((k * 197 + Math.sin(st.t * 0.6 + k) * 30 + st.t * 5) % vh) + vh) % vh;
+      const a = 0.05 + 0.05 * Math.sin(st.t * 1.3 + k);
+      ctx.fillStyle = 'rgba(255,235,190,' + Math.max(0, a).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(mx, my, 1.1 + (k % 3) * 0.5, 0, 7); ctx.fill();
+    }
     // hero
     drawHero(ctx, st.x, st.y, st.fx, st.fy, st.t * 7, cfg.hero, Math.hypot(st.vx, st.vy) > 12);
     // dust
@@ -2332,6 +2669,10 @@ function startField(world) {
       }
     }
     ctx.restore();
+    // soft top light
+    const tg = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+    tg.addColorStop(0, 'rgba(255,235,200,.055)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H * 0.45);
     // vignette
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
@@ -2564,64 +2905,511 @@ const INTROS = {
   pirate: {
     name: 'القراصنة', glyph: '🏴‍☠️', color: '#2fd3c3', sub: 'البحر المسروق',
     lines: [
-      { t: 'في البحر ده كل الحكايات بتبدأ بكنز. الحقيقة إن اللي مدفون في القاع مش ذهب — ده اسم.' },
-      { t: 'خمسين جزيرة على الخريطة، وكل واحدة كانت سجن، وكل سجن كان بيحرس سر صاحبه. اللي بيفتح جزيرة بيفتح صفحة، واللي بيفتح خمسين بيفتح حكاية كاملة.' },
-      { t: 'وأقوى واحد مشي على الماية اسمه دان. مفيش صورة ليه، ومفيش مرسى بيعترف إنه رسا عنده. القراصنة اللي بيسألوا عنه بيرجعوا يقولوا نفس الجملة: البحر بيسكت لما اسمه يتقال.', hi: true },
-      { t: 'إنت لسه في أول الطريق، بس البحر عرف اسمك خلاص. ارفع الشراع.' }
+      { t: 'في الأول ما كانش فيه خرائط. كان فيه بحر… وكان البحر بيسكت.' },
+      { t: 'أول واحد رسم خريطة رسمها بدمه، وحط على كل جزيرة علامة، وقال جملة واحدة: اللي يوصل للآخر يبقى ملك.' },
+      { t: 'خمسين جزيرة. خمس نطاقات. وكل جزيرة كان فيها سجن، وكل سجن كان بيحرس سر صاحبه.' },
+      { t: 'الناس افتكرت إن الكنوز هي الحكاية. الكنوز كانت الطعم. الحكاية كانت في اللي مدفون تحت السجن.' },
+      { t: 'وبعد سنين، في ليلة ما كانش فيها قمر، ظهرت حاجة في البحر. محدش شافها غير اللي غرقوا.' },
+      { t: 'حاجة عظيمة، مالهاش وش، بتحرك العواصف زي ما إحنا بنحرك إيدينا. البحّارة سمّوها «اللي في القاع»، وما كانوش بيقولوا الاسم بصوت عالي.' },
+      { t: 'البحر بدأ يبلع المراكب واحد ورا التاني. القباطنة الكبار اختفوا، والخرايط بقت ترجع فاضية، والمرسى بقى يعدّ اللي رجع.' },
+      { t: 'وفي وسط الرعب ده، ظهر دان. قرصان، محدش يعرف جاي منين، ولا مركب إيه اللي كان راكبه، ولا ليه محدش شاف وشه.' },
+      { t: 'دان مش هو اللي هرب من اللي في القاع. دان هو الوحيد اللي نزل له… وطلع تاني. ومحدش عرف إزاي، ومحدش قدر يسأله.', hi: true },
+      { t: 'من يومها، كل مرة حد بيقول اسمه في مرسى، البحر بيسكت لحظة. لحظة واحدة بس. وكل القراصنة عارفين السكوت ده معناه إيه.' },
+      { t: 'بعضهم بيقول إنه بقى جزء من اللي في القاع. وبعضهم بيقول إنه لسه بيدور على الجزيرة رقم خمسين، لأنها هي الوحيدة اللي ما سلمتش مفتاحها.' },
+      { t: 'وإنت، في قارب صغير، وعندك اسم واحد لسه محافظ عليه… البحر عرف اسمك خلاص. ارفع الشراع، وشوف هو هيعمل فيه إيه.' }
     ]
   },
   sword: {
     name: 'السيوف والشياطين', glyph: '🗡', color: '#ff5d6c', sub: 'السيف اللي اتقسم',
     lines: [
-      { t: 'قبل الانقسام كان فيه سيف واحد وعشيرة واحدة، ومحدش كان بيسأل مين الأقوى.' },
-      { t: 'الإنسان بيقول إن السيف اختارهم، والشياطين بيقولوا إن السيف اتسرق منهم. الاتنين بيقولوا الحكاية صح، والاتنين ناسيين إن حد فيهم هو اللي بدأها.' },
-      { t: 'فوق كل العشائر اسمين: لويد، ملك السيوف اللي محدش شاف وشه ورجع يحكيه. وديفل، أول اللي نزل من الشياطين وفضل واقف بعدها.', hi: true },
-      { t: 'أي حد بيدخل عالم السيوف بيسأل سؤال واحد بس: السيف بيختار صاحبه، ولا صاحبه اللي بيختار السيف؟' }
+      { t: 'قبل الانقسام كان فيه سيف واحد، وعشيرة واحدة، ومحدش كان بيسأل مين الأقوى. مكنش محتاج.' },
+      { t: 'السيف ما كانش سلاح. السيف كان ميزان. اللي يشيله بيفصل بين اللي يستاهل واللي ما يستاهلش.' },
+      { t: 'وفي يوم، السيف اتكسر. مش بالحديد… بالكلمة.' },
+      { t: 'نص فضل مع الناس، ونص نزل للشياطين. والاتنين ادّعوا إنهم الورثة، والاتنين كانوا صح في نص الحكاية.' },
+      { t: 'سبع عشائر بشرية اتبنت على نص، وخمس عشائر شيطانية اتبنت على النص التاني، والحرب قامت وقامت وقامت… لحد ما بقى مفيش حد فاكر أصل الحرب إيه.' },
+      { t: 'وفي السنة اللي كل الناس فاكراها، ظهر شر عظيم. مش ملك، ومش شيطان. حاجة بين الاتنين، ملهاش اسم ولا وش.' },
+      { t: 'الشر ده ما قاتلش. الشر ده جمع. جمع أقوى مقاتل من كل عشيرة، واحد واحد، وحطهم في مكان واحد، وقفل الباب.' },
+      { t: 'ومن يوم ما اتقفل الباب ده، محدش رجع. لا البشر ولا الشياطين. والباب فضل مقفول، ومحدش عرف يفتحه تاني.' },
+      { t: 'وفوق كل الأسماء اللي اتقالت، فضل اسمين. لويد، ملك السيوف، اللي محدش شاف وشه ورجع يحكيه. وديفل، أول اللي نزل من الشياطين، والوحيد اللي السيف المكسور رد عليه.', hi: true },
+      { t: 'الاتنين اختفوا في نفس الليلة. ومحدش عارف إذا كانوا اتجمعوا مع الباقي… ولا هما اللي جمعوا الباقي.' },
+      { t: 'العشائر لحد اليوم بتحرس حكايتها ومش بتقولها، لأن اللي بيقولها بيتسأل: إنت من نسل مين؟ وإنت ليه لسه برّه؟' },
+      { t: 'إنت دلوقتي ماسك نص سيف، ومحتاج تختار تكمل نسل مين، وتسأل السؤال اللي محدش رد عليه: السيف بيختار صاحبه، ولا صاحبه اللي بيختار السيف؟' }
     ]
   },
   martial: {
     name: 'المصارعة الحرة', glyph: '🥊', color: '#ff9b3d', sub: 'اسم في الحلبة',
     lines: [
       { t: 'الحلبة مش مكان، الحلبة ذكرى بتتكرر. نفس الضربة، نفس الصوت، نفس اللحظة اللي بيسيب فيها الخصم الأرض.' },
-      { t: 'في كل مدينة وفي كل جيل بيطلع واحد بيضرب بجسمه زي ما غيرك بيضرب بالسلاح، ومحدش بيقدر يوقفه غير نفسه.' },
-      { t: 'الناس بتسميه «المقاتل»، ومفيش له اسم تاني. مفيش مدرسة بتعترف بيه، ومفيش بطل كسب ضده، ومفيش حكم رفع إيده في وشه.', hi: true },
-      { t: 'إنت داخل الحلبة دلوقتي. اللي عايز يعرف اسمه، الأول لازم يقدر يقف.' }
+      { t: 'في الأول كانوا ست مدارس، وكل مدرسة كانت فاكرة إنها الأقوى، وكل واحدة كانت صح في حاجة واحدة بس.' },
+      { t: 'الملاكمة كانت بتقول القوة. التايكوندو كانت بتقول المسافة. الجودو كانت بتقول التوازن. والكاراتيه كانت بتقول اللحظة.' },
+      { t: 'وبعدين ظهر واحد. مفيش مدرسة بتعترف بيه، ومفيش اسم ليه في أي سجل، ومفيش مدرب قال إنه درّبه.' },
+      { t: 'كان بيوقف قدام أي حد، وأي حد يخسر. مش بالسرعة، ومش بالقوة. كان بيخسرهم قبل ما يلمسهم.' },
+      { t: 'الناس سمّوه «المقاتل»، وبعد كده بطلوا يسمّوه أصلاً. خافوا يندهوا الاسم بصوت عالي.' },
+      { t: 'وفي سنة من السنين، ظهر شر عظيم في عالم الحلبات. مش مقاتل. حاجة أكبر من مقاتل: تنظيم، أو رجل أعمال، أو الاتنين في نفس الوقت.' },
+      { t: 'الشر ده ما دخلش الحلبة ولا مرة. كان بيشتري اللي بيدخلها.' },
+      { t: 'جمع كل بطل كان ليه اسم، وحطهم في بطولة واحدة، مقفولة، ملهاش جمهور، وملهاش خروج.' },
+      { t: 'ومن يومها، الأبطال اللي دخلوا ما رجعوش. إلا واحد. المقاتل رجع… بس ما رجعش زي ما كان.', hi: true },
+      { t: 'بعض المدربين بيقولوا إنه كسب البطولة. وبعضهم بيقول إنه ساب الحلبة في نص الماتش، وحاجة تانية كمّلت مكانه، ورفعت إيده.' },
+      { t: 'إنت داخل الحلبة دلوقتي، وأول حاجة هتعرفها إن اللي بيقف تاني مش دايمًا اللي بيكسب. بس لازم تقف.' }
     ]
   },
   arcane: {
     name: 'علماء السحر', glyph: '🔮', color: '#a97bff', sub: 'الملف الناقص',
     lines: [
-      { t: 'السحر هنا مش معجزة، السحر فرضية. كل تعويذة ليها ورقة، وكل ورقة ليها خطأ، وكل خطأ اتصلّح في يوم من الأيام.' },
-      { t: 'الأرشيف فيه آلاف الأوراق مرتبة بالاسم والتاريخ. إلا ورقة واحدة، مقطوعة من كل نسخة، وكل اللي فضل منها جملة واحدة: «مفيش تعويذة بتحمي من الحقيقة».' },
-      { t: 'الاسم اللي كان على الورقة هو لوكاس. مفيش حد في الأكاديميات الأربع بيعترف إنه كان طالب هنا، ومفيش حد بينكر إنه كان أقواهم.', hi: true },
-      { t: 'المختبر مفتوح، والورق فاضي. اكتب فرضيتك الأولى.' }
+      { t: 'السحر هنا مش معجزة. السحر فرضية، وكل فرضية ليها خطأ، وكل خطأ ليه تمن.' },
+      { t: 'أول ماج منظم كتب أول ورقة، وحط في آخرها سطر: «اللي هيقرا الورقة دي للآخر مش هيرجع زي ما كان».' },
+      { t: 'الناس ضحكت. وبعد كده الأكاديميات الأربع اتبنت على الضحكة دي.' },
+      { t: 'تمان طاقات، أربع مدارس، وآلاف الأوراق مرتبة بالاسم والتاريخ. إلا ورقة واحدة، مقطوعة من كل نسخة.' },
+      { t: 'وفي سنة مش موجودة في الأرشيف، ظهر شر عظيم في السجلات. تجربة. تجربة واحدة، اتكتبت باسم واحد، واتنفذت على أقوى الماج في الجيل.' },
+      { t: 'التجربة ما كانتش بتقتل. كانت بتجمع. كل واحد كان بيفهم أكتر من اللازم، كان بيتجمع في نفس المكان، في نفس اللحظة.' },
+      { t: 'والمكان ده اتقفل، والورق اللي فيه اتحرق، واللي كانوا جواه اختفوا من كل سجل — مش ماتوا، اختفوا، والفرق بين الاتنين هو اللي بيخوّف.' },
+      { t: 'الاسم اللي كان على الورقة المقطوعة هو لوكاس. مفيش أكاديمية بتعترف إنه كان طالب فيها، ومفيش واحدة بتنكر إنه كان أقواهم.', hi: true },
+      { t: 'النسخة اللي فضلت من الورقة فيها جملة واحدة: «مفيش تعويذة بتحمي من الحقيقة».' },
+      { t: 'وفي آخر الورقة، بخط تاني غير خط لوكاس، حد كتب سطر قصير: «هو لسه بيكتب».' },
+      { t: 'المختبر مفتوح، والورق فاضي، والسؤال اللي محدش جاوبه لسه مكانه: لو الحقيقة بتوجع، تخبيها بتعويذة… ولا تكتبها؟' }
     ]
   }
 };
+/* ---------- cinematic scenes (drawn in code, no assets) ---------- */
+function shipSil(ctx, x, y, w, color) {
+  const h = w * 0.42;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y - h * 0.12);
+  ctx.quadraticCurveTo(x - w * 0.34, y + h * 0.2, x, y + h * 0.22);
+  ctx.quadraticCurveTo(x + w * 0.34, y + h * 0.2, x + w / 2, y - h * 0.12);
+  ctx.lineTo(x + w * 0.42, y - h * 0.24); ctx.lineTo(x - w * 0.42, y - h * 0.24);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(x - w * 0.012, y - h * 1.55, w * 0.024, h * 1.4);
+  ctx.fillRect(x + w * 0.26, y - h * 1.15, w * 0.018, h * 1.0);
+  ctx.beginPath(); ctx.moveTo(x - w * 0.01, y - h * 1.5);
+  ctx.quadraticCurveTo(x - w * 0.33, y - h * 0.98, x - w * 0.02, y - h * 0.5);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + w * 0.03, y - h * 1.3);
+  ctx.quadraticCurveTo(x + w * 0.31, y - h * 0.92, x + w * 0.05, y - h * 0.46);
+  ctx.closePath(); ctx.fill();
+}
+function seaBand(ctx, W, H, hz, yOff, amp, color, t, ph) {
+  ctx.fillStyle = color; ctx.beginPath();
+  for (let x = 0; x <= W; x += 14) {
+    const y = hz + yOff + Math.sin(x * 0.011 + t * 1.3 + ph) * amp + Math.sin(x * 0.029 + t * 2.0 + ph) * amp * 0.42;
+    if (x === 0) ctx.lineTo(0, y); else ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+}
+function glowAt(ctx, x, y, r, col, a) {
+  const base = String(col).replace(/^rgba?\(/, '').replace(/[,)\s]+$/, '');
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(' + base + ',' + a + ')');
+  g.addColorStop(1, 'rgba(' + base + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function scenePirate(ctx, W, H, t, beat, P) {
+  const hz = H * 0.55, inten = clamp(beat / 7, 0, 1);
+  let g = ctx.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, '#03060c'); g.addColorStop(.5, '#08182a'); g.addColorStop(1, '#0f2c3f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 2);
+  const mx = W * 0.7, my = hz * 0.4, mr = Math.min(W, H) * 0.075;
+  glowAt(ctx, mx, my, mr * 4.2, 'rgba(200,225,255,', 0.30);
+  ctx.fillStyle = 'rgba(228,240,255,.92)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    const cx = ((t * (7 + i * 4) + i * 300) % (W + 460)) - 230;
+    ctx.fillStyle = 'rgba(5,10,18,' + (0.6 - i * 0.09) + ')';
+    ctx.beginPath(); ctx.ellipse(cx, hz * (0.16 + i * 0.11), 230 + i * 70, 22 + i * 7, 0, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#061320';
+  ctx.beginPath(); ctx.moveTo(0, hz + 2);
+  ctx.lineTo(W * 0.09, hz - H * 0.05); ctx.lineTo(W * 0.17, hz - H * 0.012);
+  ctx.lineTo(W * 0.31, hz + 2); ctx.lineTo(W * 0.62, hz + 2);
+  ctx.lineTo(W * 0.75, hz - H * 0.036); ctx.lineTo(W * 0.88, hz + 2); ctx.closePath(); ctx.fill();
+  const ship = clamp((beat - 4) / 3, 0, 1);
+  if (ship > 0) {
+    ctx.save(); ctx.globalAlpha = 0.25 + ship * 0.6;
+    const sw = Math.min(W, H) * (0.5 + ship * 0.35);
+    shipSil(ctx, W * 0.3, hz - 2, sw, '#03080e');
+    glowAt(ctx, W * 0.3 + sw * 0.06, hz - sw * 0.28, sw * 0.5, 'rgba(255,180,90,', 0.20 + ship * 0.25);
+    ctx.restore();
+  }
+  seaBand(ctx, W, H, hz, 0, 7, '#0a2230', t, 0);
+  seaBand(ctx, W, H, hz, 16, 10, '#071a26', t, 1.4);
+  seaBand(ctx, W, H, hz, 44, 14, '#04121b', t, 2.6);
+  seaBand(ctx, W, H, hz, 84, 18, '#020a11', t, 3.9);
+  ctx.strokeStyle = 'rgba(150,220,235,.10)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    const y = hz + 26 + i * 26;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x * 0.02 + t * 2 + i) * 3);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(170,225,245,' + (0.18 + inten * 0.3) + ')'; ctx.lineWidth = 1.1;
+  for (let i = 0; i < P.length; i++) {
+    const d = P[i]; if (i / P.length > 0.35 + inten * 0.65) continue;
+    const x = d.x * W + Math.sin(t * 1.2 + d.p) * 6, y = d.y * H;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3.5, y + d.l); ctx.stroke();
+  }
+  const fl = Math.max(0, Math.sin(t * 2.1) - 0.9) * 6 * inten;
+  if (fl > 0) { ctx.fillStyle = 'rgba(190,220,255,' + (fl * 0.28) + ')'; ctx.fillRect(0, 0, W, hz * 1.6); }
+  ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(W * 0.1, 0); ctx.lineTo(W * 0.16, H); ctx.stroke();
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * 0.16, H * 0.15); ctx.lineTo(W * 0.02, H); ctx.stroke();
+}
+function sceneSword(ctx, W, H, t, beat, P) {
+  const gy = H * 0.78;
+  let g = ctx.createLinearGradient(0, 0, 0, gy);
+  g.addColorStop(0, '#06060f'); g.addColorStop(.55, '#0d0f22'); g.addColorStop(1, '#171a33');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const mx = W * 0.24, my = H * 0.2, mr = Math.min(W, H) * 0.06;
+  glowAt(ctx, mx, my, mr * 5, 'rgba(255,235,215,', 0.26);
+  ctx.fillStyle = 'rgba(255,246,232,.95)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0a0c1a';
+  ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W * 0.18, H * 0.5); ctx.lineTo(W * 0.34, gy);
+  ctx.lineTo(W * 0.6, gy); ctx.lineTo(W * 0.78, H * 0.52); ctx.lineTo(W, gy); ctx.closePath(); ctx.fill();
+  for (let layer = 0; layer < 2; layer++) {
+    for (let i = 0; i < 13; i++) {
+      const bx = ((i * 97 + layer * 41) % 100) / 100 * W;
+      const bh = H * (0.45 + ((i * 37) % 40) / 100) * (layer ? 1 : 0.8);
+      const sw = Math.sin(t * 0.7 + i) * 4;
+      ctx.fillStyle = layer ? 'rgba(8,14,14,.9)' : 'rgba(12,22,20,.75)';
+      ctx.fillRect(bx + sw, gy - bh, layer ? 7 : 5, bh);
+    }
+  }
+  ctx.fillStyle = '#0b0d18';
+  const tx = W * 0.5, tw = Math.min(W, H) * 0.42;
+  ctx.fillRect(tx - tw * 0.42, gy - H * 0.3, tw * 0.07, H * 0.3);
+  ctx.fillRect(tx + tw * 0.35, gy - H * 0.3, tw * 0.07, H * 0.3);
+  ctx.fillRect(tx - tw * 0.56, gy - H * 0.33, tw * 1.12, H * 0.035);
+  ctx.fillRect(tx - tw * 0.44, gy - H * 0.25, tw * 0.88, H * 0.025);
+  glowAt(ctx, tx + tw * 0.62, gy - H * 0.14, H * 0.13, 'rgba(255,170,80,', 0.30);
+  ctx.fillStyle = '#0a0c16';
+  ctx.beginPath(); ctx.ellipse(tx + tw * 0.62, gy - H * 0.12, 9, 15, 0, 0, 7); ctx.fill();
+  const fig = clamp((beat - 6) / 2, 0, 1);
+  ctx.fillStyle = 'rgba(4,5,10,.95)';
+  if (fig < 0.99) {
+    const f1 = tx - W * 0.13, f2 = tx + W * 0.13, by = gy - 6;
+    ctx.beginPath(); ctx.ellipse(f1, by - 34, 8, 16, 0, 0, 7); ctx.fill();
+    ctx.fillRect(f1 - 6, by - 22, 12, 22);
+    ctx.beginPath(); ctx.ellipse(f2, by - 34, 8, 16, 0, 0, 7); ctx.fill();
+    ctx.fillRect(f2 - 6, by - 22, 12, 22);
+    ctx.strokeStyle = 'rgba(255,240,220,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(f1 + 6, by - 30); ctx.lineTo(f1 + 34, by - 46); ctx.stroke();
+  }
+  if (fig > 0) {
+    ctx.save(); ctx.globalAlpha = fig;
+    const lx = tx - W * 0.02, ly = gy + 2, S = Math.min(W, H) / 100;
+    ctx.fillStyle = 'rgba(3,4,9,.97)';
+    ctx.beginPath(); ctx.moveTo(lx - 9 * S, ly); ctx.lineTo(lx - 4.5 * S, ly - 32 * S);
+    ctx.lineTo(lx, ly - 38 * S); ctx.lineTo(lx + 4.5 * S, ly - 32 * S);
+    ctx.lineTo(lx + 9 * S, ly); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly - 43 * S, 4.4 * S, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,70,90,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx - 6 * S, ly - 8 * S); ctx.lineTo(lx + 13 * S, ly - 26 * S); ctx.stroke();
+    glowAt(ctx, lx + 13 * S, ly - 26 * S, 26 * S, 'rgba(255,70,90,', 0.45);
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(190,180,220,.05)'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = 'rgba(255,225,235,.7)';
+  for (let i = 0; i < P.length; i++) {
+    const d = P[i], y = ((d.y * H + t * 22 * d.s) % (H + 40)) - 20;
+    const x = d.x * W + Math.sin(t * 0.8 + d.p) * 18;
+    ctx.globalAlpha = 0.15 + d.r * 0.25; ctx.fillRect(x, y, d.r * 1.6, d.r * 1.6);
+  }
+  ctx.globalAlpha = 1;
+}
+function sceneMartial(ctx, W, H, t, beat, P) {
+  const gy = H * 0.72;
+  let g = ctx.createLinearGradient(0, 0, 0, gy);
+  g.addColorStop(0, '#0a0704'); g.addColorStop(.6, '#160f08'); g.addColorStop(1, '#241708');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 46; i++) {
+    const cx = ((i * 137) % 100) / 100 * W, cy = gy * (0.35 + ((i * 71) % 50) / 140);
+    const a = 0.10 + ((i * 29) % 40) / 260;
+    ctx.fillStyle = 'rgba(255,190,110,' + a + ')';
+    ctx.beginPath(); ctx.arc(cx, cy + Math.sin(t + i) * 2, 1.6 + (i % 3), 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < 3; i++) {
+    const lx = W * (0.22 + i * 0.28), ly = H * 0.14, sway = Math.sin(t * 0.9 + i) * 4;
+    ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx + sway, 0); ctx.lineTo(lx + sway, ly); ctx.stroke();
+    glowAt(ctx, lx + sway, ly, 46, 'rgba(255,190,90,', 0.55);
+    const cg = ctx.createLinearGradient(lx, ly, lx, gy);
+    cg.addColorStop(0, 'rgba(255,200,120,.16)'); cg.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = cg; ctx.beginPath();
+    ctx.moveTo(lx + sway - 16, ly); ctx.lineTo(lx + sway + 16, ly);
+    ctx.lineTo(lx + sway + W * 0.16, gy); ctx.lineTo(lx + sway - W * 0.16, gy); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#1b1208'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = 'rgba(255,200,120,.10)'; ctx.fillRect(0, gy, W, 3);
+  glowAt(ctx, W * 0.5, gy + 30, W * 0.5, 'rgba(255,205,130,', 0.16);
+  ctx.strokeStyle = 'rgba(230,230,240,.18)'; ctx.lineWidth = 2;
+  for (let i = 1; i <= 2; i++) {
+    const ry = gy + 12 + i * 20;
+    ctx.beginPath(); ctx.moveTo(0, ry); ctx.quadraticCurveTo(W / 2, ry + 14, W, ry); ctx.stroke();
+  }
+  ctx.fillStyle = '#0d0904';
+  ctx.fillRect(W * 0.06, gy - 70, 9, 80); ctx.fillRect(W * 0.93, gy - 70, 9, 80);
+  const fig = clamp((beat - 7) / 2, 0, 1);
+  const fx = W * 0.5, by = gy + 6, S = Math.min(W, H) / 100 * (1 + fig * 0.3);
+  ctx.fillStyle = 'rgba(6,4,2,.96)';
+  ctx.beginPath(); ctx.moveTo(fx - 11 * S, by); ctx.lineTo(fx - 5 * S, by - 28 * S);
+  ctx.lineTo(fx, by - 33 * S); ctx.lineTo(fx + 5 * S, by - 28 * S);
+  ctx.lineTo(fx + 11 * S, by); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(fx, by - 36.5 * S, 4 * S, 0, 7); ctx.fill();
+  ctx.fillRect(fx - 14 * S, by - 27 * S, 4 * S, 9 * S);
+  ctx.fillRect(fx + 10 * S, by - 27 * S, 4 * S, 9 * S);
+  if (fig > 0) {
+    ctx.save(); ctx.globalAlpha = fig * 0.85;
+    ctx.strokeStyle = 'rgba(255,170,80,.85)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(fx, by - 36.5 * S, 4 * S + 2, -0.4, 3.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx - 11 * S, by); ctx.lineTo(fx - 5 * S, by - 28 * S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx + 11 * S, by); ctx.lineTo(fx + 5 * S, by - 28 * S); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < P.length; i++) {
+    const d = P[i], y = ((d.y * H - t * 14 * d.s) % (H + 30) + H + 30) % (H + 30);
+    ctx.fillStyle = 'rgba(255,220,170,' + (0.08 + d.r * 0.10) + ')';
+    ctx.beginPath(); ctx.arc(d.x * W + Math.sin(t * 0.6 + d.p) * 14, y, d.r, 0, 7); ctx.fill();
+  }
+}
+function sceneArcane(ctx, W, H, t, beat, P) {
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#080416'); g.addColorStop(.55, '#120a2a'); g.addColorStop(1, '#05030d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) {
+    const ax = W * (0.12 + i * 0.26), aw = W * 0.13, top = H * 0.1;
+    ctx.fillStyle = 'rgba(120,150,255,.05)';
+    ctx.beginPath(); ctx.moveTo(ax - aw / 2, H * 0.9); ctx.lineTo(ax - aw / 2, top + aw);
+    ctx.quadraticCurveTo(ax, top, ax + aw / 2, top + aw); ctx.lineTo(ax + aw / 2, H * 0.9);
+    ctx.closePath(); ctx.fill();
+    const sg = ctx.createLinearGradient(ax, top, ax + W * 0.1, H);
+    sg.addColorStop(0, 'rgba(190,205,255,.14)'); sg.addColorStop(1, 'rgba(190,205,255,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(ax - aw * 0.3, top + aw); ctx.lineTo(ax + aw * 0.3, top + aw);
+    ctx.lineTo(ax + W * 0.22, H); ctx.lineTo(ax - W * 0.02, H); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(4,3,10,.92)';
+  for (let s = 0; s < 2; s++) {
+    const sx = s ? W * 0.86 : W * 0.02;
+    ctx.fillRect(sx, H * 0.18, W * 0.12, H * 0.7);
+    ctx.fillStyle = 'rgba(150,130,255,.14)';
+    for (let r = 0; r < 9; r++) ctx.fillRect(sx + 6, H * 0.2 + r * H * 0.072, W * 0.12 - 12, 3);
+    ctx.fillStyle = 'rgba(4,3,10,.92)';
+  }
+  const cx = W * 0.5, cy = H * 0.42, rr = Math.min(W, H) * 0.19;
+  glowAt(ctx, cx, cy, rr * 2.1, 'rgba(150,120,255,', 0.30);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.22);
+  ctx.strokeStyle = 'rgba(190,170,255,.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, rr * 0.72, 0, 7); ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.283;
+    ctx.save(); ctx.rotate(a); ctx.translate(0, -rr);
+    ctx.strokeStyle = 'rgba(210,195,255,.7)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -7); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  const fig = clamp((beat - 4) / 2, 0, 1);
+  if (fig > 0) {
+    ctx.save(); ctx.globalAlpha = fig * 0.92;
+    const fy = H * 0.9, S = Math.min(W, H) / 100;
+    ctx.fillStyle = 'rgba(3,2,8,.96)';
+    ctx.beginPath(); ctx.moveTo(cx - 15 * S, fy); ctx.lineTo(cx - 5 * S, fy - 40 * S);
+    ctx.lineTo(cx, fy - 46 * S); ctx.lineTo(cx + 5 * S, fy - 40 * S);
+    ctx.lineTo(cx + 15 * S, fy); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, fy - 50 * S, 4.6 * S, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,160,255,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 5 * S, fy - 40 * S); ctx.lineTo(cx + 5 * S, fy - 40 * S); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < P.length; i++) {
+    const d = P[i], y = ((d.y * H - t * 16 * d.s) % (H + 30) + H + 30) % (H + 30);
+    const x = d.x * W + Math.sin(t * 0.7 + d.p) * 20;
+    ctx.fillStyle = 'rgba(180,160,255,' + (0.14 + d.r * 0.16) + ')';
+    ctx.beginPath(); ctx.arc(x, y, d.r, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for (let i = 0; i < 3; i++) {
+    const bx = cx + Math.cos(t * 0.5 + i * 2.1) * rr * 1.5, by = cy + Math.sin(t * 0.42 + i * 2.1) * rr * 0.7;
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.sin(t * 0.6 + i) * 0.3);
+    ctx.fillStyle = 'rgba(220,210,255,.28)'; ctx.fillRect(-7, -5, 14, 10);
+    ctx.restore();
+  }
+}
+function drawCine(ctx, W, H, world, t, beat) {
+  const z = 1 + beat * 0.03 + Math.sin(t * 0.22) * 0.012;
+  const ox = Math.sin(t * 0.11) * W * 0.016, oy = Math.cos(t * 0.09) * H * 0.008;
+  ctx.save();
+  ctx.translate(W / 2 + ox, H / 2 + oy); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+  const P = cine ? cine.parts : [];
+  if (world === 'pirate') scenePirate(ctx, W, H, t, beat, P);
+  else if (world === 'sword') sceneSword(ctx, W, H, t, beat, P);
+  else if (world === 'martial') sceneMartial(ctx, W, H, t, beat, P);
+  else sceneArcane(ctx, W, H, t, beat, P);
+  ctx.restore();
+}
+let cine = null, CINE_VOICE = null;
+function cinePickVoice() {
+  try {
+    const vs = window.speechSynthesis ? (speechSynthesis.getVoices() || []) : [];
+    return vs.filter(v => /^ar/i.test(v.lang)).sort((a, b) => (/EG/i.test(b.lang) ? 1 : 0) - (/EG/i.test(a.lang) ? 1 : 0))[0] || null;
+  } catch (e) { return null; }
+}
+try { if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { CINE_VOICE = cinePickVoice(); }; } catch (e) {}
+function stopCine() {
+  if (!cine) return;
+  cancelAnimationFrame(cine.raf);
+  clearTimeout(cine.timer); clearTimeout(cine.probe);
+  (cine.revTimers || []).forEach(t => clearTimeout(t));
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  cine = null;
+}
+function cineParts(world) {
+  const n = world === 'pirate' ? 110 : world === 'sword' ? 44 : world === 'martial' ? 55 : 66;
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.9, s: 0.2 + Math.random() * 0.8, p: Math.random() * 6.28, l: 6 + Math.random() * 16 });
+  return arr;
+}
 function showIntro(world) {
   const d = INTROS[world];
   if (!d) return;
+  stopCine();
   const o = $('#overlay');
-  o.className = 'introWrap';
-  o.innerHTML = '<div class="intro" style="--wc:' + d.color + '">' +
-    '<div class="glyph">' + d.glyph + '</div>' +
-    '<div class="kicker">عالم</div>' +
-    '<h1>' + esc(d.name) + '</h1>' +
-    '<div class="rule"></div>' +
-    '<p style="text-align:center;color:' + d.color + ';font-weight:700;margin-bottom:16px">' + esc(d.sub) + '</p>' +
-    d.lines.map(l => '<p' + (l.hi ? ' class="hi"' : '') + '>' + esc(l.t) + '</p>').join('') +
-    '<div class="enter"><button class="btn gold block" data-act="introDone" data-w="' + world + '" style="font-size:15px">ادخل العالم</button></div>' +
-    '<div class="foot">الحكاية الكبرى لسه مقفولة — كل عالم بيبدأ لوحده.</div>' +
+  o.className = 'cineWrap';
+  o.innerHTML = '<canvas class="cineCv" id="cineCv"></canvas>' +
+    '<div class="cineBars"></div><div class="cineGrain"></div><div class="cineVig"></div>' +
+    '<div class="cineTop" style="--wc:' + d.color + '"><div class="ck">عالم</div><h1>' + esc(d.name) + '</h1><div class="csub">' + esc(d.sub) + '</div><div class="crule"></div></div>' +
+    '<div class="cineBot" style="--wc:' + d.color + '">' +
+      '<div class="cineLine" id="cineLine"></div>' +
+      '<div class="cineCtl">' +
+        '<button class="cbtn" id="cineMute">🔊 الراوي</button>' +
+        '<button class="cbtn" id="cineReplay">↻ من الأول</button>' +
+        '<button class="cbtn gold" id="cineSkip">تخطي ›</button>' +
+      '</div>' +
+      '<div class="cineDots" id="cineDots">' + d.lines.map(() => '<i></i>').join('') + '</div>' +
     '</div>';
   o.classList.remove('hidden');
   sheetOpen = true;
+  cine = { world: world, d: d, i: -1, t0: performance.now(), muted: false, finished: false, raf: 0, canvas: $('#cineCv'), parts: cineParts(world), adv: 0, lastDraw: 0, curDur: 3000, revTimers: [] };
+  $('#cineSkip').addEventListener('click', () => { if (cine && cine.finished) cineFinish(); else cineFinish(); });
+  $('#cineReplay').addEventListener('click', cineReplay);
+  $('#cineMute').addEventListener('click', cineToggleMute);
+  cineLine(0);
+  cine.raf = requestAnimationFrame(cineLoop);
 }
-ACT.introDone = el => {
-  const w = el.dataset.w;
+function cineLoop(now) {
+  if (!cine) return;
+  if (now - cine.lastDraw >= 33) {
+    cine.lastDraw = now;
+    const cv = cine.canvas;
+    if (cv) {
+      const W = cv.clientWidth || window.innerWidth, H = cv.clientHeight || window.innerHeight;
+      const DPR = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.width !== Math.floor(W * DPR) || cv.height !== Math.floor(H * DPR)) { cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR); }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      drawCine(ctx, W, H, cine.world, (now - cine.t0) / 1000, Math.max(0, cine.i));
+    }
+  }
+  cine.raf = requestAnimationFrame(cineLoop);
+}
+function cineLine(i) {
+  if (!cine) return;
+  const L = cine.d.lines[i];
+  if (!L) { cineEnd(); return; }
+  cine.i = i;
+  const words = L.t.split(' ');
+  const dur = Math.max(2600, L.t.length * 80);
+  cine.curDur = dur;
+  const per = Math.min(300, dur / Math.max(1, words.length));
+  const el = $('#cineLine');
+  if (el) {
+    el.className = 'cineLine' + (L.hi ? ' hi' : '');
+    el.innerHTML = words.map(w => '<span class="w">' + esc(w) + '</span>').join(' ');
+    (cine.revTimers || []).forEach(t => clearTimeout(t));
+    cine.revTimers = [];
+    const spans = [].slice.call(el.querySelectorAll('.w'));
+    const gap = Math.max(90, per);
+    spans.forEach((sp, k) => {
+      cine.revTimers.push(setTimeout(() => { sp.classList.add('on'); sp.style.opacity = 1; sp.style.transform = 'none'; }, Math.round(k * gap)));
+    });
+  }
+  const dots = $('#cineDots');
+  if (dots) { const its = dots.querySelectorAll('i'); for (let k = 0; k < its.length; k++) its[k].classList.toggle('on', k <= i); }
+  cineSpeak(L.t, dur);
+}
+function cineSpeak(text, dur) {
+  if (!cine) return;
+  cine.adv++;
+  const token = cine.adv;
+  clearTimeout(cine.timer); clearTimeout(cine.probe);
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  let spoke = false;
+  if (!cine.muted && window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function') {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      const v = CINE_VOICE || cinePickVoice();
+      if (v) { u.voice = v; CINE_VOICE = v; }
+      u.lang = v ? v.lang : 'ar-EG';
+      u.rate = 0.9; u.pitch = 0.85; u.volume = 1;
+      u.onend = () => { if (cine && cine.adv === token) cineNext(); };
+      cine.utt = u;
+      speechSynthesis.speak(u);
+      spoke = true;
+    } catch (e) { spoke = false; }
+  }
+  if (spoke) {
+    cine.probe = setTimeout(() => {
+      if (!cine || cine.adv !== token) return;
+      let speaking = false;
+      try { speaking = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
+      if (!speaking) cineNext();
+    }, 1300);
+    cine.timer = setTimeout(() => { if (cine && cine.adv === token) cineNext(); }, dur * 2 + 6000);
+  } else {
+    cine.timer = setTimeout(() => { if (cine && cine.adv === token) cineNext(); }, dur);
+  }
+}
+function cineNext() {
+  if (!cine) return;
+  if (cine.i + 1 >= cine.d.lines.length) cineEnd();
+  else cineLine(cine.i + 1);
+}
+function cineEnd() {
+  if (!cine) return;
+  cine.finished = true;
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  clearTimeout(cine.timer); clearTimeout(cine.probe);
+  const sk = $('#cineSkip');
+  if (sk) { sk.textContent = 'ادخل العالم ›'; sk.classList.add('gold'); }
+  const dots = $('#cineDots');
+  if (dots) { const its = dots.querySelectorAll('i'); for (let k = 0; k < its.length; k++) its[k].classList.add('on'); }
+}
+function cineReplay() {
+  if (!cine) return;
+  cine.finished = false;
+  const sk = $('#cineSkip');
+  if (sk) sk.textContent = 'تخطي ›';
+  cine.i = -1;
+  cineLine(0);
+}
+function cineToggleMute() {
+  if (!cine) return;
+  cine.muted = !cine.muted;
+  const b = $('#cineMute');
+  if (b) b.textContent = cine.muted ? '🔇 صامت' : '🔊 الراوي';
+  if (cine.muted) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  const L = cine.d.lines[cine.i];
+  if (L) cineSpeak(L.t, cine.curDur);
+}
+function cineFinish() {
+  if (!cine) return;
+  const w = cine.world;
   if (S.worlds[w]) S.worlds[w].introSeen = true;
   save();
+  stopCine();
   closeSheet();
-};
+}
 
 /* ============================================================
    SHELL — title, world select, log, achievements, settings
@@ -2858,7 +3646,7 @@ window.addEventListener('pagehide', save);
 /* debug / test hook (harmless in play) */
 window.FR = {
   get S() { return S; }, save: save, go: go, fresh: fresh, ACH: ACH,
-  islands: islands, puzzleFor: puzzleFor, P_MISSIONS: P_MISSIONS, SW_MISSIONS: SW_MISSIONS,
+  islands: islands, encNew: encNew, encTypeFor: encTypeFor, P_MISSIONS: P_MISSIONS, SW_MISSIONS: SW_MISSIONS,
   AR_MISSIONS: AR_MISSIONS, spellCalc: spellCalc, startSwordFight: startSwordFight,
   startSeaBattle: startSeaBattle, MA_TIERS: MA_TIERS, render: render,
   views: VIEWS, acts: ACT, toast: toast, claimPMission: claimPMission,
