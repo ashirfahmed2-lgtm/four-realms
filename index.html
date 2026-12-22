@@ -1735,13 +1735,38 @@ function startSwordFight(kind) {
   } else {
     name = 'سيد السيوف'; hp = 240 + w.lvl * 26; atk = 15 + w.lvl * 2.6;
   }
-  swFight = {
-    kind: kind, name: name, ehp: hp, emax: hp, eatk: Math.round(atk),
-    php: w.hp, pmax: w.max, ki: w.ki, maxKi: w.maxKi,
-    intent: pick(SW_INTENTS), over: false, turn: 1, charge: 0,
-    transformed: false, first: true, log: 'استعد…'
-  };
-  renderSwordFight();
+  swFight = null;
+  const c2 = swClan();
+  startDuel({
+    world: 'sword', name: name, hp: Math.round(hp * 0.9), dmg: Math.round(atk * 0.8),
+    boss: kind === 'boss', pdmg: Math.round(swBase()), skillName: c2.tech.n, skillMult: c2.tech.mult,
+    line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك',
+    onWin: () => swDuelEnd(kind, true),
+    onLose: () => swDuelEnd(kind, false)
+  });
+}
+function swDuelEnd(kind, won) {
+  const w = SW();
+  if (!won) {
+    w.hp = Math.round(w.max * 0.25); w.ki = Math.round(w.maxKi * 0.5);
+    logIt('sword', 'خسرت نزال'); save(); sfx('bad');
+    toast('خسرت النزال — ارجع درّب وارجع', 'bad');
+    go('sword'); return;
+  }
+  w.wins++;
+  w.hp = Math.max(1, Math.round(w.max * 0.6));
+  w.ki = w.maxKi;
+  const xp = 30 + w.lvl * 10 + (kind === 'boss' ? 160 : kind === 'rank' ? 70 : 0);
+  gainXP('sword', xp);
+  let msg = '+' + xp + ' خبرة.';
+  if (kind === 'rank' && w.rank < 5) { w.rank++; msg += ' رتبتك بقت ' + w.rank + '.'; }
+  if (kind === 'clanwar') { w.flags.clanwar = 1; w.stats.power += 1; msg += ' عشيرتك كسبت الحرب.'; }
+  if (kind === 'boss') { w.flags.swordlord = 1; msg += ' حارس النظام انهزم.'; }
+  if (kind === 'duel' && Math.random() < 0.5) w.flags.roguekill = 1;
+  logIt('sword', 'انتصرت في نزال');
+  save(); checkAch(); sfx('win'); haptic(30);
+  toast('انتصار! ' + msg, 'gold');
+  go('sword');
 }
 function swBase() {
   const w = SW(), c = swClan();
@@ -1953,15 +1978,43 @@ ACT.maFight = () => {
   const isFinal = w.round === 3;
   const style = MA_STYLES[(w.tier + w.round) % MA_STYLES.length];
   const hp = Math.round(t.hp * (isFinal ? 1.35 : 1) * (1 + w.round * 0.08));
-  maFight = {
+  maFight = null;
+  const school = MA_SCHOOLS.find(s => s.id === w.school) || MA_SCHOOLS[0];
+  startDuel({
+    world: 'martial',
     name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
-    style: style, ehp: hp, emax: hp,
-    eatk: Math.round(t.atk * (isFinal ? 1.25 : 1)),
-    php: w.hp, pmax: w.max, stam: w.stam, maxStam: w.maxStam,
-    over: false, counter: 0, log: 'الحلبة جاهزة…'
-  };
-  renderMaFight();
+    hp: Math.round(hp * 0.9), dmg: Math.round(t.atk * 0.85), boss: isFinal,
+    pdmg: Math.round(6 + w.stats.strength * 1.8 + w.stats.technique * 0.6),
+    skillName: 'ضربة ' + school.n, skillMult: 2.4,
+    line: 'الحلبة جاهزة — أسلوب الخصم ' + MA_STYLE_AR[style],
+    onWin: () => maDuelEnd(true), onLose: () => maDuelEnd(false)
+  });
 };
+function maDuelEnd(won) {
+  const w = MA();
+  if (!won) {
+    w.hp = Math.round(w.max * 0.3); w.stam = Math.round(w.maxStam * 0.4);
+    save(); sfx('bad'); logIt('martial', 'خسارة في الحلبة');
+    toast('خسرت النزال — ارتاح وجرّب تاني', 'bad');
+    go('martial'); return;
+  }
+  w.wins++;
+  const t = MA_TIERS[Math.min(4, w.tier)];
+  const xp = 40 + w.tier * 20 + (w.round === 3 ? 90 : 0);
+  gainXP('martial', xp);
+  let msg = '+' + xp + ' خبرة.';
+  if (w.round === 3) {
+    msg += ' خلصت ' + t.n + '!';
+    if (w.tier < 4) { w.tier++; w.round = 0; msg += ' البطولة اللي بعدها اتفتحت.'; }
+    else msg += ' دي آخر بطولة في النسخة دي.';
+    w.stats.strength += 1; w.stats.balance += 1;
+  } else w.round++;
+  w.hp = w.max; w.stam = w.maxStam;
+  save(); checkAch(); sfx('win'); haptic(30);
+  logIt('martial', 'فوز في الحلبة');
+  toast('فوز! ' + msg, 'gold');
+  go('martial');
+}
 function maDmg(kind) {
   const w = MA(), f = maFight, st = f.style;
   const base = {
@@ -2307,14 +2360,38 @@ let arFight = null;
 ACT.arFight = () => {
   const w = AR();
   const boss = w.wins >= 6 && !w.flags.dean;
-  arFight = {
+  arFight = null;
+  const spell = (w.spells && w.spells.length) ? w.spells[w.spells.length - 1] : null;
+  startDuel({
+    world: 'arcane',
     name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
-    ehp: boss ? 340 : 70 + w.lvl * 20, emax: boss ? 340 : 70 + w.lvl * 20,
-    eatk: boss ? 24 : 9 + w.lvl * 2.6, mana: w.mana, pmax: w.maxMana, over: false,
-    shield: 0, stun: 0, log: 'المختبر اتحوّل لحلبة…', boss: boss
-  };
-  renderArFight();
+    hp: Math.round((boss ? 340 : 70 + w.lvl * 20) * 0.85),
+    dmg: boss ? 20 : Math.round(8 + w.lvl * 2.2), boss: boss,
+    pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
+    skillName: spell ? spell.name : 'تعويذة مرتجلة', skillMult: 2.6,
+    line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة',
+    onWin: () => arDuelEnd(true, boss), onLose: () => arDuelEnd(false, boss)
+  });
 };
+function arDuelEnd(won, boss) {
+  const w = AR();
+  if (!won) {
+    w.mana = Math.round(w.maxMana * 0.4); save(); sfx('bad');
+    logIt('arcane', 'خسارة في الحلبة');
+    toast('خسرت — ماناك خلص', 'bad');
+    go('arcane'); return;
+  }
+  w.wins++;
+  w.research += 6;
+  const xp = boss ? 220 : 45 + w.lvl * 12;
+  if (boss) w.flags.dean = 1;
+  gainXP('arcane', xp);
+  w.mana = w.maxMana;
+  save(); checkAch(); sfx('win'); haptic(30);
+  logIt('arcane', 'فوز في الحلبة');
+  toast('فوز! +' + xp + ' خبرة و +6 بحث' + (boss ? ' — العميد انهزم' : ''), 'gold');
+  go('arcane');
+}
 function renderArFight() {
   const f = arFight, w = AR();
   if (!f) return;
@@ -3749,7 +3826,7 @@ ACT.dSkill = () => {
   const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
   d.pAct = { type: 'skill', t0: performance.now(), dur: 780 }; d.cd = 1600;
   duelMsg(d.cfg.skillName || 'مهارة');
-  setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 2.8, 'مهارة'); }, 430);
+  setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, d.cfg.skillMult || 2.8, 'مهارة'); }, 430);
 };
 ACT.dFlee = () => {
   const d = duel; if (!d) return;
