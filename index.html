@@ -264,6 +264,23 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .enczone{position:absolute;top:0;bottom:0;background:rgba(47,211,195,.25);border-left:1px solid rgba(47,211,195,.6);border-right:1px solid rgba(47,211,195,.6)}
 .encmk{position:absolute;top:0;bottom:0;width:3px;background:#f2c14e;box-shadow:0 0 12px rgba(242,193,78,.8)}
 .encsym{font-size:44px;text-align:center;margin:14px 0;color:#f2c14e;transition:opacity .2s;text-shadow:0 0 24px rgba(242,193,78,.5)}
+.duelWrap{position:fixed;inset:0;z-index:60;background:#04070d;overflow:hidden}
+.duelCv{position:absolute;inset:0;width:100%;height:100%}
+.duelHud{position:absolute;top:calc(10px + var(--safe-t));left:12px;right:12px;display:flex;gap:10px;justify-content:space-between}
+.dside{flex:1}
+.dside.right{text-align:left}
+.dname{font-size:11.5px;font-weight:700;color:#e8eefb;margin-bottom:4px;text-shadow:0 2px 8px #000}
+.dbar{height:9px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.dbar>i{display:block;height:100%;transition:width .18s ease}
+.duelMsg{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:13px;color:#f2e6c8;opacity:0}
+.duelMsg.show{animation:dmsg 1.4s ease}
+@keyframes dmsg{0%{opacity:0;transform:translateY(6px)}18%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.duelCtl{position:absolute;left:10px;right:10px;bottom:calc(74px + var(--safe-b));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dbtn{padding:13px 6px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(14,24,38,.86);color:#fff;font-family:inherit;font-size:13px;font-weight:700}
+.dbtn.gold{background:linear-gradient(180deg,#f2c14e,#d99a2b);color:#22180a;border-color:transparent}
+.dbtn.ghost{background:rgba(255,255,255,.06)}
+.duelFoot{position:absolute;left:10px;right:10px;bottom:calc(12px + var(--safe-b))}
+.duelFoot .dbtn{width:100%}
 </style>
 </head>
 <body>
@@ -1108,103 +1125,52 @@ function renderIslandSheet() {
 function encBar(cur, max, col) {
   return '<div class="encprog"><i style="width:' + clamp(100 * cur / Math.max(1, max), 0, 100) + '%;background:' + (col || '#2fd3c3') + '"></i></div>';
 }
+const ARC_FOE = {
+  rescue: { gang: 'قطاع الطرق', boss: 'رئيس القطاع', why: 'خدوا أهل الجزيرة رهائن وبيطلبوا فدية' },
+  chase: { gang: 'طاقم مركب معادي', boss: 'قبطان المركب', why: 'بيربطوا المراكب في المرسى وبياخدوا نص الغنيمة' },
+  bargain: { gang: 'حراس التاجر', boss: 'التاجر المحتكر', why: 'محتكر المؤونة وبيمنعها عن الجزيرة' },
+  map: { gang: 'حفارين الكنز', boss: 'قائد الحفارين', why: 'بيهدوا بيوت الجزيرة وهم بيدوروا على الكنز' },
+  guardian: { gang: 'مرتزقة الحارس', boss: 'الحارس المرتزق', why: 'بياخدوا إتاوة من كل مركب بترسو' },
+  crew: { gang: 'طاقم متمرد', boss: 'قائد التمرد', why: 'سيطروا على المرسى وبيحرقوا المراكب' },
+  choice: { gang: 'رجالة الزعيم', boss: 'زعيم الجزيرة', why: 'بيبيعوا الناس وبياخدوا أرضهم' },
+  storm: { gang: 'لصوص المؤونة', boss: 'رئيس اللصوص', why: 'خدوا مؤونة الجزيرة بعد العاصفة' },
+  stranger: { gang: 'أتباع الغريب', boss: 'الغريب', why: 'بيجمع ناس بوعود كذابة وبيمشي بيهم' },
+  dive: { gang: 'غواصين لصوص', boss: 'قائد الغواصين', why: 'بيسرقوا حطام الجزيرة قبل أهلها' }
+};
 function encBody(it, st) {
-  const band = it.band, type = st.type;
-  const opts = (arr) => '<div class="encopts">' + arr.map(o => '<button class="btn block" data-act="encA" data-c="' + o.c + '">' + o.t + '</button>').join('') + '</div>';
-  if (type === 'rescue') {
-    const scenes = [
-      'الحرس واقفين على البوابة، وفي إيديهم فوانيس. في ناس محبوسة جوه، والوقت بيقصر.',
-      'الطريق جوه ضيق، وفيه باب مقفول بمسمار قديم. الصوت جاي من ورا الباب.',
-      'طلعت بيهم للسطح، والمركب بعيدة. لازم تقرر إزاي توصل قبل ما ينتبهوا.'
-    ];
-    return '<div class="muted" style="margin:8px 0">' + esc(scenes[Math.min(st.step, 2)]) + '</div>' +
-      '<div class="muted">الخطوة ' + (st.step + 1) + ' من 3 · غلطات: ' + st.bad + ' من 2</div>' + encBar(st.step, 3, '#2fd3c3') +
-      opts([
-        { c: 'force', t: '⚔ ادخل بالقوة' },
-        { c: 'sneak', t: '🌑 اتسلل بهدوء' },
-        { c: 'talk', t: '🗣 فاوضهم بالكلام' }
-      ]);
+  const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
+  const band = it.band;
+  if (st.phase === 'boss') {
+    return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا وباب الجزيرة اتفتح. جوه مستنيك ' + esc(foe.boss) + '، ومش هيسيبك تاخد حاجة من غير نزال.</div>' +
+      '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="boss">واجه ' + esc(foe.boss) + '</button>';
   }
-  if (type === 'chase') {
-    return '<div class="muted" style="margin:8px 0">المركب الهارب بيتحرك. دوس في اللحظة اللي العلامة فيها جوه المنطقة.</div>' +
-      '<div class="encbar"><div class="enczone" id="encZone"></div><div class="encmk" id="encMk"></div></div>' +
-      '<div class="muted">إصابات: ' + st.ok + ' من 3 · أخطاء: ' + st.bad + ' من 2</div>' +
-      '<button class="btn gold block" data-act="encA" data-c="fire">ارمي الشراع</button>';
-  }
-  if (type === 'bargain') {
-    return '<div class="muted" style="margin:8px 0">التاجر عارض ' + st.data.offer + ' ذهب مقابل سر الجزيرة. عايز deals ناجحة: ' + st.data.deals + ' من 2.</div>' +
-      opts([
-        { c: 'take', t: '💰 اقبل السعر (' + st.data.offer + ' ذهب)' },
-        { c: 'push', t: '⚖ فاوض على سعر أعلى' },
-        { c: 'walk', t: '🚶 امشي وخليه هو اللي ينادي عليك' }
-      ]);
-  }
-  if (type === 'map') {
-    const clues = [
-      'العلامة الأولى: الشمس بتغرب على شمالك، والصخر اللي شكله مرساة في ضهرك.',
-      'العلامة التانية: الطريق بتتبع الريح، والريح جاية من البحر.',
-      'العلامة التالتة: الكنز في الجهة اللي البحر فيها ساكت.'
-    ];
-    const dirs = st.data.dirs;
-    return '<div class="muted" style="margin:8px 0">' + esc(clues[Math.min(st.step, 2)]) + '</div>' +
-      '<div class="muted">العلامة ' + (st.step + 1) + ' من 3 · أخطاء: ' + st.bad + ' من 3</div>' + encBar(st.step, 3, '#f2c14e') +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' +
-      dirs.map((d, k) => '<button class="btn" data-act="encA" data-c="d' + k + '">' + d + '</button>').join('') + '</div>';
-  }
-  if (type === 'guardian') {
-    return '<div class="muted" style="margin:8px 0">الحارس ده مش مركب ولا وحش عادي. لو غلبته، الجزيرة كلها تحت إيدك.</div>' +
-      '<div class="muted">قوة الحارس: ' + (50 + band * 26) + ' · ضرره: ' + (5 + band * 2) + '</div>' +
-      '<button class="btn gold block" style="margin-top:10px" data-act="encA" data-c="fight">ابدأ النزال</button>';
-  }
-  if (type === 'crew') {
-    const a = ['سالم', 'حسن', 'فاطمة', 'كريم', 'نور'][st.step % 5];
-    const b = ['علي', 'زينب', 'رامي', 'مروان', 'سلمى'][st.step % 5];
-    return '<div class="muted" style="margin:8px 0">' + esc(a) + ' بيقول إن الغنيمة تتقسم بالتساوي، و' + esc(b) + ' بيقول إن اللي بيشتغل أكتر ياخد أكتر. الاتنين واقفين قدامك.</div>' +
-      '<div class="muted">اتفاقات: ' + st.ok + ' من 2</div>' +
-      opts([
-        { c: 'eq', t: '🤝 اقسم بالتساوي' },
-        { c: 'work', t: '💪 اللي بيشتغل أكتر ياخد أكتر' },
-        { c: 'both', t: '⚓ اقسم بالتساوي ووعدهم بحصة من الغنيمة الجاية' }
-      ]);
-  }
-  if (type === 'choice') {
-    return '<div class="muted" style="margin:8px 0">في صندوق على الشط، وحواليه ناس غرقانين لسه بيتنفسوا. الصندوق فيه ذهب كفاية ليك، ومش كفاية ليهم كلهم.</div>' +
-      opts([
-        { c: 'save', t: '🛟 سيب الصندوق وأنقذهم' },
-        { c: 'take', t: '💰 خد الصندوق وامشي' },
-        { c: 'split', t: '⚖ خد نص الصندوق وادّي النص للتانيين' }
-      ]);
-  }
-  if (type === 'storm') {
-    return '<div class="muted" style="margin:8px 0">الموج بيعلّي، والريح بتضرب من الجنوب. لازم تختار صح كل موجة.</div>' +
-      '<div class="muted">عدّيت: ' + st.ok + ' من 4 · صحة المركب: ' + P().ship.hp + ' من ' + P().ship.max + '</div>' + encBar(st.ok, 4, '#5ad1ff') +
-      opts([
-        { c: 'reef', t: '⛵ قلّل الشراع وامشي مع الموج' },
-        { c: 'ride', t: '🌊 اطلع فوق الموجة بسرعة' },
-        { c: 'into', t: '🌬 اتجه عكس الريح' }
-      ]);
-  }
-  if (type === 'stranger') {
-    return '<div class="muted" style="margin:8px 0">راجل على الشط، هدومه مقطعة، وبيقول إن مركبه غرقت وإنه محتاج مؤونة. مش لابس أي راية، ومش عايز يقول اسمه.</div>' +
-      opts([
-        { c: 'help', t: '🤲 ادّيه مؤونة من المركب (30 ذهب)' },
-        { c: 'refuse', t: '🚫 ارفض وكمّل شغلك' },
-        { c: 'ask', t: '❓ اسأله يشتغل معاك الأول' }
-      ]);
-  }
-  if (type === 'dive') {
-    const syms = st.data.syms;
-    if (st.data.phase === 'show') {
-      return '<div class="muted" style="margin:8px 0">الغريق بيردد ترتيب. ركّز فيه…</div>' +
-        '<div class="encsym" id="encSym">' + syms[st.data.seq[st.data.showIdx] || 0] + '</div>' +
-        '<div class="muted">العلامة ' + (st.data.showIdx + 1) + ' من 4</div>';
-    }
-    return '<div class="muted" style="margin:8px 0">دلوقتي ردد الترتيب اللي شفته.</div>' +
-      '<div class="muted">كتبت: ' + st.data.typed.length + ' من 4 · أخطاء: ' + st.bad + ' من 2</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">' +
-      syms.map((s, k) => '<button class="btn" data-act="encA" data-c="s' + k + '" style="font-size:20px">' + s + '</button>').join('') + '</div>';
-  }
-  return '';
+  return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(foe.boss) + '.</div>' +
+    '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5</div>' +
+    '<button class="btn gold block" data-act="encGo" data-c="thugs">⚔ انزل عليهم</button>';
+}
+ACT.encGo = el => {
+  if (!encState) return;
+  encFight(encState, el.dataset.c === 'boss');
+};
+function encFight(st, boss) {
+  const it = islandById(st.i);
+  const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
+  const band = it.band, lvl = S.worlds.pirate.lvl;
+  const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
+  const cfg = boss
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: 72 + band * 30, dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك' }
+    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم' };
+  cfg.onWin = () => {
+    if (boss) { solveEnc(); }
+    else { st.phase = 'boss'; renderIslandSheet(); }
+  };
+  cfg.onLose = () => {
+    encFailShip(boss ? 14 : 8, boss ? 'الزعيم غلبك — رجعت للمركب' : 'اتضربت جامد — انسحبت');
+    st.phase = 'arrive';
+    renderIslandSheet();
+  };
+  closeSheet();
+  setTimeout(() => startDuel(cfg), 180);
 }
 function encAfterRender(it, st) {
   if (st.type === 'chase') {
@@ -3644,6 +3610,297 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 window.addEventListener('pagehide', save);
 
 /* debug / test hook (harmless in play) */
+/* ============================================================
+   DUEL ENGINE — two fighters on screen, trading blows
+   ============================================================ */
+const DUEL_LOOK = {
+  pirate: { sky: ['#04101a', '#0a2433'], floor: '#0b1f2a', glow: '#2fd3c3', p: { cloth: '#17313f', trim: '#2fd3c3', skin: '#e6b78c', weap: 'cutlass' }, e: { cloth: '#3d1218', trim: '#ff5d6c', skin: '#c9906a', weap: 'cutlass' } },
+  sword: { sky: ['#08080f', '#161a33'], floor: '#101427', glow: '#ff5d6c', p: { cloth: '#1b2233', trim: '#9fb3d9', skin: '#e6b78c', weap: 'katana' }, e: { cloth: '#2a1020', trim: '#ff5d6c', skin: '#c9906a', weap: 'katana' } },
+  martial: { sky: ['#0c0805', '#241708'], floor: '#1b1208', glow: '#ff9b3d', p: { cloth: '#2a1c0e', trim: '#ff9b3d', skin: '#e6b78c', weap: 'fist' }, e: { cloth: '#33150c', trim: '#ffd08a', skin: '#c9906a', weap: 'fist' } },
+  arcane: { sky: ['#0a0618', '#160c2c'], floor: '#0d0819', glow: '#a97bff', p: { cloth: '#1d1440', trim: '#a97bff', skin: '#e6b78c', weap: 'staff' }, e: { cloth: '#2c1030', trim: '#ff7bd0', skin: '#c9906a', weap: 'staff' } }
+};
+let duel = null;
+function duelStop() {
+  if (!duel) return;
+  cancelAnimationFrame(duel.raf);
+  clearTimeout(duel.timer);
+  duel = null;
+}
+function startDuel(cfg) {
+  const world = cfg.world || 'pirate';
+  const look = DUEL_LOOK[world] || DUEL_LOOK.pirate;
+  const p = P();
+  const plvl = S.worlds[world] ? S.worlds[world].lvl : 1;
+  const pmax = cfg.php || (58 + plvl * 9);
+  const d = {
+    world: world, look: look, cfg: cfg,
+    php: pmax, pmax: pmax, ehp: cfg.hp, emax: cfg.hp,
+    px: 0.34, ex: 0.66, pt: 0, phase: 'intro', t0: performance.now(),
+    pAct: null, eAct: null, cd: 0, eCd: 900, boss: !!cfg.boss,
+    pops: [], sparks: [], t: 0, over: false, raf: 0, timer: null
+  };
+  duel = d;
+  const o = $('#overlay');
+  o.className = 'duelWrap';
+  o.innerHTML =
+    '<canvas class="duelCv" id="duelCv"></canvas>' +
+    '<div class="duelHud">' +
+      '<div class="dside"><div class="dname">' + esc(S.profile && S.profile.name ? S.profile.name : 'إنت') + '</div>' +
+        '<div class="dbar"><i id="dPhp" style="width:100%;background:' + look.glow + '"></i></div></div>' +
+      '<div class="dside right"><div class="dname">' + esc(cfg.name) + (cfg.boss ? ' <span class="tag red">زعيم</span>' : '') + '</div>' +
+        '<div class="dbar"><i id="dEhp" style="width:100%;background:#ff5d6c"></i></div></div>' +
+    '</div>' +
+    '<div class="duelMsg" id="duelMsg"></div>' +
+    '<div class="duelCtl">' +
+      '<button class="dbtn" data-act="dLight">⚔ هجوم</button>' +
+      '<button class="dbtn" data-act="dHeavy">💥 ضربة قوية</button>' +
+      '<button class="dbtn" data-act="dBlock">🛡 صد</button>' +
+      '<button class="dbtn gold" data-act="dSkill">✦ ' + esc(cfg.skillName || 'مهارة') + '</button>' +
+    '</div>' +
+    '<div class="duelFoot"><button class="dbtn ghost" data-act="dFlee">انسحاب</button></div>';
+  o.classList.remove('hidden');
+  sheetOpen = true;
+  const cv = $('#duelCv');
+  const ctx = cv.getContext('2d');
+  const resize = () => {
+    const DPR = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.clientWidth || window.innerWidth, H = cv.clientHeight || window.innerHeight;
+    cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    d.W = W; d.H = H;
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  d.cleanup = () => { cancelAnimationFrame(d.raf); clearTimeout(d.timer); window.removeEventListener('resize', resize); };
+  setTimeout(() => { if (duel === d && d.phase === 'intro') { d.phase = 'fight'; duelMsg('قاتل!'); } }, 900);
+  duelSay(cfg.line || '');
+  d.raf = requestAnimationFrame(function loop(now) {
+    if (!duel || duel !== d) return;
+    const dt = Math.min(0.05, (now - (d.last || now)) / 1000); d.last = now;
+    d.t += dt;
+    duelStep(d, dt);
+    duelDraw(ctx, d);
+    d.raf = requestAnimationFrame(loop);
+  });
+}
+function duelMsg(txt) { const e = $('#duelMsg'); if (e) { e.textContent = txt; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); } }
+function duelSay(txt) { if (!txt) return; duelMsg(txt); }
+function duelStep(d, dt) {
+  if (d.over) return;
+  d.cd = Math.max(0, d.cd - dt * 1000);
+  d.eCd = Math.max(0, d.eCd - dt * 1000);
+  const near = Math.abs(d.px - d.ex) < 0.16;
+  // player animation progress
+  if (d.pAct) {
+    d.pAct.p = (performance.now() - d.pAct.t0) / d.pAct.dur;
+    if (d.pAct.p >= 1) { d.pAct = null; }
+  }
+  if (d.eAct) {
+    d.eAct.p = (performance.now() - d.eAct.t0) / d.eAct.dur;
+    if (d.eAct.p >= 1) { d.eAct = null; }
+  }
+  // movement toward each other when idle
+  const targetP = d.ex - 0.13, targetE = d.px + 0.13;
+  if (!d.pAct && Math.abs(d.px - targetP) > 0.005) d.px += Math.sign(targetP - d.px) * Math.min(0.25 * dt, Math.abs(targetP - d.px));
+  if (!d.eAct && Math.abs(d.ex - targetE) > 0.005) d.ex += Math.sign(targetE - d.ex) * Math.min(0.22 * dt, Math.abs(targetE - d.ex));
+  // enemy AI
+  if (d.phase === 'fight' && !d.eAct && d.eCd <= 0) {
+    const roll = Math.random();
+    const heavy = d.boss && roll < 0.34;
+    d.eAct = { type: heavy ? 'heavy' : 'light', t0: performance.now(), dur: heavy ? 780 : 520, hit: false, heavy: heavy };
+    d.eCd = heavy ? 1750 : (d.boss ? 1050 : 1350);
+    if (heavy) duelMsg('الزعيم بيجهز ضربة كبيرة — اصد!');
+  }
+  // enemy impact
+  if (d.eAct && !d.eAct.hit && d.eAct.p > 0.45) {
+    d.eAct.hit = true;
+    const blocked = d.pAct && d.pAct.type === 'block';
+    let dmg = Math.round((d.cfg.dmg || 6) * (d.eAct.heavy ? 1.9 : 1) * (0.85 + Math.random() * 0.3));
+    if (blocked) { dmg = Math.round(dmg * 0.25); duelMsg('صديت الضربة'); }
+    else duelMsg('-' + dmg);
+    d.php = Math.max(0, d.php - dmg);
+    d.sparks.push({ x: d.px, y: 0.52, t: performance.now(), kind: blocked ? 'block' : 'hit' });
+    d.pops.push({ x: d.px, y: 0.42, txt: '-' + dmg, t: performance.now(), col: '#ff8a8a' });
+    const hp = $('#dPhp'); if (hp) hp.style.width = clamp(100 * d.php / d.pmax, 0, 100) + '%';
+    sfx(blocked ? 'tap' : 'hit'); haptic(blocked ? 5 : 18);
+    if (d.php <= 0) duelEnd(d, false);
+  }
+  // player impact handled in dLight etc.
+  // sparks fade
+  d.sparks = d.sparks.filter(s => performance.now() - s.t < 420);
+  d.pops = d.pops.filter(s => performance.now() - s.t < 900);
+}
+function duelPlayerHit(d, mult, label) {
+  const near = Math.abs(d.px - d.ex) < 0.2;
+  if (!near) { d.px = d.ex - 0.14; }
+  const crit = Math.random() < 0.15;
+  let dmg = Math.round((d.cfg.pdmg || 9) * mult * (crit ? 1.7 : 1) * (0.9 + Math.random() * 0.25));
+  d.ehp = Math.max(0, d.ehp - dmg);
+  d.pops.push({ x: d.ex, y: 0.42, txt: (crit ? '!' : '') + '-' + dmg, t: performance.now(), col: crit ? '#f2c14e' : '#9ff0e6' });
+  d.sparks.push({ x: d.ex, y: 0.52, t: performance.now(), kind: crit ? 'crit' : 'hit' });
+  const hp = $('#dEhp'); if (hp) hp.style.width = clamp(100 * d.ehp / d.emax, 0, 100) + '%';
+  sfx('good'); haptic(12);
+  if (label) duelMsg(label + (crit ? ' — إصابة قوية!' : ''));
+  if (d.ehp <= 0) duelEnd(d, true);
+}
+ACT.dLight = () => {
+  const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
+  d.pAct = { type: 'light', t0: performance.now(), dur: 380 }; d.cd = 340;
+  setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 1, 'ضربة'); }, 150);
+};
+ACT.dHeavy = () => {
+  const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
+  d.pAct = { type: 'heavy', t0: performance.now(), dur: 620 }; d.cd = 900;
+  setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 2.1, 'ضربة قوية'); }, 320);
+};
+ACT.dBlock = () => {
+  const d = duel; if (!d || d.phase !== 'fight') return;
+  d.pAct = { type: 'block', t0: performance.now(), dur: 700 }; d.cd = 200;
+};
+ACT.dSkill = () => {
+  const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
+  d.pAct = { type: 'skill', t0: performance.now(), dur: 780 }; d.cd = 1600;
+  duelMsg(d.cfg.skillName || 'مهارة');
+  setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 2.8, 'مهارة'); }, 430);
+};
+ACT.dFlee = () => {
+  const d = duel; if (!d) return;
+  const cfg = d.cfg;
+  d.over = true; d.cleanup(); duel = null;
+  if (cfg.onLose) cfg.onLose(true); else closeSheet();
+};
+function duelEnd(d, won) {
+  if (d.over) return;
+  d.over = true; d.phase = won ? 'win' : 'lose';
+  setTimeout(() => {
+    if (duel !== d) return;
+    d.cleanup(); duel = null;
+    const cfg = d.cfg;
+    if (won) { if (cfg.onWin) cfg.onWin(); }
+    else { if (cfg.onLose) cfg.onLose(false); }
+  }, won ? 700 : 900);
+}
+function duelDraw(ctx, d) {
+  const W = d.W || 390, H = d.H || 640, look = d.look;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, look.sky[0]); g.addColorStop(1, look.sky[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // moon / light source
+  const mx = W * 0.78, my = H * 0.16, mr = Math.min(W, H) * 0.06;
+  const mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 5);
+  mg.addColorStop(0, 'rgba(220,235,255,.22)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 5, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(225,238,255,.55)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  // far silhouettes
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  const gy = H * 0.64;
+  for (let i = 0; i < 6; i++) {
+    const bx = (i * 0.19 + 0.02) * W, bh = H * (0.05 + ((i * 37) % 7) / 60);
+    ctx.fillRect(bx, gy - bh, W * 0.1, bh);
+  }
+  // floor
+  const fg = ctx.createLinearGradient(0, gy, 0, H);
+  fg.addColorStop(0, look.floor); fg.addColorStop(1, '#03060a');
+  ctx.fillStyle = fg; ctx.fillRect(0, gy, W, H - gy);
+  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, gy + i * (H - gy) / 5); ctx.lineTo(W, gy + i * (H - gy) / 5); ctx.stroke(); }
+  // fighters
+  duelBody(ctx, W, H, gy, d.px, look.p, d.pAct, 1, false);
+  duelBody(ctx, W, H, gy, d.ex, look.e, d.eAct, -1, true);
+  // sparks + pops
+  const now = performance.now();
+  d.sparks.forEach(s => {
+    const a = 1 - (now - s.t) / 420;
+    if (a <= 0) return;
+    const x = s.x * W, y = s.y * H;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = s.kind === 'block' ? '#9fd0ff' : '#ffe9a8'; ctx.lineWidth = 2;
+    for (let k = 0; k < 7; k++) {
+      const ang = k / 7 * 6.283 + s.t * 0.01, r = (1 - a) * 26;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  });
+  d.pops.forEach(p => {
+    const a = 1 - (now - p.t) / 900;
+    if (a <= 0) return;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.col; ctx.font = '700 15px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.txt, p.x * W, p.y * H - (1 - a) * 26);
+    ctx.globalAlpha = 1;
+  });
+  // vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy) {
+  const t = performance.now() / 1000;
+  const x = nx * W, scale = Math.min(W, H) / 300;
+  const H0 = 150 * scale;
+  let lean = 0, armSwing = 0, lift = 0, guard = 0;
+  if (act) {
+    const p = act.p || 0;
+    if (act.type === 'light') { lean = Math.sin(p * Math.PI) * 16 * face; armSwing = Math.sin(p * Math.PI) * 1.4; }
+    if (act.type === 'heavy') { lean = Math.sin(p * Math.PI) * 26 * face; armSwing = Math.sin(p * Math.PI) * 2.1; lift = Math.sin(p * Math.PI) * 6; }
+    if (act.type === 'skill') { lean = Math.sin(p * Math.PI) * 10 * face; armSwing = Math.sin(p * Math.PI) * 2.6; lift = Math.sin(p * Math.PI) * 12; }
+    if (act.type === 'block') { guard = Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5); lean = -6 * face; }
+  }
+  const bob = Math.sin(t * 3 + (isEnemy ? 1.7 : 0)) * 2.5;
+  const baseY = gy + 8 - lift;
+  ctx.save();
+  ctx.translate(x + lean, baseY + bob);
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 26 * scale, 7 * scale, 0, 0, 7); ctx.fill();
+  // legs
+  ctx.strokeStyle = look.cloth; ctx.lineWidth = 9 * scale; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4 * scale, 0); ctx.lineTo(-13 * scale, -H0 * 0.36); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5 * scale, 0); ctx.lineTo(14 * scale, -H0 * 0.36); ctx.stroke();
+  // torso
+  ctx.fillStyle = look.cloth;
+  ctx.beginPath();
+  ctx.moveTo(-13 * scale, -H0 * 0.34); ctx.lineTo(-11 * scale, -H0 * 0.72);
+  ctx.lineTo(11 * scale, -H0 * 0.72); ctx.lineTo(13 * scale, -H0 * 0.34);
+  ctx.closePath(); ctx.fill();
+  // sash
+  ctx.fillStyle = look.trim; ctx.fillRect(-13 * scale, -H0 * 0.44, 26 * scale, 5 * scale);
+  // head
+  ctx.fillStyle = look.skin;
+  ctx.beginPath(); ctx.arc(0, -H0 * 0.8, 11 * scale, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath(); ctx.arc(0, -H0 * 0.83, 11 * scale, Math.PI, 0); ctx.fill();
+  // weapon arm
+  ctx.save();
+  ctx.translate(face * 10 * scale, -H0 * 0.6);
+  ctx.rotate(face * (0.5 + armSwing * 0.9) * -1);
+  ctx.strokeStyle = look.skin; ctx.lineWidth = 7 * scale;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(face * 16 * scale, 4 * scale); ctx.stroke();
+  if (look.weap === 'cutlass' || look.weap === 'katana') {
+    ctx.strokeStyle = '#dfe9f5'; ctx.lineWidth = 3.4 * scale;
+    ctx.beginPath(); ctx.moveTo(face * 16 * scale, 4 * scale); ctx.lineTo(face * 16 * scale + face * 34 * scale, -12 * scale); ctx.stroke();
+    ctx.strokeStyle = look.trim; ctx.lineWidth = 4 * scale;
+    ctx.beginPath(); ctx.moveTo(face * 14 * scale, 6 * scale); ctx.lineTo(face * 19 * scale, 1 * scale); ctx.stroke();
+  } else if (look.weap === 'staff') {
+    ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 4 * scale;
+    ctx.beginPath(); ctx.moveTo(face * 16 * scale, 30 * scale); ctx.lineTo(face * 16 * scale, -46 * scale); ctx.stroke();
+    const og = ctx.createRadialGradient(face * 16 * scale, -46 * scale, 0, face * 16 * scale, -46 * scale, 16 * scale);
+    og.addColorStop(0, look.trim); og.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(face * 16 * scale, -46 * scale, 16 * scale, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = look.trim;
+    ctx.beginPath(); ctx.arc(face * 20 * scale, 2 * scale, 7 * scale, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  // guard arm
+  if (guard > 0.05) {
+    ctx.strokeStyle = look.skin; ctx.lineWidth = 7 * scale;
+    ctx.beginPath(); ctx.moveTo(-face * 8 * scale, -H0 * 0.62); ctx.lineTo(face * (6 + guard * 8) * scale, -H0 * (0.66 + guard * 0.08)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,210,255,' + (0.5 * guard) + ')'; ctx.lineWidth = 3 * scale;
+    ctx.beginPath(); ctx.arc(face * 8 * scale, -H0 * 0.66, 20 * scale * guard, -1, 1); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 window.FR = {
   get S() { return S; }, save: save, go: go, fresh: fresh, ACH: ACH,
   islands: islands, encNew: encNew, encTypeFor: encTypeFor, P_MISSIONS: P_MISSIONS, SW_MISSIONS: SW_MISSIONS,
