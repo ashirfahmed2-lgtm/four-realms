@@ -176,6 +176,14 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .warnbox{border:1px solid rgba(242,193,78,.35);background:rgba(242,193,78,.08);color:#ffe6a8;border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.8}
 .tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px}
 .tabs .chip{white-space:nowrap}
+
+/* desktop: keep the phone-sized column centred */
+@media (min-width:640px){
+  body{background:radial-gradient(circle at 50% 30%,#0b1220,#03050a 70%)}
+  #root{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid #1b2740;border-right:1px solid #1b2740;box-shadow:0 0 90px rgba(0,0,0,.85)}
+  #overlay{left:50%;right:auto;width:480px;transform:translateX(-50%)}
+  #toast{left:50%;right:auto;width:480px;transform:translateX(-50%)}
+}
 </style>
 </head>
 <body>
@@ -459,6 +467,8 @@ function puzzleFor(isl) {
   const clicks = new Array(n).fill(0);
   const amount = 3 + isl.band;
   for (let k = 0; k < amount; k++) clicks[Math.floor(r() * n)] ^= 1;
+  let ones = clicks.reduce((a, b) => a + b, 0), guard = 0;
+  while (ones < 2 && guard++ < 40) { clicks[Math.floor(r() * n)] ^= 1; ones = clicks.reduce((a, b) => a + b, 0); }
   const grid = new Array(n).fill(0);
   const toggle = (g, i) => {
     const x = i % size, y = Math.floor(i / size);
@@ -469,8 +479,7 @@ function puzzleFor(isl) {
     if (y < size - 1) g[i + size] ^= 1;
   };
   for (let i = 0; i < n; i++) if (clicks[i]) toggle(grid, i);
-  const minMoves = clicks.reduce((a, b) => a + b, 0);
-  const limit = Math.max(6, Math.round(minMoves * 2 + 2 - isl.band * 0.2));
+  const limit = Math.max(6, Math.round(ones * 2 + 2 - isl.band * 0.2));
   return { size: size, grid: grid, limit: limit, moves: 0, done: grid.every(v => v === 0) };
 }
 let puzzleState = null;
@@ -831,15 +840,11 @@ function openIsland(i) {
     toast('جزيرة جديدة: ' + it.name, 'good');
     save(); checkAch();
   }
-  if (!p.solved[i]) {
-    puzzleState = { i: i, pz: puzzleFor(it) };
-  } else {
-    puzzleState = null;
-  }
+  puzzleState = { i: i, pz: p.solved[i] ? null : puzzleFor(it) };
   renderIslandSheet();
 }
 function renderIslandSheet() {
-  const p = P(), it = islandById(puzzleState.i), pz = puzzleState.pz;
+  const p = P(), it = islandById(puzzleState.i);
   let html = '<h2>' + esc(it.name) + '</h2>' +
     '<p class="sub">جزيرة ' + it.kind + ' · النطاق ' + it.band + ' (' + BAND_NAMES[it.band] + ') · #' + (it.i + 1) + '</p>';
   if (p.solved[it.i]) {
@@ -848,6 +853,7 @@ function renderIslandSheet() {
     openSheet(html);
     return;
   }
+  const pz = puzzleState.pz;
   html += '<div class="card"><h3>لغز الرون</h3><div class="muted">' + esc(RIDDLES[it.seed % RIDDLES.length]) + '</div>' +
     '<div class="muted" style="margin-top:6px">أطفئ كل الرون. كل لمسة تقلب الرون وجيرانه الأربعة. عندك <b style="color:#f2c14e">' + (pz.limit - pz.moves) + '</b> لمسة بس.</div></div>';
   html += '<div style="display:grid;grid-template-columns:repeat(' + pz.size + ',1fr);gap:8px;margin:10px 0">';
@@ -917,8 +923,8 @@ function solveIsland() {
   sfx('win'); haptic(30);
   toast(msg, 'gold');
   save(); checkAch();
-  puzzleState = null;
   renderIslandSheet();
+  puzzleState = null;
 }
 const CREW_NAMES = ['سالم الجدّاوي', 'حسن الموج', 'فاطمة الريح', 'كريم الصاري', 'نور الشط', 'علي المرسى', 'زينب النجم', 'رامي الحبل'];
 const CREW_ROLE = [
