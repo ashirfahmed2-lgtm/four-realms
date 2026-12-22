@@ -286,6 +286,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .crsw{width:42px;height:42px;border-radius:12px;border:2px solid rgba(255,255,255,.18)}
 .crsw.on{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.35)}
 .crin{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-family:inherit;font-size:15px;margin-top:8px}
+.crhead{font-size:11px;letter-spacing:3px;color:var(--dim);text-align:center;margin:2px 0 6px}
 </style>
 </head>
 <body>
@@ -330,7 +331,7 @@ function fresh() {
     ach: {}, log: [], stats: { runs: 0 },
     worlds: {
       pirate: {
-        entered: false, gold: 160, xp: 0, lvl: 1, rep: 0,
+        entered: false, gold: 160, xp: 0, lvl: 1, rep: 0, bounty: 0,
         stats: { body: 5, skill: 5, will: 5 },
         ship: { hull: 1, sails: 1, cannons: 1, hp: 100, max: 100 },
         pos: { x: 0, y: 0 }, islands: null,
@@ -366,6 +367,7 @@ function loadState() {
     const d = JSON.parse(raw);
     if (!d || d.v !== 1 || !d.worlds) return null;
     if (!d.profile) d.profile = { name: '', skin: 1, hair: 0, color: 0, body: 1, built: false };
+    if (d.worlds.pirate && d.worlds.pirate.bounty === undefined) d.worlds.pirate.bounty = 0;
     return d;
   } catch (e) { return null; }
 }
@@ -1073,6 +1075,7 @@ function solveEnc(bonus, silent) {
   if (type === 'dive') { gold = Math.round(gold * 1.3); extra = ' وطلعت من تحت الماية بحاجة مش بتاعت حد.'; }
   if (type === 'choice') { gold += (bonus && bonus.gold) || 0; rep += (bonus && bonus.rep) || 0; extra = (bonus && bonus.txt) || ''; }
   p.gold += gold;
+  addBounty(400 + it.band * 350);
   gainXP('pirate', xp);
   p.rep += rep;
   if (it.relic) p.relics++;
@@ -1103,6 +1106,25 @@ function openIsland(i) {
   encState = encNew(i);
   renderIslandSheet();
 }
+function bountyTier(b) {
+  if (b >= 3000000) return 'أسطورة البحر';
+  if (b >= 800000) return 'خطر على النطاق الخامس';
+  if (b >= 200000) return 'قرصان مطلوب';
+  if (b >= 50000) return 'اسم بدأ يتقال';
+  if (b >= 8000) return 'مطلوب في مرسى واحد';
+  return 'محدش سامع عنك لسه';
+}
+function bountyTxt() {
+  const b = P().bounty || 0;
+  return 'مكافأتك: ' + b.toLocaleString('en-US') + ' · ' + bountyTier(b);
+}
+function addBounty(n) {
+  const p = P();
+  const before = bountyTier(p.bounty || 0);
+  p.bounty = (p.bounty || 0) + n;
+  const after = bountyTier(p.bounty);
+  if (after !== before) toast('مكافأتك بقت ' + p.bounty.toLocaleString('en-US') + ' — ' + after, 'gold');
+}
 function secretOf(it) {
   const p = P();
   if (p.story['s' + it.i]) return p.story['s' + it.i];
@@ -1115,6 +1137,7 @@ function renderIslandSheet() {
   const story = ISLE_STORY[it.i % ISLE_STORY.length];
   let html = '<h2>' + ENC_ICON[type] + ' ' + esc(it.name) + '</h2>' +
     '<p class="sub">جزيرة ' + esc(it.kind) + ' · النطاق ' + it.band + ' (' + BAND_NAMES[it.band] + ') · #' + (it.i + 1) + ' · ' + ENC_LABEL[type] + '</p>' +
+    '<p class="sub" style="color:#f2c14e">' + esc(bountyTxt()) + '</p>' +
     '<div class="card"><div class="muted" style="line-height:1.95">' + esc(story) + '</div></div>';
   if (p.solved[it.i]) {
     html += '<div class="card"><h3>خلصت المهمة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>' +
@@ -1153,7 +1176,7 @@ function encBody(it, st) {
   }
   return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(foe.boss) + '.</div>' +
     '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5</div>' +
-    '<button class="btn gold block" data-act="encGo" data-c="thugs">⚔ انزل عليهم</button>';
+    '<button class="btn gold block" data-act="encGo" data-c="thugs">انزل عليهم</button>';
 }
 ACT.encGo = el => {
   if (!encState) return;
@@ -1564,6 +1587,7 @@ function startSeaBattle(cfg) {
     if (st.over) return; st.over = true; cleanup();
     const gold = Math.round(cfg.gold * (1 + crewBonus('loot') * 0.15));
     p.gold += gold;
+    addBounty(150 + (cfg.band || 1) * 120);
     p.battles++;
     gainXP('pirate', cfg.xp);
     p.rep += 3;
@@ -1801,12 +1825,12 @@ function renderSwordFight() {
     '<div class="hptxt">كي ' + f.ki + ' من ' + f.maxKi + '</div></div></div>' +
     '</div>' +
     '<div class="actions three">' +
-    '<button class="btn" data-act="swA" data-a="block">🛡 صد</button>' +
+    '<button class="btn" data-act="swA" data-a="block">صد</button>' +
     '<button class="btn" data-act="swA" data-a="dodge">💨 مراوغة</button>' +
     '<button class="btn" data-act="swA" data-a="attack">⚔ هجوم</button>' +
     '<button class="btn primary" data-act="swA" data-a="tech">' + c.tech.n + ' (' + techCost + ')</button>' +
     '<button class="btn" data-act="swA" data-a="focus">🧘 تركيز</button>' +
-    (canTrans ? '<button class="btn danger" data-act="swA" data-a="trans">🎯 تركيز</button>' : '<button class="btn ghost" data-act="swFlee">انسحاب</button>') +
+    (canTrans ? '<button class="btn danger" data-act="swA" data-a="trans">تركيز</button>' : '<button class="btn ghost" data-act="swFlee">انسحاب</button>') +
     '</div></div>');
 }
 ACT.swFlee = () => { if (swFight) swFight.over = true; closeSheet(); toast('انسحبت من النزال', 'bad'); refresh(); };
@@ -3585,9 +3609,6 @@ function startCreatorPreview() {
     if (p.hair === 0) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.3, hr * 1.02, Math.PI, 0); ctx.fill(); }
     if (p.hair === 1) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.5, hr * 1.1, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(hx + hr * 0.9, hy - hr * 0.2, hr * 0.5, 0, 7); ctx.fill(); }
     if (p.hair === 2) { ctx.fillRect(hx - hr * 1.05, hy - hr * 0.6, hr * 2.1, hr * 1.9); }
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.font = '600 11px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(prof().name || 'من غير اسم', W / 2, 22);
     crRaf = requestAnimationFrame(frame);
   }
   crRaf = requestAnimationFrame(frame);
@@ -3602,6 +3623,7 @@ VIEWS.creator = {
     ).join('');
     return '<div class="screen">' + topbar('اصنع شخصيتك', 'toTitle') +
       '<div class="scroll">' +
+      '<div class="crhead">معاينة</div>' +
       '<canvas id="crCv" class="crcv"></canvas>' +
       '<div class="card"><h3>اسمك</h3>' +
       '<input id="crName" class="crin" maxlength="14" placeholder="اكتب اسمك" value="' + esc(p.name || '') + '"></div>' +
@@ -3650,7 +3672,7 @@ VIEWS.worlds = {
     return '<div class="screen">' + topbar('اختَر عالمك', 'toTitle', '<button class="iconbtn" data-act="openSettings">⚙</button>') +
       '<div class="scroll">' +
       '<div class="worldgrid">' +
-      tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + Object.keys(p.missions).length + '/30 مهمة</span>', 'enterPirate') +
+      tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + (p.bounty || 0).toLocaleString('en-US') + ' مكافأة</span>', 'enterPirate') +
       tile('sword', 'sword', 'عشائر السيوف', 'عشائر ونزالات ليلية', '<span>' + (sw.path ? 'طريق السيف' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword') +
       tile('martial', 'martial', 'المصارعة الحرة', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial') +
       tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane') +
@@ -3829,10 +3851,10 @@ function startDuel(cfg) {
     '</div>' +
     '<div class="duelMsg" id="duelMsg"></div>' +
     '<div class="duelCtl">' +
-      '<button class="dbtn" data-act="dLight">⚔ هجوم</button>' +
-      '<button class="dbtn" data-act="dHeavy">💥 ضربة قوية</button>' +
-      '<button class="dbtn" data-act="dBlock">🛡 صد</button>' +
-      '<button class="dbtn gold" data-act="dSkill">✦ ' + esc(cfg.skillName || 'مهارة') + '</button>' +
+      '<button class="dbtn" data-act="dLight">هجوم</button>' +
+      '<button class="dbtn" data-act="dHeavy">ضربة قوية</button>' +
+      '<button class="dbtn" data-act="dBlock">صد</button>' +
+      '<button class="dbtn gold" data-act="dSkill">' + esc(cfg.skillName || 'مهارة') + '</button>' +
     '</div>' +
     '<div class="duelFoot"><button class="dbtn ghost" data-act="dFlee">انسحاب</button></div>';
   o.classList.remove('hidden');
