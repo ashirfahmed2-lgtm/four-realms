@@ -14,6 +14,21 @@ Rules for generated art:
 - Clip it: a few seconds of the hero walking from the side, turning, settling to idle, recorded from the canvas with ffmpeg, handed over with the pass report.
 
 Written Wednesday 23 December 2026, ~10:55 PM Cairo, by the build agent.
+## UPDATE — night of 23-24 December, 00:15 Cairo (walk cycle wired)
+
+**The hero walk is now drawn frames in the game.** `assets/hero_walk_1..8.webp` are a fresh 8-frame painted walk cycle of the *correct* hero (teal coat, red sash, red-and-white feather, matching `assets/im_73_9eb945e351.webp`), generated with `tools image edit` using the hero portrait as the reference. The old 6-frame sheet was a **red-coated** pirate: the wrong costume, so it was replaced, not wired.
+
+- Source sheet: `assets/hero_walk8_sheet_v2.png` (2172x724, flat magenta).
+- Recut with `tools/recut_frames.py` (kept in the repo): chroma key + despill, stray specks under 800 px dropped, all frames scaled by one factor onto a common 200x330 canvas, feet on a shared baseline, head registered horizontally on the dark-hat centroid so the body stays planted while the legs and coat swing. **Recut any future sheet with this script; do not hand-crop.**
+- `WALK2.pirate.s` now points at the 8 frames. The animation advances **by distance travelled** (`u = st.walk*26/heroH`), one two-step cycle per body height, so the boots plant instead of skating. Idle stands on the passing pose (index 2).
+- Verified in headless Chrome at 844x390: frames advance, mirror works for left-facing, no magenta fringe, no speck. Clips recorded: `four_realms_hero_walk_844x390.mp4` and `four_realms_hero_walk_zoom.mp4`.
+- **Still old art:** `WALK2.pirate.d` and `.u` (walking toward/away from camera) still use `walkp_d_*`. Same character palette, older style. Next set to generate.
+- **Turn:** the mirror flip works, but `st.turnT`/`__turnSq` never fire (probed live: `faceDir` stays 1 while `fx` is -150), so the 0.24 s turn squash does not run. Either fix that condition or drop the squash and give the turn its own two frames.
+
+**PUBLISHED 24 Dec 00:10 Cairo.** Live is `index.html` md5 `b48a9a66380fea792b30ee74580543fc` (519,615 bytes) with `assets/hero_walk_1..8.webp` all served at their new sizes; verified by opening the live URL at 844x390 and 390x844 with all eight frames loading, no page errors, hero walking on the island.
+
+**Publish flow, corrected and proven tonight:** the GitHub upload page takes **one file per commit** — each `upload-file` replaces the input's selection, and a second upload in the same session renames the file to `name (2).ext`. So: one file per commit, and use a **fresh browser session per file** so the name never gets the `(2)` suffix. Upload to `https://github.com/ashirfahmed2-lgtm/four-realms/upload/main/assets` for assets (uploading to `/upload/main` puts them in the repo root — that is why eight stray `hero_walk_*.webp` now sit at the repo root and should be deleted). Then wait for Pages to rebuild and byte-check: `curl .../index.html | md5sum` against the local file, plus one asset size.
+
 
 ## The date
 
