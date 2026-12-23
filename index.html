@@ -4849,6 +4849,46 @@ function duelDeck(ctx, W, H, gy, t) {
   ctx.beginPath(); ctx.moveTo(cx3, cyTop); ctx.lineTo(cx3, cyTop + chh); ctx.stroke();
   ctx.strokeStyle = 'rgba(214,172,112,.34)'; ctx.lineWidth = 1.4;
   ctx.strokeRect(cx3 - cw / 2, cyTop, cw, chh);
+  // lantern light spilling down the wet planks
+  [0.055, 0.945].forEach(function (fx, k) {
+    const lx = W * fx;
+    const sg = ctx.createLinearGradient(lx, ry, lx, H);
+    sg.addColorStop(0, 'rgba(255,198,112,.16)');
+    sg.addColorStop(.55, 'rgba(255,190,105,.06)');
+    sg.addColorStop(1, 'rgba(255,190,105,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(lx - 8, ry + band); ctx.lineTo(lx + 8, ry + band);
+    ctx.lineTo(lx + W * 0.16, H); ctx.lineTo(lx - W * 0.16, H);
+    ctx.closePath(); ctx.fill();
+  });
+  // coil of rope, foreground left
+  const rcx = W * 0.165, rcy = ry + band + dh * 0.17;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(rcx, rcy + 3, W * 0.088, W * 0.03, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#54401f'; ctx.lineWidth = 3.6;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.ellipse(rcx, rcy - i * 4.2, W * (0.078 - i * 0.017), W * (0.026 - i * 0.006), 0, 0, 7); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(214,178,122,.55)'; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.ellipse(rcx, rcy - i * 4.2 - 1.2, W * (0.078 - i * 0.017), W * (0.026 - i * 0.006), 0, Math.PI * 0.15, Math.PI * 0.95); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(198,162,110,.42)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(rcx, rcy - 8.4, W * 0.042, W * 0.013, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(198,162,110,.30)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(rcx + W * 0.05, rcy - 7); ctx.quadraticCurveTo(rcx + W * 0.11, rcy - 2, rcx + W * 0.085, rcy + W * 0.03); ctx.stroke();
+  // spilled coins, foreground right
+  const cxp = W * 0.845, cyp = ry + band + dh * 0.20;
+  const cgl = ctx.createRadialGradient(cxp, cyp, 0, cxp, cyp, W * 0.11);
+  cgl.addColorStop(0, 'rgba(255,196,96,.20)'); cgl.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = cgl; ctx.beginPath(); ctx.ellipse(cxp, cyp, W * 0.11, W * 0.05, 0, 0, 7); ctx.fill();
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.399, rr2 = Math.sqrt(i / 13) * W * 0.052;
+    const px4 = cxp + Math.cos(a) * rr2, py4 = cyp + Math.sin(a) * rr2 * 0.45;
+    ctx.fillStyle = i % 3 ? 'rgba(200,158,66,.85)' : 'rgba(240,204,112,.9)';
+    ctx.beginPath(); ctx.ellipse(px4, py4, W * 0.012, W * 0.006, 0, 0, 7); ctx.fill();
+  }
   [0.055, 0.945].forEach(function (fx, k) {
     const lx = W * fx, ly = ry - 9;
     const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 34);
