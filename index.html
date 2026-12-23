@@ -4674,7 +4674,7 @@ function startDuel(cfg) {
   const d = {
     world: world, look: look, cfg: cfg,
     php: pmax, pmax: pmax, ehp: cfg.hp, emax: cfg.hp,
-    px: 0.34, ex: 0.66, pt: 0, phase: 'intro', t0: performance.now(),
+    px: 0.30, ex: 0.70, pt: 0, phase: 'intro', t0: performance.now(),
     pAct: null, eAct: null, cd: 0, eCd: 900, boss: !!cfg.boss,
     pops: [], sparks: [], t: 0, over: false, raf: 0, timer: null
   };
@@ -6227,7 +6227,7 @@ function duelBodyOld(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   if (look.world !== 'pirate') return duelBodyOld(ctx, W, H, gy, nx, look, act, face, isEnemy, ko);
   const t = performance.now() / 1000;
-  const x = nx * W, scale = Math.min(W, H) / 265 * (look.bs || 1);
+  const x = nx * W, scale = Math.min(W, H) / 300 * (look.bs || 1);
   let lean = 0, lift = 0, state = 'idle', p = 0;
   if (act) {
     p = act.p || 0;
