@@ -1186,6 +1186,11 @@ const ARC_FOE = {
 function encBody(it, st) {
   const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
   const band = it.band;
+  if (st.phase === 'thugs2') {
+    return '<div class="muted" style="margin:8px 0">العصابة الأولى اتهزمت، بس دعم جاي من المرسى: ناس تانية مسلحة وواقفة بينك وبين الزعيم.</div>' +
+      '<div class="say villain">فكرت إنك خلصت؟ إحنا لسه بنبدأ.</div>' +
+      '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="thugs2">واجه الدعم</button>';
+  }
   if (st.phase === 'mid') {
     return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا. أهل الجزيرة واقفين حواليك، وفيه غنيمة على الأرض، والزعيم لسه جوه.</div>' +
       '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="help">ساعد أهل الجزيرة الأول</button>' +
@@ -1199,12 +1204,13 @@ function encBody(it, st) {
   return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(foe.boss) + '.</div>' +
     '<div class="say villain">' + esc(talk[0]) + '</div>' +
     '<div class="say hero">' + esc(talk[1]) + '</div>' +
-    '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5</div>' +
+    '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5' + (band >= 3 ? ' · الجزيرة دي ليها دعم جاي من المرسى' : '') + '</div>' +
     '<button class="btn gold block" data-act="encGo" data-c="thugs">انزل عليهم</button>';
 }
 ACT.encGo = el => {
   if (!encState) return;
   const c = el.dataset.c;
+  if (c === 'thugs2') { encFight(encState, false, true); return; }
   if (c === 'help' || c === 'loot') {
     const p = P();
     if (c === 'help') {
@@ -1223,19 +1229,22 @@ ACT.encGo = el => {
   }
   encFight(encState, c === 'boss');
 };
-function encFight(st, boss) {
+function encFight(st, boss, second) {
   const it = islandById(st.i);
   const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
   const band = it.band, lvl = S.worlds.pirate.lvl;
   const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
   const pmax = 58 + lvl * 9;
   const bal = duelBalance(pmax, pdmg, band, boss);
+  if (second) { bal.hp = Math.round(bal.hp * 1.2); bal.dmg = Math.round(bal.dmg * 1.1); }
   const cfg = boss
     ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
-    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم', skills: duelSkillsFor('pirate') };
+    : { world: 'pirate', name: (second ? 'دعم ' + foe.gang : foe.gang) + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: second ? 'الدعم وصل' : 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
-    if (boss) { solveEnc(); }
-    else { st.phase = 'mid'; renderIslandSheet(); }
+    if (boss) { solveEnc(); return; }
+    if (!second && band >= 3 && !st.wave2) { st.wave2 = true; st.phase = 'thugs2'; }
+    else { st.phase = 'mid'; }
+    renderIslandSheet();
   };
   cfg.onLose = () => {
     encFailShip(boss ? 14 : 8, boss ? 'الزعيم غلبك — رجعت للمركب' : 'اتضربت جامد — انسحبت');
