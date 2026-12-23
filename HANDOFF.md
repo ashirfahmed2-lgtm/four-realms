@@ -155,13 +155,16 @@ To add art: generate it, chroma-key it to transparency (green → alpha; **cast 
 
 ## Update - pass 135 (2026-12-23 17:33 EET)
 
-Live: pass 135, md5 ebad8b1dd9d285c38a164cb43f8dc1b2, 496,467 bytes.
+Live: pass 136, md5 3e63374f34edf94d5ab39eeda9491775, 497,240 bytes.
+(pass 135 = 496,467 bytes, md5 ebad8b1dd9d285c38a164cb43f8dc1b2)
 Commit: see git log - "pass 135: pirate hero walks with drawn frames; deck hero fix".
 
 Done this pass:
 - Pirate hero now walks with DRAWN frames: assets/walkp_d_1..3.webp (front) and assets/walkp_s_1..3.webp (side).
   Wired in WALK2_SRC.pirate. Root cause of the sliding hero: WALK2_SRC only ever had a 'sword' key.
 - Sea deck hero was hardcoded to the sword hero (FIG2.sword.p); now FIG2.pirate.p.
+- Pass 136: anime walk timing (contact frame held ~44% of the cycle, passing frame snaps, short beat),
+  plus a cross-fade into the next frame and squash/stretch so nothing pops.
 - Island ambient life: crowd NPCs walk with stride + idle breathing, drifting cloud shadows, sun dapple, gulls.
 
 Open items, in priority order (parent's order):
