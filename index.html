@@ -24,6 +24,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 
 /* ---------- shared chrome ---------- */
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.screen.crscr{background:linear-gradient(180deg,rgba(4,8,16,.30) 0%,rgba(4,8,16,.72) 55%,rgba(3,6,12,.90) 100%),url(assets/panel_creator.webp) center 40%/cover no-repeat,#05070d}
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(20px + var(--safe-b))}
 .topbar{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 12px 8px;background:linear-gradient(180deg,rgba(9,14,26,.96),rgba(9,14,26,.72));backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
 .topbar h1{font-size:15px;margin:0;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -32,7 +33,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .iconbtn:active{transform:scale(.94)}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .pill b{color:var(--txt);font-weight:700}
-.card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card{background:linear-gradient(160deg,rgba(19,32,58,.62),rgba(10,17,32,.72));border:1px solid rgba(242,193,78,.18);backdrop-filter:blur(2px);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
 .card h3{margin:0 0 6px;font-size:14px;font-weight:800}
 .muted{color:var(--dim);font-size:12px;line-height:1.7}
 .row{display:flex;align-items:center;gap:8px}
@@ -118,12 +119,26 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 /* ---------- modal / sheet ---------- */
 #overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
 #overlay.center{align-items:center}
-.sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(170deg,#13203a,#0a1120);
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;
+  background:linear-gradient(180deg,rgba(7,13,23,.18) 0%,rgba(5,9,16,.46) 100%),url(assets/panel_sheet.webp) center/cover no-repeat,#0a1120;
+  background-blend-mode:normal;
   border:1px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + var(--safe-b));box-shadow:0 -20px 50px rgba(0,0,0,.6);animation:up .22s ease}
 #overlay.center .sheet{border-radius:20px;border-bottom:1px solid var(--line);margin:0 12px;animation:pop .18s ease}
 @keyframes up{from{transform:translateY(40px)}to{transform:none}}
 @keyframes pop{from{transform:scale(.94)}to{transform:none}}
+.sheet{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,.15) 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,.15) 100%)}
+.sheet,.scroll,.sheet *{scrollbar-width:none;-ms-overflow-style:none}
+.sheet::-webkit-scrollbar,.scroll::-webkit-scrollbar,.sheet *::-webkit-scrollbar{width:0;height:0;display:none}
 .sheet h2{margin:0 0 4px;font-size:17px;font-weight:900}
+.sheet.wstory{background-position:center 40%}
+.sheet.wstory::before{content:'';position:absolute;inset:0;pointer-events:none}
+.sheet.w-pirate{background-image:linear-gradient(180deg,rgba(4,10,18,.42) 0%,rgba(3,7,14,.72) 60%,rgba(2,5,10,.88) 100%),url(assets/card_pirate.webp)}
+.sheet.w-sword{background-image:linear-gradient(180deg,rgba(6,8,18,.42) 0%,rgba(4,6,14,.72) 60%,rgba(2,4,10,.88) 100%),url(assets/card_sword.webp)}
+.sheet.w-martial{background-image:linear-gradient(180deg,rgba(16,8,4,.40) 0%,rgba(10,5,3,.72) 60%,rgba(5,3,2,.88) 100%),url(assets/card_martial.webp)}
+.sheet.w-arcane{background-image:linear-gradient(180deg,rgba(8,6,20,.42) 0%,rgba(5,4,14,.72) 60%,rgba(3,2,9,.88) 100%),url(assets/card_arcane.webp)}
+.sheet.wstory{background-size:cover;background-position:center 42%;background-repeat:no-repeat}
+.sheet.wstory .item{background:rgba(4,8,16,.62)}
+.sheet.wstory .card{background:linear-gradient(160deg,rgba(10,18,34,.62),rgba(5,9,18,.74))}
 .sheet .sub{margin:0 0 10px}
 
 /* ---------- toast ---------- */
@@ -184,7 +199,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .statline .bar{flex:1}
 .statline .v{width:26px;text-align:left;font-weight:800;font-size:11.5px}
 .list{display:flex;flex-direction:column;gap:6px}
-.item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:#0c1526;font-size:12.5px}
+.item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;border:1px solid rgba(242,193,78,.14);background:rgba(9,17,31,.58);font-size:12.5px}
 .item .g{flex:1;min-width:0}
 .item .g b{display:block;font-size:12.5px;margin-bottom:2px}
 .item .g span{color:var(--dim);font-size:11px}
@@ -356,7 +371,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .fspec{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(circle at 60% 45%,rgba(255,255,255,.85),rgba(120,220,255,.35) 32%,rgba(0,0,0,0) 62%)}
 .fspec.on{animation:fspec .55s ease-out}
 @keyframes fspec{0%{opacity:0;transform:scale(.6)}25%{opacity:.95}100%{opacity:0;transform:scale(1.5)}}
-.crcv{width:100%;height:236px;display:block;border-radius:16px;background:radial-gradient(circle at 50% 30%,#152340,#070b14);margin-bottom:10px}
+.crcv{width:100%;height:236px;display:block;border-radius:16px;
+  background:url(assets/panel_creator.webp) center 45%/cover no-repeat,#070b14;margin-bottom:10px;
+  box-shadow:inset 0 0 40px rgba(4,8,16,.85),0 6px 20px rgba(0,0,0,.45)}
 .crrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .crsw{width:42px;height:42px;border-radius:12px;border:2px solid rgba(255,255,255,.18)}
 .crsw.on{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.35)}
@@ -680,7 +697,7 @@ function openSheet(html, opts) {
   opts = opts || {};
   const o = $('#overlay');
   o.className = opts.center ? 'center' : '';
-  o.innerHTML = '<div class="sheet">' + html + '</div>';
+  o.innerHTML = '<div class="sheet' + (opts.cls ? ' ' + opts.cls : '') + '">' + html + '</div>';
   o.classList.remove('hidden');
   sheetOpen = true;
   if (opts.onMount) opts.onMount(o);
@@ -4717,8 +4734,9 @@ function startCreatorPreview() {
       cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const g = ctx.createRadialGradient(W / 2, H * 0.3, 6, W / 2, H * 0.3, H);
-    g.addColorStop(0, '#16253f'); g.addColorStop(1, '#070b14');
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W / 2, H * 0.34, 6, W / 2, H * 0.34, H * 1.05);
+    g.addColorStop(0, 'rgba(10,18,32,.20)'); g.addColorStop(.55, 'rgba(6,10,18,.55)'); g.addColorStop(1, 'rgba(3,6,12,.92)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const p = prof();
     const build = [0.86, 1, 1.16][p.body] || 1;
@@ -4747,7 +4765,7 @@ VIEWS.creator = {
         ? '<button class="crsw' + (cur === i ? ' on' : '') + '" data-act="crSet" data-k="' + k + '" data-v="' + i + '" style="background:' + c + '"></button>'
         : '<button class="btn sm' + (cur === i ? ' gold' : '') + '" data-act="crSet" data-k="' + k + '" data-v="' + i + '">' + c + '</button>'
     ).join('');
-    return '<div class="screen">' + topbar('اصنع شخصيتك', 'toTitle') +
+    return '<div class="screen crscr">' + topbar('اصنع شخصيتك', 'toTitle') +
       '<div class="scroll">' +
       '<div class="crhead">معاينة</div>' +
       '<canvas id="crCv" class="crcv"></canvas>' +
@@ -4924,7 +4942,7 @@ ACT.openStory = el => {
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
   html += '<button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
-  openSheet(html);
+  openSheet(html, { cls: 'wstory w-' + (w||'pirate') });
 };
 
 /* ---------- short how-to-play per world ---------- */
