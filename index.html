@@ -661,8 +661,10 @@ function sysPanel(lbl, big, rows) {
   (rows || []).forEach(function (r) { h += '<div class="row"><span>' + esc(r[0]) + '</span><span dir="ltr">' + esc(r[1]) + '</span></div>'; });
   el.innerHTML = h;
   el.classList.add('on');
+  const tst = document.getElementById('toast');
+  if (tst) tst.style.display = 'none';
   clearTimeout(el.__t);
-  el.__t = setTimeout(function () { el.classList.remove('on'); }, 2700);
+  el.__t = setTimeout(function () { el.classList.remove('on'); if (tst) tst.style.display = ''; }, 2700);
 }
 function logIt(world, msg) {
   S.log.unshift({ t: Date.now(), w: world, m: msg });
