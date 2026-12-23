@@ -4300,6 +4300,12 @@ function duelBalance(pmax, pdmg, band, boss) {
     dmg: Math.max(3, Math.round(pmax / takenHits))
   };
 }
+const DUEL_ENEMY_LOOK = {
+  brute:    { bs: 1.13, acc: 'pads',   trim: '#ff5d6c' },
+  duelist:  { bs: 0.96, acc: 'scarf',  trim: '#9fe8ff' },
+  trickster:{ bs: 1.0,  acc: 'mask',   trim: '#a97bff' },
+  guardian: { bs: 1.07, acc: 'shield', trim: '#f2c15c' }
+};
 const DUEL_MOVE_SETS = {
   pirate: ['ضربة مزدوجة', 'زفير الشراع'],
   sword: ['قطع مزدوج', 'الضربة الأخيرة'],
@@ -4325,9 +4331,13 @@ function startDuel(cfg) {
   if (!cfg.hp) cfg.hp = 60;
   const world = cfg.world || 'pirate';
   const lookBase = DUEL_LOOK[world] || DUEL_LOOK.pirate;
-  const look = { sky: lookBase.sky, floor: lookBase.floor, glow: lookBase.glow, horns: lookBase.horns, world: world, p: Object.assign({}, lookBase.p), e: lookBase.e };
+  const look = { sky: lookBase.sky, floor: lookBase.floor, glow: lookBase.glow, horns: lookBase.horns, world: world, p: Object.assign({}, lookBase.p), e: Object.assign({}, lookBase.e) };
   look.p.world = world; look.e.world = world;
   if (S.profile) { const pr = prof(); look.p.cloth = CR_CLOTH[pr.color] || look.p.cloth; look.p.skin = CR_SKINS[pr.skin] || look.p.skin; }
+  const elook = DUEL_ENEMY_LOOK[cfg.style] || DUEL_ENEMY_LOOK.duelist;
+  look.e.bs = cfg.boss ? 1.2 : elook.bs;
+  look.e.acc = cfg.boss ? 'boss' : elook.acc;
+  if (!cfg.boss) look.e.trim = elook.trim;
   const p = P();
   const plvl = S.worlds[world] ? S.worlds[world].lvl : 1;
   const pmax = cfg.php || (58 + plvl * 9);
@@ -4940,7 +4950,7 @@ function duelDraw(ctx, d) {
 }
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   const t = performance.now() / 1000;
-  const x = nx * W, scale = Math.min(W, H) / 265;
+  const x = nx * W, scale = Math.min(W, H) / 265 * (look.bs || 1);
   const H0 = 150 * scale;
   let lean = 0, armSwing = 0, lift = 0, guard = 0;
   if (act) {
@@ -4965,6 +4975,14 @@ function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   ctx.fillStyle = '#0d1118';
   ctx.beginPath(); ctx.ellipse(-6 * scale, -2 * scale, 9.5 * scale, 4.2 * scale, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(6 * scale, -2 * scale, 9.5 * scale, 4.2 * scale, 0, 0, 7); ctx.fill();
+  if (look.acc === 'boss') {
+    ctx.globalAlpha = 0.5; ctx.fillStyle = look.trim;
+    ctx.beginPath();
+    ctx.moveTo(-13 * scale, -H0 * 0.72); ctx.lineTo(-17 * scale, -2 * scale);
+    ctx.lineTo(17 * scale, -2 * scale); ctx.lineTo(13 * scale, -H0 * 0.72);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   // torso
   ctx.fillStyle = look.cloth;
   ctx.beginPath();
@@ -5021,6 +5039,40 @@ function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
     ctx.lineTo(-9 * scale, -H0 * 0.66); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(13 * scale, -H0 * 0.8); ctx.lineTo(16 * scale, -H0 * 0.62);
     ctx.lineTo(9 * scale, -H0 * 0.66); ctx.closePath(); ctx.fill();
+  }
+  if (look.acc === 'pads') {
+    ctx.fillStyle = '#0d1118';
+    ctx.beginPath(); ctx.ellipse(-11.5 * scale, -H0 * 0.665, 5.6 * scale, 4.2 * scale, -0.28, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11.5 * scale, -H0 * 0.665, 5.6 * scale, 4.2 * scale, 0.28, 0, 7); ctx.fill();
+    ctx.fillStyle = look.trim;
+    ctx.beginPath(); ctx.ellipse(-11.5 * scale, -H0 * 0.688, 3.6 * scale, 1.8 * scale, -0.28, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11.5 * scale, -H0 * 0.688, 3.6 * scale, 1.8 * scale, 0.28, 0, 7); ctx.fill();
+  } else if (look.acc === 'scarf') {
+    ctx.strokeStyle = look.trim; ctx.lineWidth = 4.4 * scale; ctx.globalAlpha = 0.85; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-face * 8 * scale, -H0 * 0.71);
+    ctx.quadraticCurveTo(-face * 23 * scale, -H0 * 0.63 + Math.sin(t * 3) * 3 * scale,
+      -face * 33 * scale, -H0 * 0.47 + Math.sin(t * 3 + 1) * 4 * scale);
+    ctx.stroke();
+    ctx.lineWidth = 2.6 * scale; ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(-face * 8 * scale, -H0 * 0.68);
+    ctx.quadraticCurveTo(-face * 22 * scale, -H0 * 0.57 + Math.sin(t * 3 + .7) * 3 * scale,
+      -face * 30 * scale, -H0 * 0.40 + Math.sin(t * 3 + 1.7) * 4 * scale);
+    ctx.stroke(); ctx.globalAlpha = 1;
+  } else if (look.acc === 'mask') {
+    ctx.fillStyle = look.trim; ctx.globalAlpha = 0.9;
+    ctx.fillRect(-11 * scale, -H0 * 0.835, 22 * scale, 3.2 * scale);
+    ctx.globalAlpha = 1;
+  } else if (look.acc === 'shield') {
+    ctx.fillStyle = '#121a24'; ctx.strokeStyle = look.trim; ctx.lineWidth = 2 * scale;
+    ctx.beginPath(); ctx.ellipse(-face * 14 * scale, -H0 * 0.55, 8 * scale, 12 * scale, 0, 0, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-face * 14 * scale, -H0 * 0.55, 3.2 * scale, 0, 7); ctx.fillStyle = look.trim; ctx.fill();
+  } else if (look.acc === 'boss') {
+    ctx.fillStyle = look.trim; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.ellipse(0, -H0 * 0.735, 13 * scale, 3.4 * scale, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
   }
   // weapon arm
   ctx.save();
