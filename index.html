@@ -7912,6 +7912,7 @@ ACT.islChoose = el => {
       world: w, name: D.name, hp: D.hp, pdmg: D.pdmg, skillName: D.skillName, skillMult: D.skillMult, skillKind: D.skillKind, skillKill: 1, boss: true,
       onWin: () => {
         const st2 = islState(); st2.q = 3; const p = P(); p.gold += 120; gainXP(w, 60); p.battles++; save(); checkAch();
+        try { p.rep += 2; const inm = (islandById(p.islNow) || {}).name || 'الجزيرة'; sysPanel('الجزيرة اتحررت', inm, [['الذهب', '+120'], ['السمعة', '+2']]); } catch (e) { }
         toast('المنطقة اتحررت — +120 ذهب');
       },
       onLose: () => { toast('اتغلبت... جرّب تاني', 'bad'); }
@@ -7924,6 +7925,7 @@ ACT.islChoose = el => {
       world: 'pirate', name: 'قرصان الرصيف', hp: 190, pdmg: 12, skillName: 'تسونامي', skillMult: 2.8, boss: true,
       onWin: () => {
         const st2 = islState(); st2.q = 3; const p = P(); p.gold += 120; gainXP('pirate', 60); p.battles++; save(); checkAch();
+        try { p.rep += 2; const inm2 = (islandById(p.islNow) || {}).name || 'الجزيرة'; sysPanel('الجزيرة اتحررت', inm2, [['الذهب', '+120'], ['السمعة', '+2']]); } catch (e) { }
         toast('الجزيرة بقت لك — +120 ذهب');
       },
       onLose: () => { toast('اتغلبت... جرّب تاني', 'bad'); }
