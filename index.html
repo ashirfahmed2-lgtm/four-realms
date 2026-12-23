@@ -2796,7 +2796,9 @@ function startField(world) {
       ctx.strokeStyle = 'rgba(242,193,78,' + (0.25 + pulse * 0.35) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sp.x, sp.y, 30, 0, 7); ctx.stroke();
       ctx.fillStyle = 'rgba(255,240,200,.9)'; ctx.font = '600 13px "Noto Kufi Arabic",Tahoma,sans-serif';
-      ctx.textAlign = 'center'; ctx.fillText(sp.label, sp.x, sp.y - 40);
+      ctx.textAlign = 'center';
+      const topW = st.cam.y - (H / 2) / zoom;
+      ctx.fillText(sp.label, sp.x, Math.max(sp.y - 40, topW + 132 / zoom));
     });
     // props
     cfg.props.forEach(pr => drawProp(ctx, pr, st.t));
