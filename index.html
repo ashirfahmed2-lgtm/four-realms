@@ -7986,7 +7986,16 @@ function startIsland() {
     ctx.beginPath(); ctx.ellipse(x, y + 4, ww * 0.30, ww * 0.12, 0, 0, 7); ctx.fill();
     img = tinted(img, hue);
     if ((isHero && flipHero) || (!isHero && flip)) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    // anime smear: the frame he just left trails a few pixels behind while he moves
+    if (isHero && spd > 40 && st.__prevImg && st.__prevImg !== img && st.__prevImg.complete && st.__prevImg.naturalWidth) {
+      const tr = Math.min(5.5, spd * 0.035);
+      const tx2 = -((st.fx || 0) / Math.max(1, spd)) * tr, ty2 = -((st.fy || 0) / Math.max(1, spd)) * tr * 0.5;
+      ctx.globalAlpha = 0.20;
+      try { ctx.drawImage(tinted(st.__prevImg, hue), x + nsway - ww / 2 + tx2, y - hgt + bob + ty2, ww, hgt); } catch (e) { }
+      ctx.globalAlpha = 1;
+    }
     try { ctx.drawImage(img, x + nsway - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
+    if (isHero) st.__prevImg = img;
     if (isHero && st.__mixImg && st.__mixA > 0.02) {
       ctx.globalAlpha = Math.min(1, st.__mixA) * 0.85;
       try { ctx.drawImage(tinted(st.__mixImg, hue), x + nsway - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
