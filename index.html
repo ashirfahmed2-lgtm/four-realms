@@ -7869,9 +7869,16 @@ function startIsland() {
         const set = SETS[dirKey] || SETS.d;
         if (set && set[0] && set[0].complete && set[0].naturalWidth) {
           if (spd > 12) {
-            const ph = Math.floor(st.walk * 2.35) % 3;
+            // anime timing: contact frame holds, passing frame snaps through, then a beat
+            const u = (st.walk * 1.28) % 1;
+            let ph, nx, mix = 0;
+            if (u < 0.44) { ph = 0; nx = 1; mix = Math.max(0, (u - 0.36) / 0.08); }
+            else if (u < 0.72) { ph = 1; nx = 2; mix = Math.max(0, (u - 0.64) / 0.08); }
+            else { ph = 2; nx = 0; mix = Math.max(0, (u - 0.92) / 0.08); }
             img = set[ph] || set[0];
-            if (ph === 1) hgt += 3;
+            if (ph === 1) hgt += 4; else hgt -= 1.5;
+            st.__mixImg = (mix > 0.02 && set[nx] && set[nx].complete && set[nx].naturalWidth) ? set[nx] : null;
+            st.__mixA = mix;
             if (dirKey === 's') flipHero = (st.fx || 0) < 0;
           } else {
             hgt *= 1 + Math.sin(st.t * 1.7) * 0.012;
@@ -7902,6 +7909,11 @@ function startIsland() {
     img = tinted(img, hue);
     if ((isHero && flipHero) || (!isHero && flip)) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     try { ctx.drawImage(img, x + nsway - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
+    if (isHero && st.__mixImg && st.__mixA > 0.02) {
+      ctx.globalAlpha = Math.min(1, st.__mixA) * 0.85;
+      try { ctx.drawImage(tinted(st.__mixImg, hue), x + nsway - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
   islStop = requestAnimationFrame(frame);
