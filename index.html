@@ -4407,21 +4407,126 @@ function duelEnd(d, won) {
     else { if (cfg.onLose) cfg.onLose(false); }
   }, won ? 700 : 900);
 }
+function duelFloor(ctx, W, H, gy, world, t) {
+  if (world === 'pirate') { duelDeck(ctx, W, H, gy, t); return; }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, gy, W, (H - gy) * 0.36); ctx.clip();
+  if (world === 'sword') {
+    const rows = 5, cols = 5, fh = (H - gy) / rows;
+    ctx.strokeStyle = 'rgba(190,205,235,.055)'; ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      const y = gy + r * fh;
+      for (let c = 0; c <= cols; c++) {
+        const x = (W / cols) * c + (r % 2 ? W / (cols * 2) : 0);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + fh); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    const cg2 = ctx.createRadialGradient(W / 2, gy + (H - gy) * 0.2, 8, W / 2, gy + (H - gy) * 0.2, W * 0.6);
+    cg2.addColorStop(0, 'rgba(150,175,220,.07)'); cg2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg2; ctx.fillRect(0, gy, W, H - gy);
+  } else if (world === 'martial') {
+    const cg3 = ctx.createRadialGradient(W / 2, gy + (H - gy) * 0.2, 10, W / 2, gy + (H - gy) * 0.2, W * 0.75);
+    cg3.addColorStop(0, 'rgba(120,78,34,.32)'); cg3.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg3; ctx.fillRect(0, gy, W, H - gy);
+    ctx.strokeStyle = 'rgba(255,196,120,.16)'; ctx.lineWidth = 2;
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(W / 2, gy + (H - gy) * 0.22, W * (0.13 + i * 0.11), (H - gy) * (0.04 + i * 0.055), 0, 0, 7);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,205,140,.05)';
+    for (let i = 0; i < 40; i++) {
+      const sx = ((i * 149) % 100) / 100 * W, sy = gy + ((i * 67) % 100) / 100 * (H - gy);
+      ctx.fillRect(sx, sy, 1.6, 1.2);
+    }
+  } else {
+    const cx = W / 2, cy = gy + (H - gy) * 0.16, rr = W * 0.40;
+    const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rr);
+    rg.addColorStop(0, 'rgba(150,110,255,.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * 0.5, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(170,130,255,.32)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rr * 0.82, rr * 0.41, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy, rr * 0.54, rr * 0.27, 0, 0, 7); ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(t * 0.12);
+    ctx.strokeStyle = 'rgba(200,160,255,.22)';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(i * Math.PI / 3) * rr * 0.82, Math.sin(i * Math.PI / 3) * rr * 0.41);
+      ctx.lineTo(Math.cos((i + 2) * Math.PI / 3) * rr * 0.82, Math.sin((i + 2) * Math.PI / 3) * rr * 0.41);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(190,200,255,.05)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const y = gy + (H - gy) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function duelDeck(ctx, W, H, gy, t) {
+  const dg = ctx.createLinearGradient(0, gy, 0, H);
+  dg.addColorStop(0, 'rgba(40,27,16,.55)'); dg.addColorStop(1, 'rgba(12,8,5,.88)');
+  ctx.fillStyle = dg; ctx.fillRect(0, gy, W, H - gy);
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 8; i++) {
+    const y = gy + (H - gy) * (i / 8);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.28)';
+  for (let i = 0; i < 6; i++) {
+    const x = W * (i / 5);
+    ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + (x - W / 2) * 0.4, H); ctx.stroke();
+  }
+  ctx.strokeStyle = '#1c2f3b'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, gy + 2); ctx.lineTo(W * 0.26, gy + 2); ctx.moveTo(W * 0.74, gy + 2); ctx.lineTo(W, gy + 2); ctx.stroke();
+  ctx.strokeStyle = '#26404f'; ctx.lineWidth = 3;
+  [0.03, 0.12, 0.21, 0.79, 0.88, 0.97].forEach(function (fx) {
+    const x = W * fx;
+    ctx.beginPath(); ctx.moveTo(x, gy + 2); ctx.lineTo(x, gy + 20); ctx.stroke();
+  });
+  [0.055, 0.945].forEach(function (fx, k) {
+    const lx = W * fx, ly = gy - 8;
+    const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 36);
+    gl.addColorStop(0, 'rgba(255,196,110,.30)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(lx, ly, 2.6 + Math.sin(t * 3 + k) * 0.4, 0, 7); ctx.fill();
+  });
+}
 function duelBackdrop(ctx, W, H, gy, world, t) {
   if (world === 'pirate') {
     const hz = gy;
-    const mg = ctx.createRadialGradient(W * 0.7, hz * 0.5, 0, W * 0.7, hz * 0.5, W * 0.5);
-    mg.addColorStop(0, 'rgba(150,220,235,.16)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    const mg = ctx.createRadialGradient(W * 0.7, hz, 0, W * 0.7, hz, W * 0.72);
+    mg.addColorStop(0, 'rgba(120,210,225,.22)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = mg; ctx.fillRect(0, 0, W, hz);
-    ctx.fillStyle = '#06121a';
-    ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W * 0.1, hz - H * 0.05); ctx.lineTo(W * 0.2, hz);
-    ctx.lineTo(W * 0.72, hz); ctx.lineTo(W * 0.84, hz - H * 0.035); ctx.lineTo(W, hz); ctx.closePath(); ctx.fill();
-    shipSil(ctx, W * 0.22, hz - 2, Math.min(W, H) * 0.34, '#040c12');
-    ctx.strokeStyle = 'rgba(120,220,220,.10)'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#050f16';
+    ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W * 0.05, hz - H * 0.05); ctx.lineTo(W * 0.13, hz - H * 0.022);
+    ctx.lineTo(W * 0.21, hz); ctx.closePath(); ctx.fill();
     for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      for (let x = 0; x <= W; x += 16) ctx.lineTo(x, gy + 14 + i * 18 + Math.sin(x * 0.02 + t * 1.6 + i) * 3);
-      ctx.stroke();
+      const px2 = W * (0.07 + i * 0.04), py2 = hz - H * 0.021;
+      ctx.strokeStyle = '#050f16'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px2, py2); ctx.quadraticCurveTo(px2 - 7, py2 - 13, px2 - 4, py2 - 21); ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath(); ctx.moveTo(px2 - 4, py2 - 21);
+        ctx.quadraticCurveTo(px2 - 4 + (k - 1.5) * 7, py2 - 27, px2 - 4 + (k - 1.5) * 14, py2 - 20); ctx.stroke();
+      }
+    }
+    const lg2 = ctx.createRadialGradient(W * 0.12, hz - H * 0.03, 0, W * 0.12, hz - H * 0.03, H * 0.055);
+    lg2.addColorStop(0, 'rgba(255,190,90,.34)'); lg2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(W * 0.12, hz - H * 0.03, H * 0.055, 0, 7); ctx.fill();
+    shipSil(ctx, W * 0.62, hz - 1, Math.min(W, H) * 0.24, '#040e14');
+    shipSil(ctx, W * 0.92, hz - 1, Math.min(W, H) * 0.13, '#03101a');
+    ctx.strokeStyle = 'rgba(190,225,240,.35)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 4; i++) {
+      const bx = ((i * 83 + t * 14) % (W + 60)) - 30, by = hz * (0.26 + (i % 3) * 0.08) + Math.sin(t * 1.4 + i) * 3;
+      ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.quadraticCurveTo(bx, by - 4, bx + 5, by); ctx.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      const ry = hz - 2 - i * 3, w2 = W * (0.11 - i * 0.013);
+      ctx.fillStyle = 'rgba(190,230,245,' + (0.06 - i * 0.008).toFixed(3) + ')';
+      ctx.fillRect(W * 0.72 - w2 / 2 + Math.sin(t + i) * 2, ry, w2, 1.6);
     }
   } else if (world === 'sword') {
     for (let layer = 0; layer < 2; layer++) {
@@ -4528,6 +4633,7 @@ function duelDraw(ctx, d) {
   ctx.fillStyle = fg; ctx.fillRect(0, gy, W, H - gy);
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
   for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, gy + i * (H - gy) / 5); ctx.lineTo(W, gy + i * (H - gy) / 5); ctx.stroke(); }
+  duelFloor(ctx, W, H, gy, d.world, d.t || 0);
   [d.px, d.ex].forEach(function (nx) {
     const lx = nx * W, lg = ctx.createRadialGradient(lx, gy + 6, 4, lx, gy + 6, 96);
     lg.addColorStop(0, 'rgba(242,193,78,.13)'); lg.addColorStop(1, 'rgba(242,193,78,0)');
