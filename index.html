@@ -7597,20 +7597,21 @@ function startIsland() {
     for (let i = 0; i < CROWD.length; i++) {
       const n = CROWD[i];
       if (n.kind === 'fight' || n.tower != null) continue;
-      if (n.wait > 0) { n.wait -= dt; continue; }
+      n.ph = (n.ph || 0) + dt * ((n.mvAmt || 0) > 0 ? 8.2 : 1.5);
+      if (n.wait > 0) { n.wait -= dt; n.mvAmt = 0; continue; }
       const ddx = n.wx - n.x, ddy = n.wy - n.y, dd = Math.hypot(ddx, ddy);
       if (dd < 5) {
         const a2 = Math.random() * 6.283, r2 = 30 + Math.random() * 120;
         n.wx = clamp(n.hx + Math.cos(a2) * r2, 70, ISL.w - 70);
         n.wy = clamp(n.hy + Math.sin(a2) * r2, 70, ISL.h - 70);
-        n.wait = 0.5 + Math.random() * 3.2;
-        n.mvx = 0;
+        n.wait = 0.35 + Math.random() * 2.2;
+        n.mvx = 0; n.mvAmt = 0;
         continue;
       }
       const sp2 = 16 + (i % 5) * 5, ux2 = ddx / dd, uy2 = ddy / dd;
       const tx2 = n.x + ux2 * sp2 * dt, ty2 = n.y + uy2 * sp2 * dt;
-      if (Math.hypot(tx2 - st.x, ty2 - st.y) > 46 && free(tx2, ty2)) { n.x = tx2; n.y = ty2; n.mvx = ux2; }
-      else { n.wait = 0.35 + Math.random(); n.mvx = 0; }
+      if (Math.hypot(tx2 - st.x, ty2 - st.y) > 46 && free(tx2, ty2)) { n.x = tx2; n.y = ty2; n.mvx = ux2; n.mvAmt = sp2; }
+      else { n.wait = 0.35 + Math.random(); n.mvx = 0; n.mvAmt = 0; }
     }
     st.cam.x += (st.x - st.cam.x) * Math.min(1, dt * 5);
     st.cam.y += (st.y - st.cam.y) * Math.min(1, dt * 5);
@@ -7678,6 +7679,31 @@ function startIsland() {
         }
       } else ctx.drawImage(IMG.map, 0, 0, ISL.w, ISL.h);
     } catch (e) { }
+    // living sky: cloud shadows drifting over the island
+    for (let k = 0; k < 3; k++) {
+      const span = ISL.w + 1100;
+      const cx0 = ((st.t * (13 + k * 6) + k * 431) % span) - 550;
+      const cy0 = ISL.h * (0.30 + 0.20 * k) + Math.sin(st.t * 0.21 + k * 2.1) * 54;
+      const rr = 290 + k * 80;
+      const sg = ctx.createRadialGradient(cx0, cy0, rr * 0.12, cx0, cy0, rr);
+      sg.addColorStop(0, 'rgba(3,9,18,.26)');
+      sg.addColorStop(0.55, 'rgba(3,9,18,.15)');
+      sg.addColorStop(1, 'rgba(3,9,18,0)');
+      ctx.save(); ctx.translate(cx0, cy0); ctx.scale(1, 0.66); ctx.translate(-cx0, -cy0);
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx0, cy0, rr, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    // sun dapple through the leaves, breathing slowly
+    for (let k = 0; k < 5; k++) {
+      const dx1 = ISL.w * (0.16 + 0.17 * k) + Math.sin(st.t * 0.33 + k * 1.9) * 26;
+      const dy1 = ISL.h * (0.30 + ((k * 37) % 50) / 100) + Math.cos(st.t * 0.27 + k) * 20;
+      const dr = 90 + (k % 3) * 34;
+      const dg = ctx.createRadialGradient(dx1, dy1, 2, dx1, dy1, dr);
+      const da = 0.05 + 0.03 * Math.sin(st.t * 0.8 + k * 2.3);
+      dg.addColorStop(0, 'rgba(255,236,178,' + da.toFixed(3) + ')');
+      dg.addColorStop(1, 'rgba(255,236,178,0)');
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(dx1, dy1, dr, 0, 7); ctx.fill();
+    }
     // items
     ISL.items.forEach(it => {
       if (!itemVis(it)) return;
@@ -7733,11 +7759,11 @@ function startIsland() {
         }
       }
       const cf = pool ? pool[pick] : null;
-      const fig = cf || (talker ? IMG.hero : IMG.npc);
+      const fig = cf || IMG.npc;
       const kk = (n.crowd ? (cf ? 0.78 + ((n.ci || 0) % 4) * 0.035 : 0.86) : 1) + dupN * 0.022;
       const flipMe = !!cf && ((pick % 3 === 2) !== (dupN % 2 === 1));
       const flN = flipMe !== ((n.mvx || 0) < -0.2);
-      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, flN);
+      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, flN, { m: (n.mvAmt || 0) > 0 ? 1 : 0, ph: n.ph || 0 });
       const bob = Math.sin(st.t * 2 + n.x) * 3;
       const nearP2 = Math.hypot(n.x - st.x, n.y - st.y) < 230;
       if (n.crowd && !nearP2) return;
@@ -7757,6 +7783,25 @@ function startIsland() {
       ctx.fillText(n.n, n.x, n.y + 25);
       ctx.restore();
     });
+    // gulls crossing over the shore
+    for (let k = 0; k < 3; k++) {
+      const per = 34 + k * 11;
+      const u = ((st.t + k * 13) % per) / per;
+      const gx2 = -160 + u * (ISL.w + 320);
+      const gy2 = ISL.h * (0.14 + 0.10 * k) + Math.sin(st.t * 0.6 + k * 2) * 22;
+      const flap = Math.sin(st.t * 5.2 + k * 1.7);
+      const sc = 1 + k * 0.18;
+      ctx.save();
+      ctx.fillStyle = 'rgba(6,14,22,.13)';
+      ctx.beginPath(); ctx.ellipse(gx2 + 12, gy2 + 34, 9 * sc, 3.2 * sc, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(238,247,255,.72)'; ctx.lineWidth = 1.7 * sc; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gx2 - 9 * sc, gy2 + flap * 2.4);
+      ctx.quadraticCurveTo(gx2 - 4 * sc, gy2 - 3 * sc, gx2, gy2);
+      ctx.quadraticCurveTo(gx2 + 4 * sc, gy2 - 3 * sc, gx2 + 9 * sc, gy2 + flap * 2.4);
+      ctx.stroke();
+      ctx.restore();
+    }
     // player
     drawPerson(st.x, st.y, IMG.hero, 0, false, true);
     ctx.restore();
@@ -7812,7 +7857,7 @@ function startIsland() {
     TINT_CACHE[key] = c;
     return c;
   }
-  function drawPerson(x, y, img, hue, foe, isHero, k, flip) {
+  function drawPerson(x, y, img, hue, foe, isHero, k, flip, mo) {
     let hgt = (ISL.heroH || 108) * (k || 1);
     const spd = Math.hypot(st.vx, st.vy);
     let flipHero = false;
@@ -7846,13 +7891,17 @@ function startIsland() {
     }
     const w = img.naturalWidth || 1, h = img.naturalHeight || 1;
     const ww = hgt * (w / h);
-    const bob = isHero ? Math.sin(st.walk * 2) * 2.2 : 0;
+    const nph = (mo && mo.ph) || (st.t * 1.7 + x * 0.045);
+    const nmv = mo ? (mo.m || 0) : 0;
+    const bob = isHero ? Math.sin(st.walk * 2) * 2.2 : (Math.sin(nph) * (2.8 * nmv + 1.1 * (1 - nmv)));
+    if (!isHero) hgt *= 1 + Math.sin(nph * 2) * (0.008 + 0.022 * nmv);
+    const nsway = isHero ? 0 : Math.sin(nph) * 1.9 * nmv;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.34)';
     ctx.beginPath(); ctx.ellipse(x, y + 4, ww * 0.30, ww * 0.12, 0, 0, 7); ctx.fill();
     img = tinted(img, hue);
     if ((isHero && flipHero) || (!isHero && flip)) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-    try { ctx.drawImage(img, x - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
+    try { ctx.drawImage(img, x + nsway - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
     ctx.restore();
   }
   islStop = requestAnimationFrame(frame);
