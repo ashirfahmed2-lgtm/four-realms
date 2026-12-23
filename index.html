@@ -116,7 +116,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 
 /* ---------- toast ---------- */
 #toast{position:fixed;left:0;right:0;top:calc(52px + var(--safe-t));bottom:auto;z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-#overlay.full ~ #toast{top:38%;bottom:auto}
+#overlay.duelWrap ~ #toast{top:calc(86px + var(--safe-t));bottom:auto}
+#overlay.full ~ #toast{top:auto;bottom:calc(34% + var(--safe-b))}
 #toast .t{background:rgba(12,22,38,.97);border:1px solid var(--line);color:var(--txt);font-size:12px;padding:7px 13px;border-radius:11px;box-shadow:var(--shadow);animation:tinD .2s ease;max-width:92vw;text-align:center}
 #toast .t.good{border-color:rgba(74,222,128,.5);color:#b9f6cd}
 #toast .t.bad{border-color:rgba(255,93,108,.5);color:#ffc2c8}
@@ -291,6 +292,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .dbar{height:9px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .dbar>i{display:block;height:100%;transition:width .18s ease}
 .duelMsg{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:13px;color:#f2e6c8;opacity:0}
+.duelLog{position:absolute;left:16px;right:16px;bottom:calc(268px + var(--safe-b));display:flex;flex-direction:column;gap:3px;align-items:center;pointer-events:none;z-index:3}
+.duelLog .dl{font-size:10.5px;color:#cfe0f5;background:rgba(8,14,24,.55);border:1px solid rgba(255,255,255,.06);border-radius:9px;padding:2px 9px;text-shadow:0 1px 3px #000}
+.duelLog .dl b{color:#ffe6a8;font-weight:700}
 .duelMsg.show{animation:dmsg 1.4s ease}
 @keyframes dmsg{0%{opacity:0;transform:translateY(6px)}18%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .duelCtl{position:absolute;left:10px;right:10px;bottom:calc(74px + var(--safe-b));display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -4153,6 +4157,8 @@ function duelStop() {
   duel = null;
 }
 function startDuel(cfg) {
+  if (!cfg || typeof cfg !== 'object') cfg = {};
+  if (!cfg.hp) cfg.hp = 60;
   const world = cfg.world || 'pirate';
   const lookBase = DUEL_LOOK[world] || DUEL_LOOK.pirate;
   const look = { sky: lookBase.sky, floor: lookBase.floor, glow: lookBase.glow, horns: lookBase.horns, p: Object.assign({}, lookBase.p), e: lookBase.e };
@@ -4185,6 +4191,7 @@ function startDuel(cfg) {
         '<div class="dbar"><i id="dEhp" style="width:100%;background:#ff5d6c"></i></div></div>' +
     '</div>' +
     '<div class="duelMsg" id="duelMsg"></div>' +
+    '<div class="duelLog" id="duelLog"></div>' +
     '<div class="duelCtl">' +
       '<button class="dbtn" data-act="dLight">هجوم</button>' +
       '<button class="dbtn" data-act="dHeavy">ضربة قوية</button>' +
@@ -4196,6 +4203,13 @@ function startDuel(cfg) {
   o.classList.remove('hidden');
   sheetOpen = true;
   d.btns = { light: $('[data-act=dLight]'), heavy: $('[data-act=dHeavy]'), skill: $('[data-act=dSkill]') };
+  const placeLog = () => {
+    const ctl = $('.duelCtl'), lg = $('#duelLog');
+    if (!ctl || !lg) return;
+    const r = ctl.getBoundingClientRect();
+    lg.style.bottom = Math.round(window.innerHeight - r.top + 10) + 'px';
+  };
+  placeLog(); setTimeout(placeLog, 60);
   const cv = $('#duelCv');
   const ctx = cv.getContext('2d');
   const resize = () => {
@@ -4204,6 +4218,7 @@ function startDuel(cfg) {
     cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     d.W = W; d.H = H;
+    try { placeLog(); } catch (e) {}
   };
   resize();
   window.addEventListener('resize', resize);
@@ -4220,6 +4235,15 @@ function startDuel(cfg) {
   });
 }
 function duelMsg(txt) { const e = $('#duelMsg'); if (e) { e.textContent = txt; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); } }
+function duelLog(html) {
+  const box = $('#duelLog');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'dl';
+  el.innerHTML = html;
+  box.appendChild(el);
+  while (box.children.length > 2) box.removeChild(box.firstChild);
+}
 function duelSay(txt) { if (!txt) return; duelMsg(txt); }
 function duelStep(d, dt) {
   if (d.over) return;
@@ -4297,11 +4321,13 @@ function duelPlayerHit(d, mult, label) {
   const stl = duelStyle(d.cfg);
   if (stl && stl.n === 'مراوغ' && Math.random() < 0.22) {
     d.pops.push({ x: d.ex, y: 0.44, txt: 'راوغ', t: performance.now(), col: '#9fb3d9' });
+    try { duelLog('<b>الخصم</b>: راوغ ضربتك'); } catch (e) {}
     duelMsg('راوغ الضربة — استنى');
     return;
   }
   if (stl && stl.n === 'مدافع' && mult < 1.6 && Math.random() < 0.3) {
     d.pops.push({ x: d.ex, y: 0.44, txt: 'دفاع', t: performance.now(), col: '#9fd0ff' });
+    try { duelLog('<b>الخصم</b>: صد ضربتك'); } catch (e) {}
     duelMsg('صدها — جرب الضربة القوية');
     return;
   }
@@ -4315,6 +4341,7 @@ function duelPlayerHit(d, mult, label) {
   d.pops.push({ x: d.ex, y: 0.42, txt: (crit ? '!' : '') + '-' + dmg, t: performance.now(), col: crit ? '#f2c14e' : '#9ff0e6' });
   d.sparks.push({ x: d.ex, y: 0.52, t: performance.now(), kind: crit ? 'crit' : 'hit' });
   const hp = $('#dEhp'); if (hp) hp.style.width = clamp(100 * d.ehp / d.emax, 0, 100) + '%';
+  try { duelLog('<b>أنت</b>: ' + (label || 'ضربة') + ' -' + dmg + (crit ? ' (قوية)' : '')); } catch (e) {}
   sfx('good'); haptic(12);
   if (label) duelMsg(label + (crit ? ' — إصابة قوية!' : ''));
   if (d.ehp <= 0) duelEnd(d, true);
