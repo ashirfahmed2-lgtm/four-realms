@@ -367,12 +367,16 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .islObj{position:absolute;top:calc(56px + var(--safe-t));left:10px;z-index:8;display:flex;align-items:center;gap:6px;max-width:56%;background:rgba(6,12,22,.78);border:1px solid rgba(255,215,102,.45);border-radius:12px;padding:5px 10px;color:#ffe9a8;font-size:11.5px;font-weight:700;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .islArrow{display:inline-block;font-size:11px;color:#ffd766;transform-origin:50% 50%;flex:0 0 auto}
 @media (orientation:landscape){ .islObj{top:calc(52px + var(--safe-t));max-width:44%;font-size:11px;padding:4px 8px} }
+.ambFlash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle at 50% 50%,rgba(120,10,20,.35),rgba(20,2,6,.82));color:#ffd2d7;pointer-events:none;animation:ambIn .18s ease-out}
+.ambFlash b{font-size:26px;font-weight:900;letter-spacing:1px;color:#ff8a95;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.ambFlash span{font-size:13px;font-weight:700;color:#ffe0e4}
+@keyframes ambIn{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}
 .islBack{position:absolute;top:calc(10px + var(--safe-t));left:10px;z-index:8;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(6,12,22,.72);color:#eaf2ff;font-size:18px;font-weight:800}
 .islTop{position:absolute;top:calc(12px + var(--safe-t));right:12px;z-index:8;display:flex;gap:6px}
 .islJoy{position:absolute;left:16px;bottom:calc(16px + var(--safe-b));width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(60,90,130,.35),rgba(6,12,22,.45));border:1.5px solid rgba(255,255,255,.25);z-index:6;touch-action:none}
 .islKnob{position:absolute;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#cfe3ff,#5f7fa8);border:1.5px solid rgba(255,255,255,.55);box-shadow:0 3px 10px rgba(0,0,0,.6)}
 #islBtn{position:absolute;right:16px;bottom:calc(26px + var(--safe-b));z-index:7;min-width:170px}
-.islTip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--safe-b));font-size:11px;color:#cfe3ff;background:rgba(6,12,22,.6);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:6px 12px;z-index:5;white-space:nowrap}
+.islTip{transition:opacity .8s;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--safe-b));font-size:11px;color:#cfe3ff;background:rgba(6,12,22,.6);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:6px 12px;z-index:5;white-space:nowrap}
 @media (orientation:landscape){ .islJoy{left:10px;bottom:calc(8px + var(--safe-b));width:104px;height:104px} .islKnob{left:31px;top:31px;width:42px;height:42px} #islBtn{bottom:calc(14px + var(--safe-b))} .islTip{bottom:calc(10px + var(--safe-b))} }
 /* ---------- landscape / orientation ---------- */
 #rot{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#12203a,#04070d 70%);text-align:center;padding:24px}
@@ -7034,6 +7038,7 @@ let ISL = {
   w: 1600, h: 1067, heroH: 108,
   start: { x: 800, y: 790 },
   land: { cx: 800, cy: 480, rx: 520, ry: 430 },
+  crowdArea: { x0: 430, y0: 130, x1: 1190, y1: 650 },
   dock: { x: 690, y: 430, w: 240, h: 600 },
   huts: [{ x: 395, y: 235, w: 205, h: 175 }, { x: 995, y: 225, w: 215, h: 185 }, { x: 1025, y: 515, w: 195, h: 175 }],
   npcs: [
@@ -7173,10 +7178,16 @@ function startIsland() {
   if (!s.crowd) s.crowd = {};
   const CROWD = (function () {
     const names = CROWD_NAMES[WORLD] || [], L = ISL.land, out = [];
+    const CA = ISL.crowdArea;
     for (let i = 0; i < names.length; i++) {
       const a = -Math.PI * 0.94 + (i / Math.max(1, names.length - 1)) * Math.PI * 1.88;
       const ring = [0.88, 0.60, 0.34][i % 3];
       let x = L.cx + Math.cos(a) * L.rx * ring, y = L.cy + Math.sin(a) * L.ry * ring;
+      if (CA) {
+        const cols = 4, rows = Math.ceil(names.length / 4), col = i % cols, row = Math.floor(i / cols);
+        x = CA.x0 + (col + 0.5) * (CA.x1 - CA.x0) / cols + ((i * 37) % 40) - 20;
+        y = CA.y0 + (row + 0.5) * (CA.y1 - CA.y0) / rows + ((i * 53) % 40) - 20;
+      }
       let tries = 0;
       while (Math.hypot(x - ISL.start.x, y - ISL.start.y) < 165 && tries < 6) {
         const a2 = a + 0.5 + tries * 0.42, r2 = 0.9 - (tries % 2) * 0.18;
@@ -7190,6 +7201,11 @@ function startIsland() {
     }
     return out;
   })();
+  const SAFE = { x0: ISL.w * 0.10, x1: ISL.w * 0.90, y0: ISL.h * 0.17, y1: ISL.h * 0.86 };
+  ISL.npcs.concat(CROWD, ISL.items || []).forEach(n => {
+    n.x = clamp(n.x, SAFE.x0, SAFE.x1);
+    n.y = clamp(n.y, SAFE.y0, SAFE.y1);
+  });
   const ALL_NPCS = ISL.npcs.concat(CROWD);
   function areaTarget() {
     const items = ISL.items || [];
@@ -7227,7 +7243,14 @@ function startIsland() {
     const list = AMBUSH[WORLD] || AMBUSH.sword;
     const e = list[Math.floor(Math.random() * list.length)];
     toast('كمين! ' + e.n, 'bad');
-    fightNpc(e.n, e.hp, e.d, e.boss ? 90 : 35, e.boss ? 45 : 18);
+    const fl = document.createElement('div');
+    fl.className = 'ambFlash';
+    fl.innerHTML = '<b>كمين!</b><span>' + e.n + '</span>';
+    document.body.appendChild(fl);
+    setTimeout(function () {
+      try { fl.remove(); } catch (er) { }
+      fightNpc(e.n, e.hp, e.d, e.boss ? 90 : 35, e.boss ? 45 : 18);
+    }, 720);
   }
   function arrive(n) {
     if (n.crowd && s.crowd[n.id]) return;
@@ -7269,6 +7292,7 @@ function startIsland() {
   const speed = 150;
   let last = performance.now();
   function free(x, y) {
+    if (x < SAFE.x0 || x > SAFE.x1 || y < SAFE.y0 || y > SAFE.y1) return false;
     const L = ISL.land, dx = (x - L.cx) / L.rx, dy = (y - L.cy) / L.ry;
     const inLand = dx * dx + dy * dy <= 1;
     const D = ISL.dock;
@@ -7297,8 +7321,9 @@ function startIsland() {
     if (Math.hypot(st.vx, st.vy) > 8) { st.fx = st.vx; st.fy = st.vy; st.walk += dt * Math.hypot(st.vx, st.vy) / 26; }
     st.cam.x += (st.x - st.cam.x) * Math.min(1, dt * 5);
     st.cam.y += (st.y - st.cam.y) * Math.min(1, dt * 5);
-    st.cam.x = clamp(st.cam.x, W / (2 * zoom), ISL.w - W / (2 * zoom));
-    st.cam.y = clamp(st.cam.y, H / (2 * zoom), ISL.h - H / (2 * zoom));
+    const mx = Math.min(ISL.w * 0.06, W / (2 * zoom)), my = Math.min(ISL.h * 0.06, H / (2 * zoom));
+    st.cam.x = clamp(st.cam.x, Math.min(mx, ISL.w / 2), Math.max(ISL.w - mx, ISL.w / 2));
+    st.cam.y = clamp(st.cam.y, Math.min(my, ISL.h / 2), Math.max(ISL.h - my, ISL.h / 2));
     if (st.lastId) { const ln = ALL_NPCS.find(n => n.id === st.lastId); if (!ln || Math.hypot(ln.x - st.x, ln.y - st.y) > 132) st.lastId = ''; }
     if (!st.lastId && !duel && st.intro > 1.2 && !sheetOpen) {
       for (let i = 0; i < ALL_NPCS.length; i++) {
@@ -7311,6 +7336,8 @@ function startIsland() {
     const moved = Math.hypot(st.vx, st.vy) * dt;
     if (moved > 2) st.dist = (st.dist || 0) + moved;
     if (st.dist > 820 && !duel && !sheetOpen && st.intro > 3) { st.dist = 0; if (Math.random() < 0.62) ambush(); }
+    const tipEl = $('#islTip');
+    if (tipEl) tipEl.style.opacity = st.t > 8 ? '0' : '1';
     const objTxt = $('#islObjTxt'), objArr = $('#islArrow');
     if (objTxt) {
       const T = areaTarget();
@@ -7358,7 +7385,7 @@ function startIsland() {
       ctx.beginPath(); ctx.arc(n.x, n.y - 96 + bob, 13, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = (n.role === 'foe' || n.kind === 'fight') ? '#ff8a95' : (seen ? '#8ea6bf' : '#ffd766'); ctx.font = '800 15px Tahoma,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(seen ? '✓' : (n.kind === 'fight' ? '⚔' : '!'), n.x, n.y - 91 + bob);
-      const nearP = Math.hypot(n.x - st.x, n.y - st.y) < 260;
+      const nearP = Math.hypot(n.x - st.x, n.y - st.y) < 200;
       if (n.crowd && !nearP) { ctx.restore(); return; }
       ctx.fillStyle = 'rgba(4,8,14,.72)'; ctx.font = '700 12px "Noto Kufi Arabic",Tahoma,sans-serif';
       const tw = ctx.measureText(n.n).width;
