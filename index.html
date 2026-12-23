@@ -543,6 +543,7 @@ function statLine(k, v, max) {
 function xpNeed(lvl) { return Math.round(60 * Math.pow(1.35, lvl - 1)); }
 function gainXP(world, amount) {
   const w = S.worlds[world];
+  const lvlBefore = w.lvl;
   w.xp += amount;
   let up = 0;
   while (w.xp >= xpNeed(w.lvl)) { w.xp -= xpNeed(w.lvl); w.lvl++; up++; }
@@ -552,6 +553,14 @@ function gainXP(world, amount) {
     if (world === 'martial') { w.stats.strength += 1; w.stats.speed += 1; w.stats.stamina += 1; w.max += 14; w.hp = w.max; w.maxStam += 6; w.stam = w.maxStam; }
     if (world === 'arcane') { w.maxMana += 10; w.mana = w.maxMana; w.research += 2; }
     toast('لفل جديد! المستوى ' + w.lvl, 'gold'); sfx('win');
+    const names = (typeof DUEL_MOVE_SETS !== 'undefined') && DUEL_MOVE_SETS[world];
+    if (names) {
+      [3, 6].forEach(function (lv, i) {
+        if (lvlBefore < lv && w.lvl >= lv) {
+          setTimeout(function () { toast('حركة جديدة في النزال: ' + names[i], 'good'); sfx('coin'); }, 900);
+        }
+      });
+    }
   }
   saveSoon();
 }
@@ -3020,6 +3029,13 @@ ACT.fieldRestart = () => { const w = VIEW.n; render(); };
 
 
 /* --- character cards (opened from the field) --- */
+function moveLine(world) {
+  const lvl = (S.worlds[world] && S.worlds[world].lvl) || 1;
+  const names = DUEL_MOVE_SETS[world] || DUEL_MOVE_SETS.pirate;
+  if (lvl < 3) return 'الحركة الجاية في النزال: «' + names[0] + '» عند المستوى 3.';
+  if (lvl < 6) return 'الحركة الجاية في النزال: «' + names[1] + '» عند المستوى 6.';
+  return 'كل حركات النزال مفتوحة: «' + names[0] + '» و«' + names[1] + '».';
+}
 function openSwordCard() {
   const w = SW(), c = swClan();
   if (!c) return;
@@ -3030,6 +3046,7 @@ function openSwordCard() {
     '<div class="card"><h3>الإحصاءات</h3>' + statLine('قوة', w.stats.power, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('كي', w.stats.ki, 20) + statLine('إرادة', w.stats.will, 20) + '</div>' +
     '<div class="card"><h3>التقنية</h3><div class="muted">' + esc(c.tech.n) + ' — ' + c.tech.cost + ' كي · ضرر ×' + c.tech.mult + '</div>' +
     '<div class="warnbox" style="margin-top:8px">تركيز السيف متاح لما صحتك تقل عن 40%، مرة كل نزال.</div>' + '</div>' +
+    '<div class="card"><h3>حركات النزال</h3><div class="muted">' + moveLine('sword') + '</div></div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
 }
 function openMartialCard() {
@@ -3040,6 +3057,7 @@ function openMartialCard() {
     '<div class="card">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + ' من ' + w.max + '</div>' +
     bar('st', w.stam, w.maxStam) + '<div class="muted" style="margin-top:4px">اللياقة ' + w.stam + ' من ' + w.maxStam + '</div></div>' +
     '<div class="card"><h3>الإحصاءات</h3>' + statLine('قوة', w.stats.strength, 20) + statLine('سرعة', w.stats.speed, 20) + statLine('لياقة', w.stats.stamina, 20) + statLine('تقنية', w.stats.technique, 20) + statLine('توازن', w.stats.balance, 20) + '</div>' +
+    '<div class="card"><h3>حركات النزال</h3><div class="muted">' + moveLine('martial') + '</div></div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
 }
 function openArcaneCard() {
@@ -3053,6 +3071,7 @@ function openArcaneCard() {
       '<div class="fx">مانا ' + sp.cost + ' · استقرار ' + sp.stab + '%</div>' +
       '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="arTest" data-i="' + i + '">اختبار</button>' +
       '<button class="btn sm ghost" data-act="arDrop" data-i="' + i + '">حذف</button></div></div>').join('') : '<div class="muted">لسه مفيش تعاويذ — اخترع واحدة من المختبر.</div>') + '</div>' +
+    '<div class="card"><h3>حركات النزال</h3><div class="muted">' + moveLine('arcane') + '</div></div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
 }
 
