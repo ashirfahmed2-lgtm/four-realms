@@ -4860,6 +4860,39 @@ function duelFloor(ctx, W, H, gy, world, t, limitY) {
       }
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
+    // stone paving with tone variation, so the courtyard is not flat
+    for (let r = 0; r < 9; r++) {
+      const f0 = Math.pow(r / 9, 1.25), f1 = Math.pow((r + 1) / 9, 1.25);
+      const yy = gy + (H - gy) * f0, hh = (H - gy) * (f1 - f0);
+      const cols = 5, off = (r % 2) * (W / cols / 2);
+      for (let c2 = -1; c2 < cols; c2++) {
+        const tone = ((r * 7 + c2 * 13 + 9) % 9) / 9;
+        ctx.fillStyle = 'rgba(150,170,205,' + (0.012 + tone * 0.032).toFixed(3) + ')';
+        ctx.fillRect((W / cols) * c2 + off + 1, yy + 1, W / cols - 2, hh - 2);
+      }
+    }
+    // fallen leaves drifting on the stones
+    for (let k = 0; k < 16; k++) {
+      const lx2 = ((hash('lf' + k) % 1000) / 1000) * W;
+      const ly2 = gy + ((hash('lg' + k) % 1000) / 1000) * (H - gy);
+      const sw2 = Math.sin(t * 0.9 + k) * 3;
+      ctx.fillStyle = k % 3 ? 'rgba(198,120,60,.20)' : 'rgba(150,90,70,.16)';
+      ctx.beginPath(); ctx.ellipse(lx2 + sw2, ly2, 3.4, 1.7, k * 0.7, 0, 7); ctx.fill();
+    }
+    // two stone lanterns framing the yard
+    [0.13, 0.87].forEach(function (fx, k) {
+      const lx3 = W * fx, ly3 = gy + (H - gy) * 0.055;
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.beginPath(); ctx.ellipse(lx3, ly3 + 2, 9, 3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1a2130';
+      ctx.fillRect(lx3 - 2, ly3 - 16, 4, 16);
+      ctx.fillRect(lx3 - 6, ly3 - 22, 12, 7);
+      ctx.fillStyle = 'rgba(255,205,130,.55)';
+      ctx.fillRect(lx3 - 3.5, ly3 - 20.5, 7, 4);
+      const lgl = ctx.createRadialGradient(lx3, ly3 - 18, 0, lx3, ly3 - 18, 26);
+      lgl.addColorStop(0, 'rgba(255,198,120,.22)'); lgl.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lgl; ctx.beginPath(); ctx.arc(lx3, ly3 - 18, 26, 0, 7); ctx.fill();
+    });
     const cg2 = ctx.createRadialGradient(W / 2, gy + (H - gy) * 0.2, 8, W / 2, gy + (H - gy) * 0.2, W * 0.6);
     cg2.addColorStop(0, 'rgba(150,175,220,.07)'); cg2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = cg2; ctx.fillRect(0, gy, W, H - gy);
