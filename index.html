@@ -133,7 +133,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .fighters:before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;opacity:.15;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8eefb' stroke-linecap='round'><path d='M5.5 18.5L18 6' stroke-width='1.6'/><path d='M18.5 18.5L6 6' stroke-width='1.6'/><path d='M4 15.5l4 4M20 15.5l-4 4' stroke-width='1.2'/><circle cx='12' cy='12' r='1.1' fill='%23e8eefb' stroke='none'/></svg>") center/contain no-repeat}
 .battle.sea .fighters:before{display:none}
 #sbScene{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
-.battle.sea .log,.battle.sea .fighters,.battle.sea .timing,.battle.sea .actions{position:relative;z-index:2}
+.battle.sea .log,.battle.sea .fighters,.battle.sea .timing,.battle.sea .actions,.battle.sea .sbhint{position:relative;z-index:2}
 #sbPwrap .bar>i{background:linear-gradient(90deg,#178f86,#2fd3c3)!important}
 .battle.sea{background:radial-gradient(circle at 50% 18%,#16324a,#08131f 58%,#04070d 100%)}
 .battle.sea:before{content:"";position:absolute;left:-25%;right:-25%;top:44%;height:130px;pointer-events:none;opacity:.55;
@@ -1997,7 +1997,7 @@ function startSeaBattle(cfg) {
     '<div class="fighter" id="sbPwrap"><div class="avatar" style="border-color:#2fd3c3">⛵</div><div class="info"><div class="nm">مركبك <span class="tag">مدفع ' + p.ship.cannons + '</span></div>' +
     '<div class="hpbar">' + bar('hp', st.php, st.pmax) + '</div><div class="hptxt" id="sbPtxt">' + st.php + ' من ' + st.pmax + '</div></div></div>' +
     '</div>' +
-    '<div style="padding:0 14px"><div class="muted center" style="margin-bottom:2px">اضغط «أطلق» لما المؤشر يبقى جوه المنطقة الخضرا</div>' +
+    '<div class="sbhint"><div class="muted center" style="margin-bottom:2px">اضغط «أطلق» لما المؤشر يبقى جوه المنطقة الخضرا</div>' +
     '<div class="timing"><div class="zone" id="sbZone" style="right:' + (st.zc - st.zw) + '%;width:' + (st.zw * 2) + '%"></div><div class="marker" id="sbMarker" style="right:0%"></div></div></div>' +
     '<div class="actions"><button class="btn primary" data-act="sbFire">أطلق</button><button class="btn ghost" data-act="sbFlee">انسحاب</button></div>' +
     '</div>'
