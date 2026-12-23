@@ -3995,6 +3995,7 @@ function duelStep(d, dt) {
     else duelMsg('-' + dmg);
     d.php = Math.max(0, d.php - dmg);
     d.shake = blocked ? 3 : 9;
+    if (d.eAct.heavy && !blocked) d.flash = 0.45;
     d.sparks.push({ x: d.px, y: 0.52, t: performance.now(), kind: blocked ? 'block' : 'hit' });
     d.pops.push({ x: d.px, y: 0.42, txt: '-' + dmg, t: performance.now(), col: '#ff8a8a' });
     const hp = $('#dPhp'); if (hp) hp.style.width = clamp(100 * d.php / d.pmax, 0, 100) + '%';
@@ -4005,6 +4006,7 @@ function duelStep(d, dt) {
   // sparks fade
   d.shake = Math.max(0, (d.shake || 0) - dt * 34);
   d.eKnock = Math.max(0, (d.eKnock || 0) - dt * 55);
+  d.flash = Math.max(0, (d.flash || 0) - dt * 2.6);
   d.sparks = d.sparks.filter(s => performance.now() - s.t < 420);
   d.pops = d.pops.filter(s => performance.now() - s.t < 900);
 }
@@ -4026,7 +4028,9 @@ function duelPlayerHit(d, mult, label) {
   let dmg = Math.round((d.cfg.pdmg || 9) * mult * (crit ? 1.7 : 1) * (0.9 + Math.random() * 0.25));
   d.ehp = Math.max(0, d.ehp - dmg);
   d.shake = crit ? 11 : 6;
+  if (mult >= 2) d.flash = 0.3;
   d.eKnock = Math.min(26, (d.eKnock || 0) + (crit ? 16 : 10));
+  d.ring = { x: d.ex, t: performance.now(), big: mult >= 2 };
   d.pops.push({ x: d.ex, y: 0.42, txt: (crit ? '!' : '') + '-' + dmg, t: performance.now(), col: crit ? '#f2c14e' : '#9ff0e6' });
   d.sparks.push({ x: d.ex, y: 0.52, t: performance.now(), kind: crit ? 'crit' : 'hit' });
   const hp = $('#dEhp'); if (hp) hp.style.width = clamp(100 * d.ehp / d.emax, 0, 100) + '%';
@@ -4081,6 +4085,8 @@ ACT.dFlee = () => {
 function duelEnd(d, won) {
   if (d.over) return;
   d.over = true; d.phase = won ? 'win' : 'lose';
+  d.ko = { who: won ? 'enemy' : 'player', t0: performance.now() };
+  if (won) { duelMsg('خلص!'); sfx('win'); } else { duelMsg('انهزمت'); }
   setTimeout(() => {
     if (duel !== d) return;
     d.cleanup(); duel = null;
@@ -4195,8 +4201,21 @@ function duelDraw(ctx, d) {
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
   for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, gy + i * (H - gy) / 5); ctx.lineTo(W, gy + i * (H - gy) / 5); ctx.stroke(); }
   // fighters
-  duelBody(ctx, W, H, gy, d.px, look.p, d.pAct, 1, false);
-  duelBody(ctx, W, H, gy, d.ex + (d.eKnock || 0) / W, look.e, d.eAct, -1, true);
+  let koP = 0, koWho = '';
+  if (d.ko) { koP = Math.min(1, (performance.now() - d.ko.t0) / 600); koWho = d.ko.who; }
+  duelBody(ctx, W, H, gy, d.px, look.p, d.pAct, 1, false, koWho === 'player' ? koP : 0);
+  duelBody(ctx, W, H, gy, d.ex + (d.eKnock || 0) / W, look.e, d.eAct, -1, true, koWho === 'enemy' ? koP : 0);
+  // shockwave ring
+  if (d.ring) {
+    const a = 1 - (performance.now() - d.ring.t) / 520;
+    if (a <= 0) d.ring = null;
+    else {
+      const r = (1 - a) * (d.ring.big ? 90 : 56);
+      ctx.strokeStyle = 'rgba(255,240,200,' + (a * 0.55) + ')';
+      ctx.lineWidth = d.ring.big ? 3 : 2;
+      ctx.beginPath(); ctx.arc(d.ring.x * W, H * 0.52, r, 0, 7); ctx.stroke();
+    }
+  }
   // sparks + pops
   const now = performance.now();
   d.sparks.forEach(s => {
@@ -4223,9 +4242,10 @@ function duelDraw(ctx, d) {
   const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  if ((d.flash || 0) > 0.01) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.35, d.flash * 0.6) + ')'; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
-function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy) {
+function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   const t = performance.now() / 1000;
   const x = nx * W, scale = Math.min(W, H) / 300;
   const H0 = 150 * scale;
@@ -4241,6 +4261,7 @@ function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy) {
   const baseY = gy + 8 - lift;
   ctx.save();
   ctx.translate(x + lean, baseY + bob);
+  if (ko) { ctx.rotate(face * ko * 1.35); ctx.globalAlpha = 1 - ko * 0.25; }
   ctx.fillStyle = 'rgba(0,0,0,.4)';
   ctx.beginPath(); ctx.ellipse(0, 4, 26 * scale, 7 * scale, 0, 0, 7); ctx.fill();
   // legs
