@@ -901,6 +901,23 @@ function startSea() {
   resize();
   window.addEventListener('resize', resize);
   const isl = islands();
+  if (!sea.foes) {
+    const F = [];
+    for (let k = 0; k < 14; k++) {
+      const h1 = hash('foe' + k), h2 = hash('foe2' + k);
+      let fx = 200 + (h1 % (SEA_SIZE - 400));
+      let fy = 200 + (h2 % (SEA_SIZE - 400));
+      let guard = 0;
+      while (p.pos && Math.hypot(fx - p.pos.x, fy - p.pos.y) < 560 && guard < 6) {
+        fx = 200 + ((fx + 977) % (SEA_SIZE - 400));
+        fy = 200 + ((fy + 1489) % (SEA_SIZE - 400));
+        guard++;
+      }
+      const dd = Math.hypot(fx - SEA_SIZE / 2, fy - SEA_SIZE / 2);
+      F.push({ k: k, x: fx, y: fy, hx: fx, hy: fy, band: Math.max(1, Math.min(5, Math.round(dd / 480))), heading: 0, alive: true, cool: 0, wait: (k % 5) * 0.7 });
+    }
+    sea.foes = F;
+  }
   let last = performance.now();
   let nearId = -1;
   const zoom = Math.min(W, H) / 780;
@@ -909,6 +926,7 @@ function startSea() {
     const nw = performance.now();
     const dt = Math.min(0.05, Math.max(0, (nw - last) / 1000)); last = nw;
     const now = nw;
+    if (sea.battleCool > 0) sea.battleCool -= dt;
     sea.t += dt;
     const sp = 95 + p.ship.sails * 24;
     let vx = 0, vy = 0;
@@ -936,6 +954,31 @@ function startSea() {
         if (sea.trail.length > 34) sea.trail.shift();
       }
     } else if (sea.trail && sea.trail.length) sea.trail.shift();
+    if (sea.foes && !(sea.battleCool > 0)) {
+      for (let fi = 0; fi < sea.foes.length; fi++) {
+        const f = sea.foes[fi];
+        if (!f.alive) { f.cool -= dt; if (f.cool <= 0) { f.alive = true; f.x = f.hx; f.y = f.hy; } continue; }
+        if (f.wait > 0) { f.wait -= dt; continue; }
+        const fdx = p.pos.x - f.x, fdy = p.pos.y - f.y, fd = Math.hypot(fdx, fdy);
+        let mvx = 0, mvy = 0;
+        if (fd < 460 && fd > 1) { mvx = fdx / fd; mvy = fdy / fd; }
+        else {
+          const hdx = f.hx - f.x, hdy = f.hy - f.y, hd = Math.hypot(hdx, hdy) || 1;
+          if (hd > 26) { mvx = hdx / hd; mvy = hdy / hd; } else { f.wait = 1 + (fi % 4) * 0.6; }
+        }
+        if (mvx || mvy) {
+          const fsp = 46 + f.band * 9;
+          f.x = clamp(f.x + mvx * fsp * dt, 60, SEA_SIZE - 60);
+          f.y = clamp(f.y + mvy * fsp * dt, 60, SEA_SIZE - 60);
+          f.heading = Math.atan2(mvy, mvx);
+        }
+        if (fd < 92) {
+          sea.battleCool = 8; f.alive = false; f.cool = 25;
+          try { startSeaBattle(encounterFor(f.band)); } catch (e) { sea.battleCool = 0; }
+          break;
+        }
+      }
+    }
 
     // auto-visit
     let best = -1, bestD = 1e9;
@@ -1190,6 +1233,29 @@ function startSea() {
         ctx.moveTo(-16 - k * 5, 26 + k * 7);
         ctx.quadraticCurveTo(0, 46 + k * 13 + Math.sin(sea.t * 8 + k) * 3, 16 + k * 5, 26 + k * 7);
         ctx.strokeStyle = 'rgba(140,240,230,' + (0.28 - k * 0.07) + ')'; ctx.lineWidth = 2.4 - k * 0.5; ctx.stroke();
+      }
+    }
+    if (sea.foes && SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
+      for (let fi = 0; fi < sea.foes.length; fi++) {
+        const f = sea.foes[fi];
+        if (!f.alive) continue;
+        const sx = (f.x - p.pos.x) * zoom + W / 2, sy = (f.y - p.pos.y) * zoom + H / 2;
+        if (sx < -140 || sx > W + 140 || sy < -140 || sy > H + 140) continue;
+        const fw = 58, fh = fw * SHIP_IMG.naturalHeight / SHIP_IMG.naturalWidth;
+        ctx.save();
+        ctx.translate(sx, sy);
+        const fl = 0.5 + 0.5 * Math.sin(sea.t * 2 + fi);
+        const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+        gl.addColorStop(0, 'rgba(255,70,90,' + (0.16 + fl * 0.10) + ')');
+        gl.addColorStop(1, 'rgba(255,70,90,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fill();
+        ctx.rotate((f.heading || 0) + Math.PI / 2);
+        ctx.drawImage(SHIP_IMG, -fw / 2, -fh / 2, fw, fh);
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle = '#ff5d6c';
+        ctx.beginPath(); ctx.arc(sx, sy - fh * 0.55, 3.2, 0, 7); ctx.fill();
+        ctx.restore();
       }
     }
     if (SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
