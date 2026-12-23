@@ -1242,6 +1242,10 @@ function encNew(i) {
     st.data.offer = 40 + band * 32;
     st.data.deals = 0;
   }
+  if (type === 'map' || type === 'storm' || type === 'dive' || type === 'bargain') {
+    st.phase = 'chal';
+    st.chal = { round: 0, score: 0, total: type === 'bargain' ? 3 : type === 'dive' ? 4 : 3, safeIdx: 0 };
+  }
   return st;
 }
 function encChance(base, band) { return clamp(base - (band - 1) * 0.07, 0.25, 0.92); }
@@ -1463,9 +1467,96 @@ const ARC_FOE = {
   stranger: { gang: 'أتباع الغريب', boss: 'الغريب', why: 'بيجمع ناس بوعود كذابة وبيمشي بيهم' },
   dive: { gang: 'غواصين لصوص', boss: 'قائد الغواصين', why: 'بيسرقوا حطام الجزيرة قبل أهلها' }
 };
+const CHAL_TXT = {
+  map: [
+    { names: ['طريق الشط', 'طريق الغابة', 'طريق الصخر'], safe: 'طريق الغابة',
+      hint: 'آثار أقدام طازة على الشط، وناس واقفة على الصخر. الغابة هي الطريق اللي محدش بيراقبه.' },
+    { names: ['ناحية البرج', 'ناحية البير', 'ناحية الخليج'], safe: 'ناحية البير',
+      hint: 'البرج عليه حراس، والخليج فيه مراكب واقفة. البير ناشف من سنين ومحدش بيروح هناك.' },
+    { names: ['بالليل', 'بالفجر', 'بالضهر'], safe: 'بالفجر',
+      hint: 'بالليل الحراس صاحيين، وبالضهر الشمس بتفضحك. الفجر هو الوقت اللي الحراس بيتغيّروا فيه.' }
+  ],
+  storm: [
+    { names: ['ناحية الشمال', 'في النص', 'ناحية اليمين'], safe: 'في النص',
+      hint: 'الموج بيكسر على الشمال، والصخور ناحية اليمين. النص أهدى طريق.' },
+    { names: ['ناحية الشمال', 'في النص', 'ناحية اليمين'], safe: 'ناحية اليمين',
+      hint: 'الريح جاية من الشمال، والماية بتترمي ناحية النص. خليك ناحية اليمين.' },
+    { names: ['ناحية الشمال', 'في النص', 'ناحية اليمين'], safe: 'ناحية الشمال',
+      hint: 'التيار بيسحب ناحية اليمين، والنص فيه حطام مركب. الشمال أنضف.' }
+  ]
+};
+function encChal(it, st) {
+  const c = st.chal, type = st.type;
+  const bar = '<div class="encprog"><i style="width:' + Math.round(100 * c.round / Math.max(1, c.total)) + '%;background:#2fd3c3"></i></div>';
+  if (c.round >= c.total) {
+    const s = c.score, t = c.total, good = s >= t, mid = s >= t - 1;
+    let line, extra = '';
+    if (type === 'bargain') {
+      line = good ? 'التاجر نزل بالسعر، ومشي وهو بيسلّم عليك.' : mid ? 'التاجر نزل نص الطريق، ومشي.' : 'التاجر قفل الكلام، ورجاله اتجمعوا.';
+    } else if (type === 'dive') {
+      line = good ? 'طلعت من تحت الماية وانت فاكر المكان كله.' : mid ? 'طلعت بالعافية، ونسيت حاجة تحت.' : 'طلعت فاضي، والمكان اتلخبط في دماغك.';
+    } else if (type === 'storm') {
+      line = good ? 'عدّيت العاصفة والمركب سليمة.' : mid ? 'عدّيت العاصفة، بس المركب خدت ماية.' : 'العاصفة ضربت المركب، ووصلت متأخر.';
+    } else {
+      line = good ? 'وصلت للجزيرة من غير ما حد يشوفك.' : mid ? 'وصلت، بس حد شافك.' : 'الطريق كان غلط، ووصلت والجزيرة مستنية.';
+    }
+    if (good) { st.bossBuff = (st.bossBuff || 0) - 0.18; extra = ' الزعيم هيكون أضعف شوية.'; }
+    else if (!mid) { st.bossBuff = (st.bossBuff || 0) + 0.18; extra = ' الزعيم مستنيك وهو مستعد.'; }
+    return '<div class="muted" style="margin:8px 0">' + esc(line) + extra + '</div>' +
+      '<div class="say hero">' + s + ' من ' + t + '</div>' +
+      '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="thugs">انزل عليهم</button>';
+  }
+  if (type === 'dive') {
+    const syms = st.data.syms || ['☾', '✦', '⚓', '☗', '◈', '⌘'];
+    const seq = st.data.seq || [0, 1, 2, 3];
+    return bar +
+      '<div class="muted" style="margin:8px 0">محفور على الحطام: ' + seq.map(i => syms[i]).join('  ') + '</div>' +
+      '<div class="muted" style="margin-bottom:6px">دوس عليهم بنفس الترتيب. غلطة واحدة وهتطلع من الماية.</div>' +
+      '<div class="grid3">' + syms.map((sy, i) => '<button class="btn" data-act="encCh" data-k="' + i + '">' + sy + '</button>').join('') + '</div>';
+  }
+  if (type === 'bargain') {
+    return bar +
+      '<div class="say villain">السعر ' + (st.data.offer + c.round * 35) + ' ذهب. وخد بالك، أنا مش بحب الفصال.</div>' +
+      '<div class="muted" style="margin:8px 0">تقبل السعر وتاخد اللي عايزه، ولا تفاصل وتحاول تنزّله؟ الفصال ممكن ينجح وممكن يقفل الكلام.</div>' +
+      '<button class="btn gold block" data-act="encCh" data-k="accept">اقبل السعر (+30 ذهب)</button>' +
+      '<button class="btn ghost block" style="margin-top:8px" data-act="encCh" data-k="push">فاصل على السعر</button>';
+  }
+  const T = (CHAL_TXT[type] || CHAL_TXT.map)[c.round % 3];
+  const names = T.names.slice();
+  const rot = Math.floor(mulberry(it.seed ^ (0x91 * (c.round + 3)))() * 3);
+  for (let i = 0; i < rot; i++) names.push(names.shift());
+  c.safeIdx = names.indexOf(T.safe);
+  return bar +
+    '<div class="muted" style="margin:8px 0">' + esc(T.hint) + '</div>' +
+    '<div class="muted" style="margin-bottom:6px">' + (type === 'storm' ? 'اختار المسار الصح.' : 'اختار الطريق الصح.') + '</div>' +
+    names.map((n, i) => '<button class="btn block" style="margin-bottom:8px" data-act="encCh" data-k="' + i + '">' + esc(n) + '</button>').join('');
+}
+ACT.encCh = el => {
+  const st = encState;
+  if (!st || !st.chal) return;
+  const c = st.chal, k = el.dataset.k, p = P();
+  if (k === 'accept') { c.score += 1; c.round++; p.gold += 30; save(); renderIslandSheet(); return; }
+  if (k === 'push') {
+    if (Math.random() < 0.5) { c.score += 2; p.gold += 60; toast('التاجر نزل بالسعر', 'gold'); }
+    else { st.bossBuff = (st.bossBuff || 0) + 0.1; toast('التاجر قفل الكلام', 'bad'); }
+    c.round++; save(); renderIslandSheet(); return;
+  }
+  if (st.type === 'dive') {
+    const seq = st.data.seq || [0, 1, 2, 3];
+    if (Number(k) === seq[c.round]) { c.score++; c.round++; toast('صح', 'good'); }
+    else { toast('غلط — طلعت من الماية', 'bad'); c.round = c.total; }
+    save(); renderIslandSheet(); return;
+  }
+  if (Number(k) === c.safeIdx) { c.score++; toast('الطريق صح', 'good'); }
+  else { toast('الطريق ده غلط', 'bad'); }
+  c.round++; save(); renderIslandSheet();
+};
 function encBody(it, st) {
   const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
   const band = it.band;
+  if (st.phase === 'chal' && st.chal) {
+    try { return encChal(it, st); } catch (e) { st.phase = ''; }
+  }
   if (st.phase === 'thugs2') {
     return '<div class="muted" style="margin:8px 0">العصابة الأولى اتهزمت، بس دعم جاي من المرسى: ناس تانية مسلحة وواقفة بينك وبين الزعيم.</div>' +
       '<div class="say villain">فكرت إنك خلصت؟ إحنا لسه بنبدأ.</div>' +
