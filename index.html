@@ -4674,7 +4674,7 @@ function startDuel(cfg) {
   const d = {
     world: world, look: look, cfg: cfg,
     php: pmax, pmax: pmax, ehp: cfg.hp, emax: cfg.hp,
-    px: 0.27, ex: 0.73, pt: 0, phase: 'intro', t0: performance.now(),
+    px: 0.22, ex: 0.78, pt: 0, phase: 'intro', t0: performance.now(),
     pAct: null, eAct: null, cd: 0, eCd: 900, boss: !!cfg.boss,
     pops: [], sparks: [], t: 0, over: false, raf: 0, timer: null
   };
@@ -4775,7 +4775,7 @@ function duelStep(d, dt) {
     if (d.eAct.p >= 1) { d.eAct = null; }
   }
   // movement toward each other when idle
-  const targetP = d.ex - 0.20, targetE = d.px + 0.20;
+  const targetP = d.ex - 0.34, targetE = d.px + 0.34;
   if (!d.pAct && Math.abs(d.px - targetP) > 0.005) d.px += Math.sign(targetP - d.px) * Math.min(0.25 * dt, Math.abs(targetP - d.px));
   if (!d.eAct && Math.abs(d.ex - targetE) > 0.005) d.ex += Math.sign(targetE - d.ex) * Math.min(0.22 * dt, Math.abs(targetE - d.ex));
   // boss second phase
@@ -6227,7 +6227,7 @@ function duelBodyOld(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   if (look.world !== 'pirate') return duelBodyOld(ctx, W, H, gy, nx, look, act, face, isEnemy, ko);
   const t = performance.now() / 1000;
-  const x = nx * W, scale = Math.min(W, H) / 300 * (look.bs || 1);
+  const x = nx * W, scale = Math.min(W / 165, H / 200) * (look.bs || 1);
   let lean = 0, lift = 0, state = 'idle', p = 0;
   if (act) {
     p = act.p || 0;
@@ -6242,8 +6242,10 @@ function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   ctx.save();
   ctx.translate(x + lean, baseY + bob);
   if (ko) { ctx.rotate(face * ko * 1.35); ctx.globalAlpha = 1 - ko * 0.25; }
-  ctx.fillStyle = 'rgba(0,0,0,.4)';
-  ctx.beginPath(); ctx.ellipse(0, 4, 26 * scale, 7 * scale, 0, 0, 7); ctx.fill();
+  const shg = ctx.createRadialGradient(0, 4, 2, 0, 4, 30 * scale);
+  shg.addColorStop(0, 'rgba(0,0,0,.62)'); shg.addColorStop(0.55, 'rgba(0,0,0,.34)'); shg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shg;
+  ctx.beginPath(); ctx.ellipse(0, 4, 30 * scale, 8.5 * scale, 0, 0, 7); ctx.fill();
   drawPirateFighter(ctx, scale, look, state, t, face, p, isEnemy);
   ctx.restore();
 }
