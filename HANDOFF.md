@@ -105,6 +105,16 @@ Status key: DONE / HALF / NOT STARTED.
 
 The story sheets are plain dark panels right now because the skinning was rolled back after it broke the live build. When it comes back: no CSS mask and no backdrop-filter, one step at a time, and open the live site after each step. THE MANNEQUIN stays dropped: the character screen shows the painted pirate hero as a bust with tinted clothes and hair, never a redrawn body and never a portrait per combination.
 
+
+## Next run: the two faults main ranked first (start here)
+
+**1. Eight stray files in the repo root.** `hero_walk_1..8.webp` sit at the repo root from a mistaken upload to `/upload/main` instead of `/upload/main/assets`. They are unreferenced. The blob page for a binary file exposes no delete control in the accessibility tree, so deleting them needs either the file list's row menu (`...` -> Delete file) or the repo's delete-file flow. Delete one at a time, one commit each, then re-check from the live site that `assets/hero_walk_*.webp` still serve.
+
+**2. The island NPC clipped by the top edge and sitting under the mission banner.** Facts, so this is not re-derived: the camera transform is `translate(W/2,H/2) scale(zoom) translate(-cam.x,-cam.y)`; the camera clamp is in the island setup (`st.cam.y = clamp(st.cam.y, min(my, ISL.h/2), max(ISL.h - my, ISL.h/2))`), so when the hero walks to the top of the island the island's own top edge lands at screen y = 0 and any figure standing near it is drawn under the HUD. The HUD band is `Math.round(H*0.115) + 14` px, painted as a fade at the end of the island draw; crowd labels are drawn at `n.y + 25` in world space, the name disc at `n.y - 96`.
+Do NOT fix it by pushing figures down at draw time: they would float above their ground point. The honest fix reserves a world-space top margin: add `bandWorld = (H*0.115 + 14) / zoom` to the camera's top clamp AND a matching floor on NPC wander targets and spawn positions, so walkable ground never enters the band. Quest NPCs have fixed positions used by the quest logic, so check each one against the new floor before moving anything.
+
+**The turn still needs drawn frames, not the squash.** `st.turnT` / `__turnSq` never fire (probed live: `fx` = -150, `dirKey` = 's', `faceDir` stays 1). Do not patch the condition: generate two frames (a plant and a pivot) and play them on the facing change.
+
 ## Known faults still open
 
 1. An island NPC can stand under the top-right HUD chips and be clipped by the screen edge. Pass 154 adds a dark fade band under the top chrome; that softens it, it does not remove the clip.
