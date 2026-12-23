@@ -6818,6 +6818,7 @@ const ATK_IMG = {};
 Object.keys(ATK_SRC).forEach(function (w) { ATK_IMG[w] = {}; Object.keys(ATK_SRC[w]).forEach(function (k) { const im = new Image(); im.src = ATK_SRC[w][k]; ATK_IMG[w][k] = im; }); });
 const SHIP_IMG = new Image(); SHIP_IMG.src = 'assets/im_68_6099cd33c3.webp';
 const WATER_IMG = new Image(); WATER_IMG.src = 'assets/sea_water.webp';
+const LH_IMG = new Image(); LH_IMG.src = 'assets/landmark_lighthouse.webp';
 const ISLE_IMG2 = [1, 2, 3, 4].map(function (i) { const im = new Image(); im.src = 'assets/isle_' + i + '.webp'; return im; });
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   const pair = (look.world && FIG2[look.world] && FIG2[look.world].p && FIG2[look.world].p.complete && FIG2[look.world].p.naturalWidth) ? FIG2[look.world] : (look.world === 'pirate' ? FIG_IMG : null);
@@ -7692,6 +7693,24 @@ function startIsland() {
       ctx.fillText('!', it.x, it.y - 22 - pu * 4);
       ctx.restore();
     });
+    // landmark: the lighthouse, visible from the pier and walkable to
+    if (ISL_W === 'pirate' && LH_IMG.complete && LH_IMG.naturalWidth) {
+      const lx = 1245, ly = 585, lh = 168, lw = lh * LH_IMG.naturalWidth / LH_IMG.naturalHeight;
+      const lg = ctx.createRadialGradient(lx, ly - lh * 0.92, 4, lx, ly - lh * 0.92, 120);
+      lg.addColorStop(0, 'rgba(255,225,150,' + (0.16 + 0.06 * Math.sin(st.t * 1.6)) + ')');
+      lg.addColorStop(1, 'rgba(255,225,150,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly - lh * 0.92, 120, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.32)';
+      ctx.beginPath(); ctx.ellipse(lx + lw * 0.16, ly + 6, lw * 0.42, lw * 0.14, 0, 0, 7); ctx.fill();
+      try { ctx.drawImage(LH_IMG, lx - lw / 2, ly - lh, lw, lh); } catch (e) { }
+      ctx.fillStyle = 'rgba(4,8,14,.72)';
+      const tn = 'الفنار';
+      ctx.font = '700 12px "Noto Kufi Arabic",Tahoma,sans-serif';
+      const tw = ctx.measureText(tn).width;
+      ctx.fillRect(lx - tw / 2 - 6, ly + 12, tw + 12, 18);
+      ctx.fillStyle = '#dbe7f7'; ctx.textAlign = 'center';
+      ctx.fillText(tn, lx, ly + 25);
+    }
     // npcs
     let lblId = '';
     (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
