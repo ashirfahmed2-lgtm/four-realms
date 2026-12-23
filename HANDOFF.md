@@ -2,7 +2,11 @@
 
 Written for an agent who has never seen this code. Read this before touching anything.
 
-Deadline the user was given: **9:00 AM Cairo**. Judge every change against that.
+Deadline the user was given: **Thursday 24 Dec 2026, 4:00 PM Cairo** (moved from 9 AM). Quality outranks the clock.
+
+LIVE = pass 145 (md5 41723c7bd193ec9031516fa15588b2ba, 503,285 bytes, commit 3103abb2541c). World select rebuilt: painted cards on all four worlds (card_pirate/sword/arcane/martial.webp), all line glyphs removed from cards, four title-screen runes removed, and the screen now fits 844x390 with no scrollbar and no clipped row (extra buttons + the 'hidden ending' line are hidden under max-height:540px via .wExtra). Asset commit 90de6a7ada95 added assets/card_martial.webp.
+LOCAL index.html = identical to live (nothing unpublished).
+
 
 ---
 
@@ -184,3 +188,19 @@ Open items, in priority order (parent's order):
 7. Mission decline line; X close on every panel and notification.
 8. Island water: animated shoreline foam + moving shallows; palm sway.
 9. Searching mission variant; depth in the other three worlds; distinct terrain per island.
+
+## Update - passes 137-142 (2026-12-23 19:40 EET)
+
+Live: pass 142, md5 bcd277b1278be7377f1ad4cda538466f.
+
+- 137: ocean motion - 3 scrolling swell layers, drifting foam streaks, ship bob+roll on the swell,
+  base speed 150 -> 250 (sails +48 each).
+- 138: pirate hero on the deck (FIG2 has NO pirate key - the deck now uses assets/im_73_9eb945e351.webp,
+  the same hero he walks with) and the joystick forced to the LEFT on every screen.
+- 139: the four sea buttons now carry Arabic words: الحكاية / الجزر / انزل / الميناء.
+- 140: minimap moved to the bottom-right so it no longer sits under the joystick.
+- 141-142: the minimap is now a LOCAL RADAR around the ship (window +-1200 world units): island shapes,
+  white arrow at the centre turned to his heading, compass letter.
+
+VERIFY THE SEA THIS WAY (headless cannot): open the live site in the cloud browser, click ابدأ اللعب,
+then كمّل, then the back arrow - that lands on the sea map - and take a screenshot.
