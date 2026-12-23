@@ -30,3 +30,13 @@ See the table in HANDOFF.md. The cheap, visible ones first:
 - Do not add demon content of any kind.
 - Do not publish a build you have not opened yourself at 844x390 and 390x844, then opened again after publishing.
 - Do not widen scope into multiplayer, VR or seasonal content.
+
+## The hero walk sheet already exists (first thing done)
+
+`assets/hero_walk_sheet_v1.png` (also `/downloads/hero_walk_sheet_v1.png`) is a 6-frame side-view walk cycle of the pirate hero on a flat magenta background, generated 23 Dec 2026 with `tools image create --aspect-ratio 4:1 --image-size 2K --model-mode smart`. It is consistent: same design, palette and rim light in all six frames, coat tails and hat feather lagging the motion.
+
+Next steps on it: chroma-key the magenta out, cut the six frames, downscale them to the island hero height (ISL.heroH, 108-118 px), save each frame as its own webp under `assets/`, and drive them from `WALK2.pirate.s` in `index.html` in place of the current painted walk. Then the other directions (u, d) and the attack, hit and death sets, using the same prompt skeleton with only the pose clause changed.
+
+Prompt skeleton that produced it (keep it identical, change only the pose list):
+
+> Character walk-cycle sprite sheet, side view, 6 evenly spaced frames in one horizontal row, painterly mobile-game art in the style of Clash of Clans with anime manhwa shading. Character: a young pirate captain, late teens, warm brown skin, dark curly hair, long deep-red coat with gold trim and brass buttons, white shirt, wide black belt with gold buckle, dark trousers, tall brown boots, black tricorn hat with a red feather, holding a curved sabre in his right hand. Frames show one full walk cycle from the side facing right: contact, down, passing, up, contact opposite, passing opposite, with the coat tails and the hat feather lagging behind the motion. Identical character design, identical palette, identical rim lighting in every frame. Flat pure magenta background, no shadows on the background, no text, no labels, no borders, no frame lines, full body visible head to boots in every frame.
