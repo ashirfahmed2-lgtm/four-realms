@@ -403,42 +403,96 @@ function save() {
 function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); }
 
 /* ---------- sound (generated, no files) ---------- */
-let AC = null;
+let AC = null, MASTER = null, COMP = null, NOISE = null;
 function ac() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
-  if (AC && AC.state === 'suspended') AC.resume();
+  if (AC) {
+    if (!MASTER) {
+      MASTER = AC.createGain(); MASTER.gain.value = 0.85;
+      try {
+        COMP = AC.createDynamicsCompressor();
+        COMP.threshold.value = -15; COMP.knee.value = 20; COMP.ratio.value = 9;
+        COMP.attack.value = 0.003; COMP.release.value = 0.18;
+        MASTER.connect(COMP); COMP.connect(AC.destination);
+      } catch (e) { MASTER.connect(AC.destination); }
+    }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
+  }
   return AC;
 }
-function sfx(kind) {
-  if (!S || !S.settings.sound) return;
-  const c = ac(); if (!c) return;
-  const t = c.currentTime;
-  const map = {
-    tap: [[520, 0.05, 'sine', 0.05]],
-    good: [[660, 0.08, 'triangle', 0.09], [880, 0.1, 'triangle', 0.07]],
-    bad: [[180, 0.16, 'sawtooth', 0.07]],
-    hit: [[130, 0.1, 'square', 0.07], [90, 0.12, 'square', 0.05]],
-    heavy: [[90, 0.18, 'square', 0.09], [60, 0.22, 'sawtooth', 0.06]],
-    gold: [[880, 0.07, 'sine', 0.07], [1320, 0.09, 'sine', 0.05]],
-    win: [[523, 0.1, 'triangle', 0.08], [659, 0.1, 'triangle', 0.08], [784, 0.16, 'triangle', 0.08]],
-    cast: [[440, 0.12, 'sine', 0.06], [660, 0.14, 'sine', 0.05]],
-    block: [[300, 0.07, 'square', 0.05], [520, 0.09, 'triangle', 0.04]],
-    dodge: [[700, 0.06, 'sine', 0.04], [980, 0.07, 'sine', 0.03]],
-    ko: [[220, 0.2, 'sawtooth', 0.08], [140, 0.26, 'square', 0.07], [70, 0.34, 'sine', 0.08]],
-    phase: [[330, 0.1, 'sawtooth', 0.07], [247, 0.12, 'sawtooth', 0.07], [185, 0.2, 'sawtooth', 0.08]],
-    coin: [[1046, 0.05, 'triangle', 0.05], [1568, 0.08, 'triangle', 0.04]],
-    heal: [[523, 0.1, 'sine', 0.05], [784, 0.12, 'sine', 0.05], [1046, 0.14, 'sine', 0.04]]
-  };
-  (map[kind] || map.tap).forEach(([f, d, type, g]) => {
-    const o = c.createOscillator(), gn = c.createGain();
-    o.type = type; o.frequency.value = f;
-    gn.gain.setValueAtTime(0.0001, t);
-    gn.gain.exponentialRampToValueAtTime(g, t + 0.012);
-    gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(gn); gn.connect(c.destination);
-    o.start(t); o.stop(t + d + 0.02);
-  });
+function noiseBuf(c) {
+  if (NOISE) return NOISE;
+  const n = Math.max(1, Math.floor(c.sampleRate * 1.0));
+  const b = c.createBuffer(1, n, c.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  NOISE = b; return b;
 }
+function toneAt(c, t, f0, f1, dur, g, type) {
+  const o = c.createOscillator(), gn = c.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(Math.max(20, f0), t);
+  if (f1 && f1 !== f0) { try { o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); } catch (e) { } }
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, g), t + Math.min(0.02, dur * 0.25));
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(MASTER);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function noiseAt(c, t, f0, f1, dur, g, q, hp) {
+  const s = c.createBufferSource(); s.buffer = noiseBuf(c); s.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = hp ? 'highpass' : 'bandpass';
+  f.Q.value = q || 1.1;
+  f.frequency.setValueAtTime(Math.max(60, f0), t);
+  try { f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + dur); } catch (e) { }
+  const gn = c.createGain();
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, g), t + Math.min(0.012, dur * 0.2));
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(gn); gn.connect(MASTER);
+  s.start(t); s.stop(t + dur + 0.03);
+}
+function sfx(kind) {
+  if (!S || !S.settings || !S.settings.sound) return;
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + 0.001;
+  switch (kind) {
+    case 'slash': noiseAt(c, t, 2600, 700, 0.13, 0.42, 1.2); toneAt(c, t, 190, 70, 0.12, 0.30, 'sine'); noiseAt(c, t, 4200, 3000, 0.04, 0.16, 0.7, true); break;
+    case 'slashHeavy': noiseAt(c, t, 1900, 380, 0.26, 0.46, 1.0); toneAt(c, t, 120, 46, 0.30, 0.42, 'sine'); noiseAt(c, t, 4000, 2400, 0.05, 0.16, 0.7, true); break;
+    case 'crit': noiseAt(c, t, 2100, 340, 0.28, 0.46, 1.0); toneAt(c, t, 124, 44, 0.32, 0.42, 'sine'); toneAt(c, t, 1500, 900, 0.24, 0.14, 'triangle'); break;
+    case 'skill': noiseAt(c, t, 1300, 170, 0.52, 0.40, 0.9); toneAt(c, t, 92, 34, 0.58, 0.46, 'sine'); toneAt(c, t, 340, 80, 0.42, 0.13, 'sawtooth'); break;
+    case 'swing': noiseAt(c, t, 700, 2600, 0.12, 0.16, 0.9); break;
+    case 'block': noiseAt(c, t, 2200, 2000, 0.17, 0.34, 7); noiseAt(c, t, 3400, 3200, 0.13, 0.24, 9); toneAt(c, t, 880, 840, 0.09, 0.12, 'triangle'); break;
+    case 'hurt': noiseAt(c, t, 900, 220, 0.16, 0.34, 0.8); toneAt(c, t, 165, 62, 0.19, 0.34, 'sine'); break;
+    case 'hurtHeavy': noiseAt(c, t, 800, 160, 0.26, 0.38, 0.8); toneAt(c, t, 120, 44, 0.30, 0.38, 'sine'); break;
+    case 'ko': toneAt(c, t, 190, 46, 0.72, 0.34, 'sawtooth'); noiseAt(c, t, 700, 120, 0.66, 0.26, 0.7); toneAt(c, t, 300, 90, 0.5, 0.12, 'sine'); break;
+    case 'win': [523, 659, 784, 1046].forEach(function (f, i) { toneAt(c, t + i * 0.11, f, f, 0.26, 0.24, 'triangle'); }); noiseAt(c, t + 0.33, 3000, 5200, 0.4, 0.07, 0.6, true); break;
+    case 'lose': [392, 330, 262].forEach(function (f, i) { toneAt(c, t + i * 0.16, f, f * 0.98, 0.4, 0.22, 'triangle'); }); toneAt(c, t, 98, 70, 0.7, 0.2, 'sine'); break;
+    case 'cast': toneAt(c, t, 420, 900, 0.22, 0.16, 'sine'); noiseAt(c, t, 600, 2400, 0.28, 0.12, 1.4); break;
+    case 'heavy': noiseAt(c, t, 900, 240, 0.22, 0.20, 0.9); toneAt(c, t, 130, 60, 0.22, 0.22, 'sine'); break;
+    case 'hit': noiseAt(c, t, 1800, 600, 0.14, 0.34, 1.1); toneAt(c, t, 170, 70, 0.14, 0.26, 'sine'); break;
+    case 'tap': toneAt(c, t, 520, 520, 0.05, 0.05, 'sine'); break;
+    case 'good': toneAt(c, t, 660, 660, 0.09, 0.10, 'triangle'); toneAt(c, t + 0.07, 880, 880, 0.12, 0.08, 'triangle'); break;
+    case 'bad': toneAt(c, t, 190, 150, 0.18, 0.10, 'sawtooth'); break;
+    case 'gold': toneAt(c, t, 880, 880, 0.08, 0.09, 'sine'); toneAt(c, t + 0.06, 1320, 1320, 0.1, 0.07, 'sine'); break;
+    case 'coin': toneAt(c, t, 1046, 1046, 0.06, 0.07, 'triangle'); toneAt(c, t + 0.05, 1568, 1568, 0.09, 0.06, 'triangle'); break;
+    case 'heal': [523, 784, 1046].forEach(function (f, i) { toneAt(c, t + i * 0.08, f, f, 0.18, 0.09, 'sine'); }); break;
+    case 'wave': noiseAt(c, t, 300, 1600, 0.75, 0.40, 0.75); toneAt(c, t, 88, 52, 0.7, 0.30, 'sine'); noiseAt(c, t + 0.2, 2400, 800, 0.4, 0.18, 0.9); toneAt(c, t + 0.05, 150, 60, 0.5, 0.16, 'triangle'); break;
+    case 'splash': noiseAt(c, t, 2400, 700, 0.3, 0.36, 0.7, true); toneAt(c, t, 880, 620, 0.1, 0.10, 'sine'); toneAt(c, t + 0.07, 1320, 900, 0.12, 0.08, 'sine'); break;
+    case 'dodge': noiseAt(c, t, 900, 2200, 0.14, 0.12, 1.2); break;
+    case 'phase': toneAt(c, t, 330, 180, 0.3, 0.14, 'sawtooth'); noiseAt(c, t, 500, 1400, 0.4, 0.12, 0.8); break;
+    default: toneAt(c, t, 520, 520, 0.05, 0.05, 'sine');
+  }
+}
+/* browsers block audio until the first real gesture: unlock on any touch/click so the first attack is heard */
+try {
+  const _unlockAudio = function () {
+    const c = ac();
+    if (c && c.state === 'suspended') { try { c.resume(); } catch (e) { } }
+  };
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, _unlockAudio, { passive: true }); });
+} catch (e) { }
 function haptic(ms) { try { if (S && S.settings.haptics && navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { } }
 
 /* ---------- toast ---------- */
@@ -1682,10 +1736,10 @@ function encFight(st, boss, second) {
   const bal = duelBalance(pmax, pdmg, band, boss);
   if (second) { bal.hp = Math.round(bal.hp * 1.2); bal.dmg = Math.round(bal.dmg * 1.1); }
   const cfg = boss
-    ? { world: 'pirate', name: bossName(it, foe) + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: BOSS_STYLES[it.i % BOSS_STYLES.length],
+    ? { world: 'pirate', name: bossName(it, foe) + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'تسونامي', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: BOSS_STYLES[it.i % BOSS_STYLES.length],
       style2: BOSS_STYLES[(it.i + 1) % BOSS_STYLES.length],
       phase2Line: 'الزعيم غيّر أسلوبه — بقى ' + STYLE_AR[BOSS_STYLES[(it.i + 1) % BOSS_STYLES.length]] + ' — خد بالك' }
-    : { world: 'pirate', name: (second ? 'دعم ' + foe.gang : foe.gang) + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: second ? 'الدعم وصل' : 'انزل عليهم', skills: duelSkillsFor('pirate') };
+    : { world: 'pirate', name: (second ? 'دعم ' + foe.gang : foe.gang) + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'تسونامي', line: second ? 'الدعم وصل' : 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
     if (boss) { solveEnc(); return; }
     if (!second && band >= 3 && !st.wave2) { st.wave2 = true; st.phase = 'thugs2'; }
@@ -4637,7 +4691,7 @@ const DUEL_ENEMY_LOOK = {
   guardian: { bs: 1.07, acc: 'shield', trim: '#f2c15c' }
 };
 const DUEL_MOVE_SETS = {
-  pirate: ['ضربة مزدوجة', 'زفير الشراع'],
+  pirate: ['ضربة مزدوجة', 'نفَس البحر'],
   sword: ['قطع مزدوج', 'الضربة الأخيرة'],
   martial: ['كومبو سريع', 'الضربة القاضية'],
   arcane: ['تعويذة مزدوجة', 'الطلقة الأخيرة']
@@ -4813,10 +4867,10 @@ function duelStep(d, dt) {
     if (d.eAct.heavy && !blocked) d.flash = 0.45;
     d.sparks.push({ x: d.px, y: 0.52, t: performance.now(), kind: blocked ? 'block' : 'hit' });
     d.slashes = d.slashes || [];
-    if (!blocked) d.slashes.push({ x: d.px, y: 0.43, t: performance.now(), dir: 1, kind: d.eAct.heavy ? 'heavy' : 'light' });
+    if (!blocked) d.slashes.push({ x: d.px, y: 0.40, t: performance.now(), dir: 1, kind: d.eAct.heavy ? 'heavy' : 'light' });
     d.pops.push({ x: d.px, y: 0.34, txt: '-' + dmg, t: performance.now(), col: '#ff8a8a' });
     const hp = $('#dPhp'); if (hp) hp.style.width = clamp(100 * d.php / d.pmax, 0, 100) + '%';
-    sfx(blocked ? 'tap' : (d.eAct.heavy ? 'heavy' : 'hit')); haptic(blocked ? 5 : 18);
+    sfx(blocked ? 'block' : (d.eAct.heavy ? 'hurtHeavy' : 'hurt')); haptic(blocked ? 5 : 18);
     if (d.php <= 0) duelEnd(d, false);
   }
   // player impact handled in dLight etc.
@@ -4825,6 +4879,21 @@ function duelStep(d, dt) {
   d.eKnock = Math.max(0, (d.eKnock || 0) - dt * 55);
   d.flash = Math.max(0, (d.flash || 0) - dt * 2.6);
   d.sparks = d.sparks.filter(s => performance.now() - s.t < 420);
+  if (d.waves && d.waves.length) {
+    const nowW = performance.now();
+    d.waves.forEach(w => {
+      if (!w.hit && nowW - w.t > 430) {
+        w.hit = 1;
+        d.sparks.push({ x: d.ex, y: 0.46, t: nowW, kind: 'water' });
+        d.ripples = d.ripples || []; d.ripples.push({ x: d.ex, y: 0.66, t: nowW });
+        d.eKnock = Math.min(64, (d.eKnock || 0) + 22);
+        d.shake = Math.max(d.shake || 0, 6);
+        sfx('splash');
+      }
+    });
+    d.waves = d.waves.filter(w => nowW - w.t < 1000);
+    d.ripples = (d.ripples || []).filter(r => nowW - r.t < 700);
+  }
   d.slashes = (d.slashes || []).filter(s => performance.now() - s.t < 320);
   d.pops = d.pops.filter(s => performance.now() - s.t < 900);
   if (d.lungeT) {
@@ -4862,22 +4931,23 @@ function duelPlayerHit(d, mult, label) {
   d.combo = (nowH - (d.comboT || 0) < 2400) ? (d.combo || 0) + 1 : 1;
   d.comboT = nowH;
   d.slashes = d.slashes || [];
-  d.slashes.push({ x: d.ex, y: 0.43, t: nowH, dir: -1, kind: crit ? 'crit' : (mult >= 2 ? 'heavy' : 'light') });
+  d.slashes.push({ x: d.ex, y: 0.40, t: nowH, dir: -1, kind: crit ? 'crit' : (mult >= 2 ? 'heavy' : 'light') });
   const hp = $('#dEhp'); if (hp) hp.style.width = clamp(100 * d.ehp / d.emax, 0, 100) + '%';
   try { duelLog('<b>أنت</b>: ' + (label || 'ضربة') + ' -' + dmg + (crit ? ' (قوية)' : '')); } catch (e) {}
-  sfx('good'); haptic(12);
+  sfx(label === 'مهارة' ? 'skill' : (crit ? 'crit' : (mult >= 2 ? 'slashHeavy' : 'slash'))); haptic(12);
   if (label) duelMsg(label + (crit ? ' — إصابة قوية!' : ''));
   if (d.ehp <= 0) duelEnd(d, true);
 }
 ACT.dLight = () => {
   const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
   d.pAct = { type: 'light', t0: performance.now(), dur: 380 }; d.cd = 340;
+  sfx('swing');
   setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 1, 'ضربة'); }, 150);
 };
 ACT.dHeavy = () => {
   const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
   d.pAct = { type: 'heavy', t0: performance.now(), dur: 620 }; d.cd = 900;
-  sfx('heavy');
+  sfx('heavy'); haptic(8);
   setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, 2.1, 'ضربة قوية'); }, 320);
 };
 ACT.dBlock = () => {
@@ -4888,7 +4958,12 @@ ACT.dBlock = () => {
 ACT.dSkill = () => {
   const d = duel; if (!d || d.phase !== 'fight' || d.cd > 0) return;
   d.pAct = { type: 'skill', t0: performance.now(), dur: 780 }; d.cd = 1600;
-  sfx('cast');
+  if (d.world === 'pirate') {
+    const nowS = performance.now();
+    d.waves = d.waves || [];
+    for (let k = 0; k < 3; k++) d.waves.push({ t: nowS + k * 175, k: k, hit: 0 });
+    sfx('wave');
+  } else sfx('cast');
   duelMsg(d.cfg.skillName || 'مهارة');
   setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, d.cfg.skillMult || 2.8, 'مهارة'); }, 430);
 };
@@ -5363,9 +5438,9 @@ function duelDraw(ctx, d) {
     if (a <= 0) return;
     const x = s.x * W, y = s.y * H;
     ctx.globalAlpha = a;
-    ctx.strokeStyle = s.kind === 'block' ? '#9fd0ff' : '#ffe9a8'; ctx.lineWidth = 2;
+    ctx.strokeStyle = s.kind === 'water' ? '#9fe8ff' : (s.kind === 'block' ? '#9fd0ff' : '#ffe9a8'); ctx.lineWidth = 2;
     for (let k = 0; k < 7; k++) {
-      const ang = k / 7 * 6.283 + s.t * 0.01, r = (1 - a) * 26;
+      const ang = k / 7 * 6.283 + s.t * 0.01, r = (1 - a) * (s.kind === 'water' ? 42 : 26);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -5378,6 +5453,56 @@ function duelDraw(ctx, d) {
     ctx.fillText(p.txt, p.x * W, p.y * H - (1 - a) * 26);
     ctx.globalAlpha = 1;
   });
+  // tsunami (pirate skill «تسونامي»)
+  (d.waves || []).forEach(w => {
+    const p = (now - w.t) / 700;
+    if (p < 0 || p > 1.1) return;
+    const q = Math.min(1, p);
+    const e = 1 - Math.pow(1 - q, 2.4);
+    const x0 = d.px * W, x1 = d.ex * W;
+    const cx = x0 + (x1 - x0) * e;
+    const cy = H * 0.47 + w.k * 13;
+    const rw = W * (0.17 + 0.04 * w.k), rh = H * 0.10 + w.k * 6;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, 1 - Math.max(0, p - 0.7) / 0.4) * 0.95;
+    const grd = ctx.createLinearGradient(cx - rw, cy - rh, cx + rw, cy + rh);
+    grd.addColorStop(0, 'rgba(70,180,245,0.35)');
+    grd.addColorStop(0.45, 'rgba(150,238,255,0.9)');
+    grd.addColorStop(1, 'rgba(40,130,200,0.45)');
+    // translucent water body under the crest
+    const body = ctx.createLinearGradient(0, cy - rh * 1.4, 0, cy + rh * 1.1);
+    body.addColorStop(0, 'rgba(130,228,255,0.72)');
+    body.addColorStop(0.55, 'rgba(60,170,225,0.32)');
+    body.addColorStop(1, 'rgba(18,80,140,0.05)');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(cx - rw, cy + rh * 0.55);
+    ctx.quadraticCurveTo(cx - rw * 0.45, cy - rh * 1.5, cx, cy - rh * 0.15);
+    ctx.quadraticCurveTo(cx + rw * 0.45, cy + rh * 0.75, cx + rw, cy + rh * 0.2);
+    ctx.lineTo(cx + rw, cy + rh * 1.25);
+    ctx.lineTo(cx - rw, cy + rh * 1.25);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = grd; ctx.lineWidth = 9 + w.k * 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(cx, cy, rw, rh, -0.1, Math.PI * 1.14, Math.PI * 1.86); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,253,255,0.95)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rw * 0.96, rh * 0.92, -0.1, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+    ctx.fillStyle = 'rgba(232,251,255,0.9)';
+    for (let i = 0; i < 5; i++) {
+      const aa = Math.PI * (1.16 + i * 0.16);
+      ctx.beginPath(); ctx.arc(cx + Math.cos(aa) * rw, cy + Math.sin(aa) * rh * 1.15 - 3, 1.8 + (i % 2) * 1.4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  });
+  // ripple rings on the deck
+  (d.ripples || []).forEach(rp => {
+    const a = 1 - (now - rp.t) / 700;
+    if (a <= 0) return;
+    ctx.globalAlpha = a * 0.55;
+    ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2.5;
+    const rr = (1 - a) * W * 0.17;
+    ctx.beginPath(); ctx.ellipse(rp.x * W, rp.y * H, rr, rr * 0.32, 0, 0, 7); ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
   // slash arcs
   (d.slashes || []).forEach(sl => {
     const a = 1 - (now - sl.t) / 280;
@@ -5386,14 +5511,20 @@ function duelDraw(ctx, d) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(sl.dir * (1.15 - (1 - a) * 1.9));
-    ctx.globalAlpha = a * 0.95;
+    ctx.globalAlpha = Math.min(1, a * 1.25);
     ctx.lineCap = 'round';
+    ctx.shadowColor = sl.kind === 'crit' ? 'rgba(255,214,120,0.9)' : 'rgba(190,230,255,0.85)';
+    ctx.shadowBlur = 18 * a;
     const col = sl.kind === 'crit' ? 'rgba(255,224,140,' : (sl.kind === 'heavy' ? 'rgba(255,196,120,' : 'rgba(232,246,255,');
     for (let k = 0; k < 3; k++) {
-      ctx.strokeStyle = col + (0.85 - k * 0.22) * a + ')';
-      ctx.lineWidth = (5.5 - k * 1.5) * a + 1;
-      ctx.beginPath(); ctx.arc(0, 0, 44 - k * 7, -1.0 + k * 0.06, 1.0 - k * 0.06); ctx.stroke();
+      ctx.strokeStyle = col + (0.95 - k * 0.22) * a + ')';
+      ctx.lineWidth = (11 - k * 3) * a + 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 62 - k * 9, -1.35 + k * 0.08, 1.35 - k * 0.08); ctx.stroke();
     }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * a) + ')';
+    ctx.lineWidth = 3.5 * a + 0.5;
+    ctx.beginPath(); ctx.arc(0, 0, 58, -1.2, 1.2); ctx.stroke();
     ctx.restore(); ctx.globalAlpha = 1;
   });
   // combo counter
