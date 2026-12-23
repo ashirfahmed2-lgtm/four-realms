@@ -7242,9 +7242,10 @@ let ISL_W = 'pirate', islTarget = 'pirate';
 function islState() {
   const p = P();
   if (!p.areas) p.areas = {};
-  if (!p.areas[ISL_W]) p.areas[ISL_W] = ISL_W === 'pirate' ? { q: 0, net: 0, crate: 0, seen: 0 } : { q: 0, got: 0, seen: 0 };
-  if (ISL_W === 'pirate' && !p.isl) p.isl = p.areas.pirate;
-  return p.areas[ISL_W];
+  const KEY = ISL_W === 'pirate' ? ('pirate_' + (p.islNow || 0)) : ISL_W;
+  if (!p.areas[KEY]) p.areas[KEY] = ISL_W === 'pirate' ? { q: 0, net: 0, crate: 0, seen: 0 } : { q: 0, got: 0, seen: 0 };
+  if (ISL_W === 'pirate' && !p.isl) p.isl = p.areas[KEY];
+  return p.areas[KEY];
 }
 let islStop = null, islNear = null;
 VIEWS.island = {
@@ -7689,6 +7690,8 @@ function startIsland() {
       ctx.fillStyle = (n.role === 'foe' || n.kind === 'fight') ? '#ff8a95' : (seen ? '#8ea6bf' : '#ffd766'); ctx.font = '800 15px Tahoma,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(seen ? '✓' : (n.kind === 'fight' ? '⚔' : '!'), n.x, n.y - 91 + bob);
       if (n.crowd && n.id !== lblId) { ctx.restore(); return; }
+      const syLbl = (n.y - st.cam.y) * zoom + H / 2;
+      if (syLbl - 100 < 34) { ctx.restore(); return; }
       ctx.fillStyle = 'rgba(4,8,14,.72)'; ctx.font = '700 12px "Noto Kufi Arabic",Tahoma,sans-serif';
       const tw = ctx.measureText(n.n).width;
       ctx.fillRect(n.x - tw / 2 - 6, n.y + 12, tw + 12, 18);
