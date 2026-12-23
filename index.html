@@ -131,6 +131,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .fighters{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:calc(24px + var(--safe-t)) 12px 10px;position:relative}
 .fighters:before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;opacity:.15;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8eefb' stroke-linecap='round'><path d='M5.5 18.5L18 6' stroke-width='1.6'/><path d='M18.5 18.5L6 6' stroke-width='1.6'/><path d='M4 15.5l4 4M20 15.5l-4 4' stroke-width='1.2'/><circle cx='12' cy='12' r='1.1' fill='%23e8eefb' stroke='none'/></svg>") center/contain no-repeat}
 .battle.sea .fighters:before{display:none}
+#sbScene{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+.battle.sea .log,.battle.sea .fighters,.battle.sea .timing,.battle.sea .actions{position:relative;z-index:2}
 .battle.sea{background:radial-gradient(circle at 50% 18%,#16324a,#08131f 58%,#04070d 100%)}
 .battle.sea:before{content:"";position:absolute;left:-25%;right:-25%;top:44%;height:130px;pointer-events:none;opacity:.55;
   background:repeating-linear-gradient(180deg,transparent 0 16px,rgba(47,211,195,.10) 16px 18px,rgba(232,238,251,.05) 18px 19px,transparent 19px 34px)}
@@ -1603,6 +1605,7 @@ function startSeaBattle(cfg) {
   const base = 8 + p.ship.cannons * 4 + p.stats.skill * 1.1;
   openFull(
     '<div class="battle sea">' +
+    '<canvas id="sbScene"></canvas>' +
     '<div class="log" id="sbLog">معركة بحرية</div>' +
     '<div class="fighters">' +
     '<div class="fighter" id="sbEwrap"><div class="avatar" style="border-color:#ff5d6c">🏴‍☠️</div><div class="info"><div class="nm">' + esc(cfg.name) + ' <span class="tag red">نطاق ' + (cfg.band || 1) + '</span></div>' +
@@ -1616,14 +1619,102 @@ function startSeaBattle(cfg) {
     '</div>'
   );
   const marker = $('#sbMarker'), ewrap = $('#sbEwrap'), pwrap = $('#sbPwrap'), etxt = $('#sbEtxt'), ptxt = $('#sbPtxt'), slog = $('#sbLog');
-  let raf = 0, last = performance.now();
+  let raf = 0, last = performance.now(), tt = 0;
+  st.balls = []; st.recoil = 0; st.eFlash = 0;
   const speed = 55 + (cfg.band || 1) * 9;
+  const cv = $('#sbScene'), sctx = cv ? cv.getContext('2d') : null;
+  function sceneResize() {
+    if (!cv) return;
+    const DPR = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.clientWidth || 360, H = cv.clientHeight || 400;
+    cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    st.sw = W; st.sh = H;
+  }
+  function ship(ctx, x, y, dir, col, sail, bob, rec) {
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(dir, 1);
+    ctx.translate(rec, 0);
+    // hull
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(-34, 0); ctx.lineTo(30, 0); ctx.lineTo(22, 12); ctx.lineTo(-26, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillRect(-24, 2, 46, 3);
+    // mast + sail
+    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -44); ctx.stroke();
+    ctx.fillStyle = sail;
+    ctx.beginPath(); ctx.moveTo(1, -40); ctx.lineTo(26, -12); ctx.lineTo(1, -8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-1, -36); ctx.lineTo(-18, -14); ctx.lineTo(-1, -10); ctx.closePath(); ctx.fill();
+    // flag
+    ctx.fillStyle = '#f2c14e';
+    ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(10, -40); ctx.lineTo(0, -36); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawScene(dt) {
+    if (!sctx) return;
+    const W = st.sw || 360, H = st.sh || 400;
+    const skyH = H * 0.46;
+    const g = sctx.createLinearGradient(0, 0, 0, skyH);
+    g.addColorStop(0, '#122a44'); g.addColorStop(1, '#1d4560');
+    sctx.fillStyle = g; sctx.fillRect(0, 0, W, skyH);
+    const sg = sctx.createLinearGradient(0, skyH, 0, H);
+    sg.addColorStop(0, '#123246'); sg.addColorStop(1, '#04101a');
+    sctx.fillStyle = sg; sctx.fillRect(0, skyH, W, H - skyH);
+    // moon
+    sctx.fillStyle = 'rgba(220,235,255,.5)';
+    sctx.beginPath(); sctx.arc(W * 0.78, skyH * 0.34, Math.min(W, H) * 0.045, 0, 7); sctx.fill();
+    // waves
+    sctx.strokeStyle = 'rgba(120,220,220,.16)'; sctx.lineWidth = 1.4;
+    for (let i = 0; i < 7; i++) {
+      const yy = skyH + 8 + i * (H - skyH) / 7;
+      sctx.beginPath();
+      for (let x = -10; x < W + 10; x += 12) {
+        const off = Math.sin((x * 0.05) + tt * (0.8 + i * 0.12) + i) * 2.4;
+        if (x === -10) sctx.moveTo(x, yy + off); else sctx.lineTo(x, yy + off);
+      }
+      sctx.stroke();
+    }
+    const bob1 = Math.sin(tt * 1.6) * 2.6, bob2 = Math.sin(tt * 1.5 + 1.4) * 2.6;
+    const lineY = skyH + (H - skyH) * 0.42;
+    // enemy on the right, player on the left
+    ship(sctx, W * 0.74, lineY - 6, -1, '#4a1522', '#ff5d6c', bob2, -st.eFlash * 6);
+    ship(sctx, W * 0.26, lineY + 10, 1, '#0f3a3a', '#2fd3c3', bob1, st.recoil * 8);
+    // cannonballs
+    st.balls.forEach(function (b) {
+      b.t += dt;
+      const p = Math.min(1, b.t / 0.55);
+      const x = b.x0 + (b.x1 - b.x0) * p;
+      const y = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 26;
+      sctx.fillStyle = '#ffe9a8';
+      sctx.beginPath(); sctx.arc(x, y, 3, 0, 7); sctx.fill();
+    });
+    st.balls = st.balls.filter(function (b) { return b.t < 0.6; });
+    // muzzle flashes
+    function burst(x, y, a, col) {
+      const bg = sctx.createRadialGradient(x, y, 0, x, y, 16);
+      bg.addColorStop(0, col.replace('ALPHA', (a * 0.9).toFixed(2)));
+      bg.addColorStop(1, col.replace('ALPHA', '0'));
+      sctx.fillStyle = bg;
+      sctx.beginPath(); sctx.arc(x, y, 16, 0, 7); sctx.fill();
+    }
+    if (st.recoil > 0.02) burst(W * 0.26 + 40, lineY + 4 + bob1, st.recoil, 'rgba(255,233,168,ALPHA)');
+    if (st.eFlash > 0.02) burst(W * 0.74 - 40, lineY - 10 + bob2, st.eFlash, 'rgba(255,93,108,ALPHA)');
+  }
+  sceneResize();
+  window.addEventListener('resize', sceneResize);
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    tt += dt;
+    st.recoil = Math.max(0, st.recoil - dt * 3);
+    st.eFlash = Math.max(0, st.eFlash - dt * 3);
     st.m += st.dir * speed * dt;
     if (st.m >= 100) { st.m = 100; st.dir = -1; }
     if (st.m <= 0) { st.m = 0; st.dir = 1; }
     if (marker) marker.style.right = (100 - st.m) + '%';
+    try { drawScene(dt); } catch (e) {}
     raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame(loop);
@@ -1639,7 +1730,7 @@ function startSeaBattle(cfg) {
     if (st.php <= 0) lose();
   }, Math.max(900, 2500 - (cfg.band || 1) * 130));
 
-  function cleanup() { cancelAnimationFrame(raf); clearInterval(interval); battleStop = null; }
+  function cleanup() { cancelAnimationFrame(raf); clearInterval(interval); window.removeEventListener('resize', sceneResize); battleStop = null; }
   function lose() {
     if (st.over) return; st.over = true; cleanup();
     p.ship.hp = 10;
@@ -1662,6 +1753,8 @@ function startSeaBattle(cfg) {
     if (st.over) return;
     const dist = Math.abs(st.m - st.zc);
     st.shots++;
+    st.recoil = 1;
+    if (st.sw) st.balls.push({ t: 0, x0: st.sw * 0.26 + 30, y0: (st.sh * 0.46) + (st.sh - st.sh * 0.46) * 0.42 + 4, x1: st.sw * 0.74 - 20, y1: (st.sh * 0.46) + (st.sh - st.sh * 0.46) * 0.42 - 4 });
     if (dist > st.zw) {
       if (slog) slog.textContent = 'الطلقة طارت في الماء!';
       sfx('bad'); return;
@@ -1671,6 +1764,7 @@ function startSeaBattle(cfg) {
     const d = Math.round(base * factor * dmgBonus);
     st.hits++;
     st.ehp -= d;
+    st.eFlash = 1;
     if (etxt) etxt.textContent = Math.max(0, st.ehp) + ' من ' + st.emax;
     if (ewrap) {
       ewrap.classList.remove('hitflash'); void ewrap.offsetWidth; ewrap.classList.add('hitflash');
