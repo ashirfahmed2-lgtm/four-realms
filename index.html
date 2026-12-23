@@ -3989,14 +3989,18 @@ function startDuel(cfg) {
     pops: [], sparks: [], t: 0, over: false, raf: 0, timer: null
   };
   duel = d;
+  const FALLBACK_NAME = { pirate: 'قرصان غريب', sword: 'مبارز غريب', martial: 'مقاتل غريب', arcane: 'ساحر غريب' };
+  const rawName = (cfg && cfg.name != null) ? String(cfg.name).trim() : '';
+  const enemyName = (rawName && rawName !== 'undefined' && rawName !== 'null') ? rawName : (FALLBACK_NAME[world] || 'خصم');
+  cfg.name = enemyName;
   const o = $('#overlay');
   o.className = 'duelWrap';
   o.innerHTML =
     '<canvas class="duelCv" id="duelCv"></canvas>' +
     '<div class="duelHud">' +
       '<div class="dside"><div class="dname">' + esc(S.profile && S.profile.name ? S.profile.name : 'إنت') + '</div>' +
-        '<div class="dbar"><i id="dPhp" style="width:100%;background:' + look.glow + '"></i></div></div>' +
-      '<div class="dside right"><div class="dname">' + esc(cfg.name) + (cfg.boss ? ' <span class="tag red">زعيم</span>' : '') +
+        '<div class="dbar"><i id="dPhp" style="width:100%;background:#2fd3c3"></i></div></div>' +
+      '<div class="dside right"><div class="dname">' + esc(enemyName) + (cfg.boss ? ' <span class="tag red">زعيم</span>' : '') +
         (duelStyle(cfg) ? ' <span class="tag">' + duelStyle(cfg).n + '</span>' : '') + '</div>' +
         '<div class="dbar"><i id="dEhp" style="width:100%;background:#ff5d6c"></i></div></div>' +
     '</div>' +
@@ -4619,6 +4623,22 @@ function fixGlyphs(root) {
   hits.forEach(function (t) {
     const v = stripEmoji(t.nodeValue);
     if (v) t.nodeValue = v; else if (t.parentNode) t.parentNode.removeChild(t);
+  });
+  // never show raw undefined / null / NaN to a player
+  const w2 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const bad = [];
+  let b2;
+  while ((b2 = w2.nextNode())) {
+    if (b2.parentNode && b2.parentNode.closest && b2.parentNode.closest('svg,script,style')) continue;
+    if (/undefined|\bnull\b|NaN/.test(b2.nodeValue || '')) bad.push(b2);
+  }
+  bad.forEach(function (t) {
+    t.nodeValue = t.nodeValue
+      .replace(/undefined/gi, '')
+      .replace(/\bnull\b/gi, '')
+      .replace(/NaN/g, '0')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
   });
 }
 
