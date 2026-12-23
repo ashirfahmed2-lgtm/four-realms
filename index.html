@@ -97,7 +97,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .mapHud{position:absolute;top:calc(6px + var(--safe-t));right:8px;left:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none;z-index:3}
 .mapHud .pill,.mapHud .iconbtn{pointer-events:auto}
 #minimap{position:absolute;bottom:calc(12px + var(--safe-b));left:10px;width:86px;height:86px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.75);z-index:3}
-#joystick{position:absolute;bottom:calc(14px + var(--safe-b));right:14px;width:118px;height:118px;border-radius:50%;
+#joystick{position:absolute;bottom:calc(14px + var(--safe-b));left:14px;width:118px;height:118px;border-radius:50%;
   border:1px solid rgba(255,255,255,.14);background:radial-gradient(circle,rgba(47,211,195,.10),rgba(4,12,20,.35));z-index:4;touch-action:none}
 #joyKnob{position:absolute;width:48px;height:48px;border-radius:50%;left:35px;top:35px;background:radial-gradient(circle at 35% 30%,#6ff3e6,#178f86);box-shadow:0 0 18px rgba(47,211,195,.5)}
 #dockBtn{position:absolute;bottom:calc(150px + var(--safe-b));right:auto;left:50%;transform:translateX(-50%);z-index:4;max-width:78vw;font-size:13px;padding:10px 16px}
@@ -1314,7 +1314,7 @@ function startSea() {
       ctx.drawImage(SHIP_IMG, -sw / 2, -sh / 2, sw, sh);
       ctx.restore();
     }
-    const heroIm = (FIG2.pirate && FIG2.pirate.p) || null;
+    const heroIm = (PIRATE_HERO_IMG && PIRATE_HERO_IMG.complete && PIRATE_HERO_IMG.naturalWidth) ? PIRATE_HERO_IMG : ((FIG2.pirate && FIG2.pirate.p) || null);
     if (heroIm && heroIm.complete && heroIm.naturalWidth) {
       const hh = 68, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
       ctx.drawImage(heroIm, -hw / 2, 12, hw, hh);
@@ -6853,6 +6853,7 @@ Object.keys(ATK_SRC).forEach(function (w) { ATK_IMG[w] = {}; Object.keys(ATK_SRC
 const SHIP_IMG = new Image(); SHIP_IMG.src = 'assets/im_68_6099cd33c3.webp';
 const WATER_IMG = new Image(); WATER_IMG.src = 'assets/sea_water.webp';
 const LH_IMG = new Image(); LH_IMG.src = 'assets/landmark_lighthouse.webp';
+const PIRATE_HERO_IMG = new Image(); PIRATE_HERO_IMG.src = 'assets/im_73_9eb945e351.webp';
 const ISLE_IMG2 = [1, 2, 3, 4].map(function (i) { const im = new Image(); im.src = 'assets/isle_' + i + '.webp'; return im; });
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   const pair = (look.world && FIG2[look.world] && FIG2[look.world].p && FIG2[look.world].p.complete && FIG2[look.world].p.naturalWidth) ? FIG2[look.world] : (look.world === 'pirate' ? FIG_IMG : null);
