@@ -481,6 +481,9 @@ body.portrait-lock #rot{display:flex}
   .wExtra{display:none!important}
   .scroll{overflow:hidden}
 }
+/* no visible scrollbars anywhere: the thumb is chrome the game never shows */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
 </style>
 </head>
 <body>
@@ -2822,7 +2825,7 @@ VIEWS.sword = {
 function swordPathScreen() {
   return '<div class="screen"><div class="scroll" style="padding-top:calc(28px + var(--safe-t))">' +
     '<div class="center"><div class="big" style="color:#ff5d6c">عالم عشائر السيوف</div>' +
-    '<p class="sub">أربع عشائر، سيف واحد، وترتيب لازم تكسره. مفيش شياطين هنا — كل خصمك إنسان بيحمل سيف زي سيفك.</p></div>' +
+    '<p class="sub">أربع عشائر، سيف واحد، وترتيب لازم تكسره. كل خصمك بيحمل سيف زي سيفك، والنزال بيحكمه الانضباط مش الحظ.</p></div>' +
     '<div class="card" style="margin-top:16px;border-color:#3b6ea8"><h3>🗡 طريق الإنسان</h3>' +
     '<div class="muted">تتعلم السيف في عشيرة، تعدّي اختبارات الرتب، وتقنياتك بتتقوّى بالانضباط. قوتك من التدريب مش من الدم.</div>' +
     '<button class="btn primary block" style="margin-top:10px" data-act="swPath" data-p="human">أختار طريق الإنسان</button></div>' +
@@ -3125,7 +3128,7 @@ function swLose() {
 ACT.swDone = () => { swFight = null; closeSheet(); refresh(); };
 
 /* ============================================================
-   WORLD 3 — MARTIAL ARENA  (عالم المصارعة الحرة)
+   WORLD 3 — MARTIAL ARENA  (عالم فنون القتال)
    ============================================================ */
 const MA_SCHOOLS = [
   { id: 'boxing', n: 'الملاكمة', ic: '🥊', d: 'لكمات سريعة · سرعة عالية واستنزاف للخصم', w: 'بتحب تضرب بسرعة وبعدين تنسحب', p: { speed: 2, stamina: 1 } },
@@ -3151,7 +3154,7 @@ VIEWS.martial = {
   tpl() {
     const w = MA();
     if (!w.school) return martialSchoolScreen();
-    return fieldTpl('martial', 'المصارعة', '<button class="iconbtn" data-act="goArea" data-w="martial" title="الحلبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></button>');
+    return fieldTpl('martial', 'فنون القتال', '<button class="iconbtn" data-act="goArea" data-w="martial" title="الحلبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></button>');
   },
   mount() { if (MA().school) startField('martial'); }
 };
@@ -3162,7 +3165,7 @@ function cardPick(act, id, name, desc) {
     '</button>';
 }
 function martialSchoolScreen() {
-  let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
+  let html = '<div class="screen">' + topbar('عالم فنون القتال', 'toWorlds') + '<div class="scroll">' +
     '<p class="muted" style="margin:0 0 8px">اختَر مدرستك — الاختيار نهائي ومش بيتغير.</p><div class="grid2">';
   MA_SCHOOLS.forEach(s => {
     html += cardPick('maSchool', s.id, s.n, s.d);
@@ -3182,7 +3185,7 @@ ACT.maSchool = el => {
 function martialHomeScreen() {
   const w = MA(), s = MA_SCHOOLS.find(x => x.id === w.school);
   const t = MA_TIERS[Math.min(4, w.tier)];
-  let html = '<div class="screen">' + topbar('المصارعة', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="martial">📖</button>') + '<div class="scroll">';
+  let html = '<div class="screen">' + topbar('فنون القتال', 'toWorlds', '<button class="iconbtn" data-act="openStory" data-w="martial">📖</button>') + '<div class="scroll">';
   html += '<div class="card"><div class="spread"><div><h3 style="margin:0">' + s.ic + ' ' + esc(s.n) + '</h3>' +
     '<div class="muted">' + w.wins + ' انتصار · المستوى ' + w.lvl + '</div></div><span class="tag gold">' + esc(t.n) + '</span></div>' +
     '<div style="margin-top:10px">' + bar('hp', w.hp, w.max) + '<div class="muted" style="margin-top:4px">الصحة ' + w.hp + '/' + w.max + '</div>' +
@@ -3381,7 +3384,7 @@ const MA_MISSIONS = [
 ];
 ACT.maMissions = () => {
   const w = MA();
-  let html = '<h2>📜 مهام المصارعة</h2><p class="sub">' + Object.keys(w.missions).length + ' من 10</p><div class="list">';
+  let html = '<h2>📜 مهام فنون القتال</h2><p class="sub">' + Object.keys(w.missions).length + ' من 10</p><div class="list">';
   MA_MISSIONS.forEach((m, i) => {
     const done = !!w.missions[m.id], pr = m.pr(w), ok = pr[0] >= pr[1];
     html += '<div class="item" style="flex-wrap:wrap"><div class="g"><b>' + (i + 1) + '. ' + esc(m.t) + '</b><span>' + esc(m.d) + '</span>' +
@@ -4173,7 +4176,7 @@ const INTROS = {
     ]
   },
   martial: {
-    name: 'المصارعة الحرة', glyph: '🥊', color: '#ff9b3d', sub: 'اسم في الحلبة',
+    name: 'فنون القتال', glyph: '🥊', color: '#ff9b3d', sub: 'ست مدارس وقبضة واحدة',
     lines: [
       { t: 'الحلبة مش مكان، الحلبة ذكرى بتتكرر. نفس الضربة، نفس الصوت، نفس اللحظة اللي بيسيب فيها الخصم الأرض.' },
       { t: 'في الأول كانوا ست مدارس، وكل مدرسة كانت فاكرة إنها الأقوى، وكل واحدة كانت صح في حاجة واحدة بس.' },
@@ -4758,7 +4761,7 @@ ACT.openSettings = () => {
     '<div class="grid2">' +
     '<button class="btn sm" data-act="openHelp" data-w="pirate">القراصنة</button>' +
     '<button class="btn sm" data-act="openHelp" data-w="sword">السيوف</button>' +
-    '<button class="btn sm" data-act="openHelp" data-w="martial">المصارعة</button>' +
+    '<button class="btn sm" data-act="openHelp" data-w="martial">فنون القتال</button>' +
     '<button class="btn sm" data-act="openHelp" data-w="arcane">السحر</button></div></div>' +
     '<div class="card"><h3>عن اللعبة</h3><div class="muted">THE FOUR REALMS — نسخة 1.0. أربع عوالم بنظم لعب مختلفة، بدون صور خارجية وبدون إنترنت. النهاية الكبرى (حكاية الأبطال الخمسة) لسه مقفولة في النسخة دي.</div></div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
@@ -4900,7 +4903,7 @@ VIEWS.worlds = {
       '<div class="worldgrid">' +
       tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + (p.bounty || 0).toLocaleString('en-US') + ' مكافأة</span>', 'enterPirate', p.entered) +
       tile('sword', 'sword', 'عشائر السيوف', 'عشائر ونزالات ليلية', '<span>' + (sw.path ? 'طريق السيف' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword', sw.entered) +
-      tile('martial', 'martial', 'المصارعة الحرة', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial', ma.entered) +
+      tile('martial', 'martial', 'فنون القتال', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial', ma.entered) +
       tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane', ar.entered) +
       '</div>' +
       '<div class="grid2 wExtra" style="margin-top:12px">' +
@@ -5019,12 +5022,46 @@ ACT.openStory = el => {
   }).join('') + '</div>';
   if (!nx0) html += '<div class="card" style="margin-top:10px"><div class="muted" style="line-height:1.9">خلصت كل فصول العالم ده. اللي جاي مش هنا.</div></div>';
   html += '<button class="btn block" style="margin-top:10px" data-act="replayIntro" data-w="' + w + '">📖 افتح مقدمة العالم</button>';
+  html += docBlocks(w);
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
   html += '<button class="btn block ghost" style="margin-top:10px" data-act="closeSheet">رجوع</button>';
   openSheet(html);
 };
 
+/* ---------- the document: five heroes, per-world power system, three endings ---------- */
+const HEROES = [
+  { n: 'لوكاس', r: 'المحارب' },
+  { n: 'ليون', r: 'الحكيم' },
+  { n: 'دانيال', r: 'المغامر' },
+  { n: 'ميكائيل', r: 'الظل' },
+  { n: 'سامي', r: 'المنقذ' }
+];
+const POWERS = {
+  pirate: ['القوة', 'المهارة', 'الأسلحة', 'الأسطورة'],
+  sword: ['السيف', 'الدم', 'الانضباط'],
+  martial: ['القوة', 'السرعة', 'التحمل', 'التقنية'],
+  arcane: ['القوة', 'الماء', 'النار', 'الرياح', 'الأرض', 'البرق', 'الظل', 'النور']
+};
+const ENDINGS = [
+  { n: 'نهاية البطل', h: 'تخلّص العالم وانت اللي وقفت في الآخر لوحدك' },
+  { n: 'نهاية المحقق', h: 'تجمع كل الخيوط وتوصل للسر قبل ما حد يوصله' },
+  { n: 'نهاية الأسطورة', h: 'الخمسة يتجمعوا والقصة تكمل من غيرك' }
+];
+function docBlocks(w) {
+  let h = '';
+  h += '<div class="card" style="margin-top:10px;border-color:#3b6ea8"><h3>الخمسة · السر القديم</h3>' +
+    '<div class="muted" style="line-height:1.9;margin-bottom:8px">في زمن بعيد اجتمع خمسة أبطال على سر واحد، وكل واحد فيهم شاف حاجة في العوالم الأربعة محدش شافها. الحقيقة الكاملة لسه ما اتكشفتش.</div>' +
+    '<div class="list">' + HEROES.map(x => '<div class="item"><div class="g"><b>' + esc(x.n) + '</b><span>' + esc(x.r) + '</span></div></div>').join('') + '</div></div>';
+  const pw = POWERS[w] || [];
+  if (pw.length) {
+    h += '<div class="card" style="margin-top:10px"><h3>نظام القوة في العالم ده</h3><div class="chips">' +
+      pw.map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div></div>';
+  }
+  h += '<div class="card" style="margin-top:10px"><h3>النهايات الثلاثة</h3>' +
+    '<div class="list">' + ENDINGS.map(x => '<div class="item" style="opacity:.62"><div class="g"><b>' + esc(x.n) + '</b><span>' + esc(x.h) + ' — لسه مقفولة</span></div></div>').join('') + '</div></div>';
+  return h;
+}
 /* ---------- short how-to-play per world ---------- */
 const HELP = {
   pirate: [
