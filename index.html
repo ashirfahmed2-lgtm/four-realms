@@ -2418,11 +2418,10 @@ function swClan() { const w = SW(); if (!w.clan) return null; return SW_HUMAN_CL
 VIEWS.sword = {
   tpl() {
     const w = SW();
-    if (!w.path) return swordPathScreen();
     if (!w.clan) return swordClanScreen();
     return fieldTpl('sword', 'السيوف', '<button class="iconbtn" data-act="goArea" data-w="sword" title="المعبد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></button>');
   },
-  mount() { if (SW().path && SW().clan) startField('sword'); }
+  mount() { if (!SW().path) { SW().path = 'human'; SW().entered = true; save(); } if (SW().clan) startField('sword'); }
 };
 function swordPathScreen() {
   return '<div class="screen"><div class="scroll" style="padding-top:calc(28px + var(--safe-t))">' +
@@ -2443,8 +2442,8 @@ ACT.swPath = el => {
 function swordClanScreen() {
   const w = SW();
   const list = SW_HUMAN_CLANS;
-  let html = '<div class="screen">' + topbar('اختر عشيرتك', 'swBackPath') + '<div class="scroll">' +
-    '<p class="muted">أربع عشائر، ولكل واحدة ضربة سيف خاصة بتتفتح لما تتشحن (4 ضربات عادية). الاختيار نهائي في v1.</p><div class="list">';
+  let html = '<div class="screen">' + topbar('اختر عشيرتك', 'toWorlds') + '<div class="scroll">' +
+    '<p class="muted">عشيرة واحدة، ضربة سيف خاصة. الاختيار نهائي في v1.</p><div class="list">';
   list.forEach(c => {
     html += '<div class="item"><div class="g"><b>عشيرة ' + esc(c.n) + '</b><span>' + esc(c.d) + '</span></div>' +
       '<button class="btn sm" data-act="swClan" data-id="' + c.id + '">انضم</button></div>';
@@ -2759,13 +2758,12 @@ VIEWS.martial = {
 };
 function martialSchoolScreen() {
   let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted">اختَر مدرستك. كل مدرسة بتديك إحصاءات مختلفة وأسلوب قتال مختلف. مفيش تغيير بعد الاختيار.</p><div class="list">';
+    '<p class="muted">اختَر مدرستك — إحصاءات وأسلوب قتال مختلف. مفيش تغيير بعد الاختيار.</p><div class="list">';
   MA_SCHOOLS.forEach(s => {
-    html += '<div class="item"><div class="g"><b>' + s.ic + ' ' + esc(s.n) + '</b><span>' + esc(s.d) + '</span>' +
-      (s.w ? '<span class="muted" style="display:block;opacity:.8;margin-top:3px">الأنسب لو: ' + esc(s.w) + '</span>' : '') + '</div>' +
+    html += '<div class="item"><div class="g"><b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div>' +
       '<button class="btn sm" data-act="maSchool" data-id="' + s.id + '">اختار</button></div>';
   });
-  html += '</div><div class="muted" style="margin-top:10px;line-height:1.9;opacity:.85">بعد ما تختار: بتتحرك بالجويستيك، و«الحلبة» بتفتح النزال — واللياقة هي اللي بتحكم.</div></div></div>';
+  html += '</div></div></div>';
   return html;
 }
 ACT.maSchool = el => {
@@ -3042,13 +3040,12 @@ VIEWS.arcane = {
 };
 function arcaneAcademyScreen() {
   let html = '<div class="screen">' + topbar('عالم علماء السحر', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted">السحر هنا علم: بتختار طاقة وشكل واستخدام، وبعدين تختبر التعويذة في المختبر. الأكاديمية بتديك ميزة دائمة.</p><div class="list">';
+    '<p class="muted">الأكاديمية بتديك ميزة دائمة على التعاويذ.</p><div class="list">';
   AR_ACADEMIES.forEach(a => {
-    html += '<div class="item"><div class="g"><b>' + a.ic + ' ' + esc(a.n) + '</b><span>' + esc(a.d) + '</span>' +
-      (a.w ? '<span class="muted" style="display:block;opacity:.8;margin-top:3px">الأنسب لو: ' + esc(a.w) + '</span>' : '') + '</div>' +
+    html += '<div class="item"><div class="g"><b>' + esc(a.n) + '</b><span>' + esc(a.d) + '</span></div>' +
       '<button class="btn sm" data-act="arAcad" data-id="' + a.id + '">سجّل</button></div>';
   });
-  html += '</div><div class="muted" style="margin-top:10px;line-height:1.9;opacity:.85">بعد ما تسجّل: بتتحرك بالجويستيك، و«المختبر» بتختبر فيه تعويذة، و«حلبة النزال» بتحطها في اختبار حقيقي.</div></div></div>';
+  html += '</div></div></div>';
   return html;
 }
 ACT.arAcad = el => {
