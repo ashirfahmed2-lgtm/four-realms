@@ -957,7 +957,7 @@ function startSea() {
     const now = nw;
     if (sea.battleCool > 0) sea.battleCool -= dt;
     sea.t += dt;
-    const sp = 150 + p.ship.sails * 32;
+    const sp = 250 + p.ship.sails * 48;
     let vx = 0, vy = 0;
     if (sea.joy.active) { vx = sea.joy.x; vy = sea.joy.y; sea.target = null; }
     else if (sea.target) {
@@ -1068,6 +1068,37 @@ function startSea() {
         tint.addColorStop(0, 'rgba(3,18,26,.42)'); tint.addColorStop(0.5, 'rgba(3,14,22,.30)'); tint.addColorStop(1, 'rgba(2,8,14,.55)');
         ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H);
       }
+    }
+    // living ocean: three swell layers scrolling at different speeds and directions
+    for (let L = 0; L < 3; L++) {
+      const spd = 9 + L * 11, amp = 4.5 + L * 2.2, gap = 74 - L * 14;
+      const dir = L === 1 ? -1 : 1;
+      const off = (sea.t * spd) % gap;
+      ctx.lineWidth = 2.6 - L * 0.6;
+      for (let k = -1; k < Math.ceil(H / gap) + 1; k++) {
+        const ly = k * gap + off * dir + (L * 23);
+        if (ly < -40 || ly > H + 40) continue;
+        ctx.strokeStyle = 'rgba(150,235,225,' + (0.05 + L * 0.022).toFixed(3) + ')';
+        ctx.beginPath();
+        for (let x = -30; x <= W + 30; x += 30) {
+          const yy = ly + Math.sin(x * 0.011 + sea.t * (1.1 + L * 0.5) + L * 2.1 + camx * 0.006 * dir) * amp;
+          if (x === -30) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+    }
+    // foam streaks drifting with the swell
+    for (let k = 0; k < 26; k++) {
+      const fy0 = ((k * 61 + sea.t * (14 + (k % 4) * 6)) % (H + 80)) - 40;
+      const fx0 = ((hash('fm' + k) % 1000) / 1000) * W + Math.sin(sea.t * 0.8 + k) * 18;
+      const fl2 = 0.05 + 0.05 * Math.sin(sea.t * 2 + k * 1.3);
+      if (fl2 <= 0.02) continue;
+      ctx.strokeStyle = 'rgba(226,255,250,' + fl2.toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx0 - 16, fy0);
+      ctx.quadraticCurveTo(fx0, fy0 - 5, fx0 + 16, fy0);
+      ctx.stroke();
     }
     // band rings around the sea's centre
     const ccx = (SEA_SIZE / 2 - camx) * zoom + W / 2, ccy = (SEA_SIZE / 2 - camy) * zoom + H / 2;
@@ -1236,9 +1267,12 @@ function startSea() {
     }
     // ship + hero standing on deck (his chosen hero, drawn upright, never rotated)
     const sx = W / 2, sy = H / 2;
-    const bob = Math.sin(sea.t * 1.8) * 1.6;
+    const swell = Math.sin(sea.t * 1.25);
+    const bob = swell * 3.4 + Math.sin(sea.t * 2.6 + 1.1) * 0.9;
+    const roll = Math.sin(sea.t * 1.25 + 0.7) * 0.045 + Math.sin(sea.t * 0.6) * 0.012;
     ctx.save();
     ctx.translate(sx, sy + bob);
+    ctx.rotate(roll);
     const shipGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, 70);
     shipGlow.addColorStop(0, 'rgba(242,193,78,.18)'); shipGlow.addColorStop(1, 'rgba(242,193,78,0)');
     ctx.fillStyle = shipGlow; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill();
