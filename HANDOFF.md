@@ -1,5 +1,18 @@
 # THE FOUR REALMS — handoff
 
+## START HERE: art generation through Google AI
+
+Ahmed has saved his **Google account login in the vault**, for exactly one purpose: generating game art through Google's AI tools (**AI Studio and Gemini**). He asked for this connection himself, so it is authorised for that use.
+
+Use it through the vault, never by asking him for anything. The first thing generated from it is **the hero's walk cycle** — idle, walk in each direction, attack, hit, death — at high resolution, frames cut, loaded as a sprite sequence under `assets/`. That is the frame-by-frame animation the Mobile Legends / Clash of Clans bar needs. After the hero: island NPC sets, then enemies, then the ship and props.
+
+Rules for generated art:
+- Generate only what the game needs.
+- Keep one prompt skeleton, one palette and one lighting setup across a set, so frames match.
+- Check every generated frame by eye before it goes into the build. One bad frame in a cycle is more visible than no frame at all.
+- Load frames as separate files under `assets/`, never inline base64.
+- Clip it: a few seconds of the hero walking from the side, turning, settling to idle, recorded from the canvas with ffmpeg, handed over with the pass report.
+
 Written Wednesday 23 December 2026, ~10:55 PM Cairo, by the build agent.
 
 ## The date
