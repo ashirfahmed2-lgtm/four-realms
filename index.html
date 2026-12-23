@@ -97,7 +97,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 #seaCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .mapHud{position:absolute;top:calc(6px + var(--safe-t));right:8px;left:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none;z-index:3}
 .mapHud .pill,.mapHud .iconbtn{pointer-events:auto}
-#minimap{position:absolute;bottom:calc(12px + var(--safe-b));right:10px;width:86px;height:86px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.75);z-index:3}
+#minimap{position:absolute;bottom:calc(12px + var(--safe-b));right:10px;width:112px;height:112px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.75);z-index:3}
 #joystick{position:absolute;bottom:calc(14px + var(--safe-b));left:14px;width:118px;height:118px;border-radius:50%;
   border:1px solid rgba(255,255,255,.14);background:radial-gradient(circle,rgba(47,211,195,.10),rgba(4,12,20,.35));z-index:4;touch-action:none}
 #joyKnob{position:absolute;width:48px;height:48px;border-radius:50%;left:35px;top:35px;background:radial-gradient(circle at 35% 30%,#6ff3e6,#178f86);box-shadow:0 0 18px rgba(47,211,195,.5)}
@@ -1330,21 +1330,21 @@ function startSea() {
     // minimap
     const mm = $('#minimap');
     if (mm && !mm.__init) {
-      mm.width = 172; mm.height = 172; mm.__init = true;
+      mm.width = 224; mm.height = 224; mm.__init = true;
     }
     if (mm) {
       const c2 = mm.getContext('2d');
-      c2.clearRect(0, 0, 172, 172);
+      c2.clearRect(0, 0, 224, 224);
       // sea
-      const sg = c2.createRadialGradient(86, 86, 10, 86, 86, 120);
+      const sg = c2.createRadialGradient(112, 112, 12, 112, 112, 160);
       sg.addColorStop(0, '#0d3b4a'); sg.addColorStop(1, '#06202c');
-      c2.fillStyle = sg; c2.fillRect(0, 0, 172, 172);
+      c2.fillStyle = sg; c2.fillRect(0, 0, 224, 224);
       // faint swell lines so it reads as water, not a panel
       c2.strokeStyle = 'rgba(120,220,215,.10)'; c2.lineWidth = 1;
-      for (let k = 0; k < 7; k++) {
-        const yy = 18 + k * 22;
+      for (let k = 0; k < 9; k++) {
+        const yy = 20 + k * 24;
         c2.beginPath();
-        for (let x = 0; x <= 172; x += 20) {
+        for (let x = 0; x <= 224; x += 20) {
           const y2 = yy + Math.sin(x * 0.05 + k * 1.4) * 2.6;
           if (x === 0) c2.moveTo(x, y2); else c2.lineTo(x, y2);
         }
@@ -1352,9 +1352,9 @@ function startSea() {
       }
       // islands as real little shapes
       for (const it of isl) {
-        const px = (it.x / SEA_SIZE) * 164 + 4, py = (it.y / SEA_SIZE) * 164 + 4;
+        const px = (it.x / SEA_SIZE) * 212 + 6, py = (it.y / SEA_SIZE) * 212 + 6;
         const done = p.solved[it.i];
-        const rr = 3.2 + (it.band ? 0.5 : 0);
+        const rr = 4.4 + (it.band ? 0.7 : 0);
         c2.save();
         c2.translate(px, py);
         c2.beginPath(); c2.ellipse(0, 0.6, rr + 1.1, rr * 0.62 + 0.9, 0, 0, 7);
@@ -1368,20 +1368,21 @@ function startSea() {
         c2.restore();
       }
       // ship as an arrow pointing where he faces
-      const px = (p.pos.x / SEA_SIZE) * 164 + 4, py = (p.pos.y / SEA_SIZE) * 164 + 4;
+      const px = (p.pos.x / SEA_SIZE) * 212 + 6, py = (p.pos.y / SEA_SIZE) * 212 + 6;
       const hd = (sea.heading || -Math.PI / 2);
       c2.save();
       c2.translate(px, py);
       c2.rotate(hd + Math.PI / 2);
-      c2.beginPath(); c2.moveTo(0, -7); c2.lineTo(5, 6); c2.lineTo(0, 3.2); c2.lineTo(-5, 6); c2.closePath();
+      c2.beginPath(); c2.arc(0, 0, 9, 0, 7); c2.fillStyle = 'rgba(255,255,255,.16)'; c2.fill();
+      c2.beginPath(); c2.moveTo(0, -9); c2.lineTo(6.4, 7.5); c2.lineTo(0, 4); c2.lineTo(-6.4, 7.5); c2.closePath();
       c2.fillStyle = '#ffffff'; c2.fill();
       c2.strokeStyle = 'rgba(10,20,30,.85)'; c2.lineWidth = 1; c2.stroke();
       c2.restore();
       // compass
       c2.fillStyle = 'rgba(200,240,235,.75)'; c2.font = '700 11px Tahoma,sans-serif'; c2.textAlign = 'center';
-      c2.fillText('ش', 86, 13);
+      c2.fillText('ش', 112, 16);
       if (sea.target) {
-        const tx = (sea.target.x / SEA_SIZE) * 164 + 4, ty = (sea.target.y / SEA_SIZE) * 164 + 4;
+        const tx = (sea.target.x / SEA_SIZE) * 212 + 6, ty = (sea.target.y / SEA_SIZE) * 212 + 6;
         c2.strokeStyle = '#f2c14e'; c2.lineWidth = 1.4; c2.beginPath(); c2.arc(tx, ty, 7, 0, 7); c2.stroke();
       }
     }
