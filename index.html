@@ -853,6 +853,23 @@ function startSea() {
       ctx.fill();
       ctx.strokeStyle = done ? '#4ade80' : BAND_COLOR[it.band];
       ctx.lineWidth = 1.6; ctx.stroke();
+      // sand dunes + a wet shadow so the island reads as land, not a flat blob
+      ctx.fillStyle = done ? 'rgba(200,240,190,.20)' : 'rgba(150,210,195,.14)';
+      ctx.beginPath(); ctx.ellipse(sx - r * 0.28, sy + r * 0.04, r * 0.44, r * 0.24, -0.3, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx + r * 0.30, sy - r * 0.12, r * 0.30, r * 0.17, 0.22, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(8,24,28,.30)';
+      ctx.beginPath(); ctx.ellipse(sx + r * 0.08, sy + r * 0.44, r * 0.24, r * 0.10, 0, 0, 7); ctx.fill();
+      if (seen || done) {
+        // hut and a short dock
+        const hx = sx + r * 0.30, hy = sy - r * 0.02, hs = Math.max(6, r * 0.34);
+        ctx.fillStyle = 'rgba(74,50,32,.92)'; ctx.fillRect(hx - hs * 0.5, hy - hs * 0.35, hs, hs * 0.62);
+        ctx.beginPath(); ctx.moveTo(hx - hs * 0.72, hy - hs * 0.34); ctx.lineTo(hx, hy - hs * 0.96);
+        ctx.lineTo(hx + hs * 0.72, hy - hs * 0.34); ctx.closePath();
+        ctx.fillStyle = 'rgba(126,74,48,.95)'; ctx.fill();
+        ctx.fillStyle = 'rgba(242,193,78,.55)'; ctx.fillRect(hx - hs * 0.12, hy - hs * 0.14, hs * 0.24, hs * 0.24);
+        ctx.strokeStyle = 'rgba(150,120,80,.65)'; ctx.lineWidth = Math.max(1.2, r * 0.05);
+        ctx.beginPath(); ctx.moveTo(sx - r * 0.08, sy + r * 0.48); ctx.lineTo(sx - r * 0.42, sy + r * 0.95); ctx.stroke();
+      }
       if (seen || done) {
         ctx.strokeStyle = 'rgba(140,235,175,.62)'; ctx.lineWidth = Math.max(1.2, r * 0.07);
         for (let q = 0; q < 3; q++) {
