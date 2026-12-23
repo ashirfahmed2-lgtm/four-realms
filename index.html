@@ -1209,6 +1209,13 @@ const ARC_TALK = {
   stranger: ['أنا بدور على ناس عندها إيمان. مش هتفهم، ومش مهم.', 'الراجل الغريب ده وعد الناس بحياة تانية، ومشي بيهم في نص الليل.'],
   dive: ['الحطام ده مش بتاع أهل الجزيرة. إحنا اللي لقيناه، يبقى بتاعنا.', 'الغواصين بيسرقوا حطام أجدادنا ويبيعوه في المرسى اللي جنب.']
 };
+const BOSS_STYLES = ['brute', 'duelist', 'guardian', 'trickster'];
+const STYLE_AR = { brute: 'بطيء وثقيل', duelist: 'سريع', guardian: 'مدافع', trickster: 'مراوغ' };
+const BOSS_TITLE = ['أبو المرجان', 'الظل', 'حديدة', 'الغريق', 'صقر الشعاب', 'الأخضر', 'ذو الوشاح الأحمر',
+  'أبو ناب', 'العمود', 'عاصفة الليل', 'الأعور', 'قرش المينا', 'السيف المكسور', 'الجبل', 'أبو ريشة'];
+function bossName(it, foe) {
+  return foe.boss + ' «' + BOSS_TITLE[it.i % BOSS_TITLE.length] + '»';
+}
 const ARC_FOE = {
   rescue: { gang: 'قطاع الطرق', boss: 'رئيس القطاع', why: 'خدوا أهل الجزيرة رهائن وبيطلبوا فدية' },
   chase: { gang: 'طاقم مركب معادي', boss: 'قبطان المركب', why: 'بيربطوا المراكب في المرسى وبياخدوا نص الغنيمة' },
@@ -1235,11 +1242,11 @@ function encBody(it, st) {
       '<button class="btn ghost block" style="margin-top:8px" data-act="encGo" data-c="loot">خد الغنيمة وروح للزعيم</button>';
   }
   if (st.phase === 'boss') {
-    return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا وباب الجزيرة اتفتح. جوه مستنيك ' + esc(foe.boss) + '، ومش هيسيبك تاخد حاجة من غير نزال.</div>' +
+    return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا وباب الجزيرة اتفتح. جوه مستنيك ' + esc(bossName(it, foe)) + '، ومش هيسيبك تاخد حاجة من غير نزال.</div>' +
       '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="boss">واجه ' + esc(foe.boss) + '</button>';
   }
   const talk = ARC_TALK[st.type] || ARC_TALK.rescue;
-  return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(foe.boss) + '.</div>' +
+  return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(bossName(it, foe)) + '.</div>' +
     '<div class="say villain">' + esc(talk[0]) + '</div>' +
     '<div class="say hero">' + esc(talk[1]) + '</div>' +
     '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5' + (band >= 3 ? ' · الجزيرة دي ليها دعم جاي من المرسى' : '') + '</div>' +
@@ -1276,9 +1283,9 @@ function encFight(st, boss, second) {
   const bal = duelBalance(pmax, pdmg, band, boss);
   if (second) { bal.hp = Math.round(bal.hp * 1.2); bal.dmg = Math.round(bal.dmg * 1.1); }
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5],
-      style2: band >= 3 ? 'duelist' : 'brute',
-      phase2Line: band >= 3 ? 'الزعيم رمى الدرع وبقى بيهجم بسرعة — خد بالك' : 'الزعيم اتغيّر — بقى أسرع' }
+    ? { world: 'pirate', name: bossName(it, foe) + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: BOSS_STYLES[it.i % BOSS_STYLES.length],
+      style2: BOSS_STYLES[(it.i + 1) % BOSS_STYLES.length],
+      phase2Line: 'الزعيم غيّر أسلوبه — بقى ' + STYLE_AR[BOSS_STYLES[(it.i + 1) % BOSS_STYLES.length]] + ' — خد بالك' }
     : { world: 'pirate', name: (second ? 'دعم ' + foe.gang : foe.gang) + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: second ? 'الدعم وصل' : 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
     if (boss) { solveEnc(); return; }
