@@ -7117,6 +7117,18 @@ const AMBUSH = {
   martial: [{ n: 'ملاكم متوحش', hp: 140, d: 11 }, { n: 'ثور المدينة', hp: 155, d: 12 }, { n: 'بطل سابق', hp: 220, d: 14, boss: 1 }],
   arcane: [{ n: 'شبح التعاويذ', hp: 135, d: 12 }, { n: 'حجر حي', hp: 165, d: 11 }, { n: 'ساحر منشق', hp: 225, d: 15, boss: 1 }]
 };
+const QTPL = {
+  sword: ['وصّل رسالة لـ{npc}','اسأل {npc} عن تمرين السيف','اضرب {num} ضربة في الساحة مع {npc}','اجمع {num} أزهار من حوالين المعبد لـ{npc}','كلم {npc} عند {place}','خد {num} ذهب من {npc}','اسأل {npc} عن العشيرة'],
+  martial: ['ساعد فقرا المدينة: وصّل {num} ذهب لـ{npc}','طور قوتك: {num} تدريب مع {npc}','نزّل قطة من الشجرة وكلم {npc}','كلم {npc} عند {place}','تحدى {npc} في الحلبة','اجمع {num} لفافة تمرين لـ{npc}','وصّل ميه لـ{npc}'],
+  arcane: ['اقرأ تعويذة {num} مع {npc}','اسأل {npc} عن البلورة','كلم {npc} في {place}','اجمع {num} بلورة لـ{npc}','اسأل {npc} عن الأبراج'],
+  pirate: ['وصّل رسالة لـ{npc}','هات {num} صندوق من الشط لـ{npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ{npc}']
+};
+const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
+const TOWERS = [
+  { id: 't0', n: 'برج النور', rich: 1 }, { id: 't1', n: 'برج الرمل', rich: 1 }, { id: 't2', n: 'برج الحديد', rich: 1 },
+  { id: 't3', n: 'برج القمر', rich: 1 }, { id: 't4', n: 'برج الريح', rich: 1 }, { id: 't5', n: 'برج النار', rich: 1 },
+  { id: 't6', n: 'برج الزجاج', rich: 1 }, { id: 't7', n: 'برج الصدأ', rich: 0 }
+];
 const AREA_SKILL = { pirate: { skillName: 'تسونامي', skillKind: 'wave' }, sword: { skillName: 'سيف السماء', skillKind: 'sky' }, martial: { skillName: 'قبضة الجبل', skillKind: 'plum' }, arcane: { skillName: 'نور النجوم', skillKind: 'light' } };
 let ISL_W = 'pirate', islTarget = 'pirate';
 function islState() {
@@ -7133,7 +7145,7 @@ VIEWS.island = {
     return '<div class="screen"><div id="islWrap">' +
       '<canvas id="islCanvas"></canvas>' +
       '<button class="islBack" data-act="goBackWorld">&#8592;</button>' +
-      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span></div>' +
+      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span><span class="pill">مهام <b id="islDoneN">' + islDone() + '</b></span></div>' +
       '<div class="islObj" id="islObj"><span class="islArrow" id="islArrow">&#9650;</span><span id="islObjTxt">بتحرك...</span></div>' +
       '<div class="islTip" id="islTip">امشي بالعصاية · المهمة بتفتح لوحدها لما توصل</div>' +
       '<div id="islJoy" class="islJoy"><div id="islKnob" class="islKnob"></div></div>' +
@@ -7142,6 +7154,12 @@ VIEWS.island = {
   },
   mount() { startIsland(); }
 };
+function islDone() {
+  const s = islState();
+  let c = 0;
+  Object.keys(s.crowd || {}).forEach(k => { if (s.crowd[k] >= 1) c++; });
+  return c;
+}
 function islQuestLabel() {
   const s = islState();
   if (ISL_W !== 'pirate') {
@@ -7163,7 +7181,7 @@ ACT.goPirate = () => { if (islStop) { cancelAnimationFrame(islStop); islStop = n
 function startIsland() {
   ISL_W = islTarget || 'pirate';
   ISL = AREAS[ISL_W] || AREAS.pirate;
-  const WORLD = ISL.world;
+  const WORLD = ISL.world || (ISL_W === 'pirate' ? 'pirate' : ISL_W);
   const IMG = {
     map: ISL_W === 'pirate' ? ISL_IMG.map : AREA_IMG[ISL_W],
     hero: ISL_W === 'pirate' ? ISL_IMG.hero : (FIG2[WORLD] || {}).p,
@@ -7176,8 +7194,21 @@ function startIsland() {
   const gen = (window.__islGen = (window.__islGen || 0) + 1);
   const s = islState();
   if (!s.crowd) s.crowd = {};
+  if (WORLD === 'arcane' && !s.msg) {
+    s.msg = 1; save();
+    setTimeout(function () {
+      try { islSheet('أكاديمية النجوم', '«لا تأخذ بالشكل، فأحياناً البالون المزين أسرعهم انفجار.»<br><span class="sub">ثمانية أبراج. سبعة فيهم فلوس وقوة، وواحد شكله أضعفهم — وهو أقواهم.</span>', [{ k: 'close', t: 'فهمت', p: 1 }]); } catch (e) { }
+    }, 900);
+  }
   const CROWD = (function () {
     const names = CROWD_NAMES[WORLD] || [], L = ISL.land, out = [];
+    if (WORLD === 'arcane') {
+      for (let i = 0; i < TOWERS.length; i++) {
+        const a = -Math.PI / 2 + i * (Math.PI * 2 / TOWERS.length), r = 0.72;
+        out.push({ id: 'tw' + i, n: TOWERS[i].n, tower: i, x: L.cx + Math.cos(a) * L.rx * r, y: L.cy + Math.sin(a) * L.ry * r, kind: 'talk', tint: (i * 19) % 40, crowd: 1 });
+      }
+      return out;
+    }
     const CA = ISL.crowdArea;
     for (let i = 0; i < names.length; i++) {
       const a = -Math.PI * 0.94 + (i / Math.max(1, names.length - 1)) * Math.PI * 1.88;
@@ -7207,7 +7238,22 @@ function startIsland() {
     n.y = clamp(n.y, SAFE.y0, SAFE.y1);
   });
   const ALL_NPCS = ISL.npcs.concat(CROWD);
+  function npcByIndex(i) { return CROWD[((i % CROWD.length) + CROWD.length) % CROWD.length]; }
+  function questOf(n) {
+    const lv = s.crowd[n.id] || 0, i = Math.max(0, CROWD.indexOf(n));
+    const t = QTPL[WORLD] || QTPL.sword, tpl = t[(i + lv) % t.length];
+    const target = npcByIndex(i * 7 + 3 + lv);
+    const place = (QPLACE[WORLD] || QPLACE.sword)[(i + lv) % 4];
+    const num = 2 + ((i * 3 + lv) % 7);
+    return { lv: lv, target: target, text: tpl.replace(/\{npc\}/g, target.n).replace(/\{place\}/g, place).replace(/\{num\}/g, num) };
+  }
+  function questDone() { let c = 0; CROWD.forEach(n => { if ((s.crowd[n.id] || 0) >= 1) c++; }); return c; }
   function areaTarget() {
+    if (s.active && CROWD.length) {
+      const tg = CROWD.find(x => x.id === s.active.target);
+      if (tg && !s.crowd[tg.id]) return tg;
+      s.active = null;
+    }
     const items = ISL.items || [];
     const it = id => items.find(x => x.id === id);
     if (ISL_W === 'pirate') {
@@ -7255,10 +7301,36 @@ function startIsland() {
   function arrive(n) {
     if (n.crowd && s.crowd[n.id]) return;
     if (n.kind === 'fight') { s.crowd[n.id] = 1; save(); fightNpc(n.n, 170, 12, 60, 30); return; }
+    if (n.crowd && n.tower !== undefined) {
+      const tw = TOWERS[n.tower], p = P();
+      if (!s.crowd[n.id]) {
+        s.crowd[n.id] = 1; p.gold += tw.rich ? 120 : 60; gainXP(WORLD, tw.rich ? 40 : 25); save(); sfx('gold');
+      }
+      if (tw.rich) {
+        islSheet(n.n, 'أنا من أغنى أبراج الأكاديمية وأقواهم — بس مش أنا اللي تخاف منه. خد 120 ذهب، ودوّر على البرج اللي شكله أضعف.', [{ k: 'close', t: 'تمام', p: 1 }]);
+      } else {
+        s.bossFight = 1;
+        islSheet(n.n, 'شكلي مش مبهر، صح؟ كلهم بيعدّوا من جنبي ومحدش بيسأل. عايز تشوف قوتي الحقيقية؟', [{ k: 'fight', t: 'اتحارب معايا', p: 1 }, { k: 'close', t: 'مش دلوقتي' }]);
+      }
+      return;
+    }
     if (n.crowd) {
-      s.crowd[n.id] = 1; const p = P(); p.gold += 25; gainXP(WORLD, 12); save(); sfx('gold');
-      const lines = ['أهلًا يا بطل. خد دي حاجة بسيطة تفيدك في الطريق.', 'إنت اللي الناس بتتكلم عنه؟ خد 25 ذهب وكمّل.', 'خد بالك من اللي جاي — الطريق لسه طويل.'];
-      islSheet(n.n, lines[n.n.length % 3], [{ k: 'close', t: 'تمام', p: 1 }]);
+      if (s.active && s.active.target === n.id && !s.crowd[n.id]) {
+        const from = CROWD.find(x => x.id === s.active.from);
+        s.crowd[n.id] = 1; s.active = null;
+        const p = P(); p.gold += 45; gainXP(WORLD, 22); save(); sfx('win');
+        islSheet(n.n, 'وصلت! ' + (from ? from.n : 'صاحبك') + ' قاللي إنك جاي. خد 45 ذهب، وارجع له عشان يديك مهمة تانية.', [{ k: 'close', t: 'تمام', p: 1 }]);
+        return;
+      }
+      if (!s.crowd[n.id]) {
+        const q = questOf(n);
+        s.active = { from: n.id, target: q.target.id, text: q.text };
+        s.crowd[n.id] = 0.5; save(); sfx('cast');
+        islSheet(n.n, 'محتاج خدمة: ' + q.text + '.', [{ k: 'close', t: 'هعملها', p: 1 }]);
+        return;
+      }
+      const q2 = questOf(n);
+      islSheet(n.n, 'المهمة اللي بعدها: ' + q2.text + '.', [{ k: 'close', t: 'تمام', p: 1 }]);
       return;
     }
     sfx('cast'); islTalk(n);
@@ -7336,6 +7408,8 @@ function startIsland() {
     const moved = Math.hypot(st.vx, st.vy) * dt;
     if (moved > 2) st.dist = (st.dist || 0) + moved;
     if (st.dist > 820 && !duel && !sheetOpen && st.intro > 3) { st.dist = 0; if (Math.random() < 0.62) ambush(); }
+    const dn = $('#islDoneN');
+    if (dn) { const v = String(questDone()); if (dn.textContent !== v) dn.textContent = v; }
     const tipEl = $('#islTip');
     if (tipEl) tipEl.style.opacity = st.t > 8 ? '0' : '1';
     const objTxt = $('#islObjTxt'), objArr = $('#islArrow');
@@ -7348,6 +7422,8 @@ function startIsland() {
     try{draw(now);}catch(e){window.__islErr=String(e&&e.message||e);}
     islStop = requestAnimationFrame(frame);
   }
+  window.__areaInfo = function () { return { crowd: CROWD.map(function (n) { return { id: n.id, n: n.n, x: Math.round(n.x), y: Math.round(n.y) }; }), active: s.active || null, done: questDone(), obj: (function () { const t = areaTarget(); return t && t.n; })() }; };
+  window.__areaGo = function (x, y) { st.x = x; st.y = y; st.lastId = ''; };
   window.__areaFrame = function () { try { frame(); } catch (e) { window.__islErr = String(e && e.message || e); } };
   function draw(now) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -7526,6 +7602,15 @@ ACT.islAct = () => {
 ACT.islChoose = el => {
   const k = el.dataset.k, s = islState();
   if (k === 'close') { closeSheet(); return; }
+  if (k === 'fight' && ISL_W === 'arcane' && s.bossFight) {
+    s.bossFight = 0; closeSheet();
+    startDuel({
+      world: 'arcane', name: 'برج الصدأ', hp: 420, pdmg: 18, skillName: 'نور النجوم', skillMult: 3.2, skillKind: 'light', skillKill: 1, boss: true,
+      onWin: () => { const p = P(); p.gold += 400; gainXP('arcane', 150); p.battles++; save(); checkAch(); toast('أقوى برج اتغلب — +400 ذهب'); },
+      onLose: () => { toast('اتغلبت... هو فعلاً الأقوى', 'bad'); }
+    });
+    return;
+  }
   if (k === 'fight' && ISL_W !== 'pirate') {
     closeSheet();
     const D = AREA_DUEL[ISL_W], w = ISL_W;
