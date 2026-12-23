@@ -7145,7 +7145,7 @@ let ISL = {
     { id: 'tavern', n: 'أم رشيد', x: 1105, y: 620 },
     { id: 'foe', n: 'قرصان الرصيف', x: 815, y: 900, foe: true }
   ],
-  items: [{ id: 'net', n: 'شبكة الصيد', x: 505, y: 605 }, { id: 'crate', n: 'صندوق أم رشيد', x: 1215, y: 640 }]
+  items: [{ id: 'net', n: 'شبكة الصيد', x: 505, y: 605 }, { id: 'crate', n: 'صندوق أم رشيد', x: 1215, y: 640 }, { id: 'cargo1', n: 'شحنة', x: 720, y: 780 }, { id: 'cargo2', n: 'شحنة', x: 980, y: 470 }, { id: 'cargo3', n: 'شحنة', x: 1140, y: 850 }]
 };
 const AREAS = {
   pirate: ISL,
@@ -7453,7 +7453,18 @@ function startIsland() {
     return best || { n: 'كل الناس اتكلمت معاهم', x: st.x, y: st.y };
   }
   function grabItem(it) {
-    if (ISL_W === 'pirate') { if (it.id === 'net') { s.net = 1; toast('خدت الشبكة'); } else { s.crate = 1; toast('خدت الصندوق'); } }
+    if (ISL_W === 'pirate') {
+      if (it.id.indexOf('cargo') === 0) {
+        if (!s.cargo) s.cargo = {};
+        s.cargo[it.id] = 1;
+        const p0 = P(); p0.gold += 15;
+        const n0 = Object.keys(s.cargo).length;
+        sfx('gold'); save();
+        sysPanel('شحنة وصلت', 'نقلت شحنة من الشط', [['الذهب', '+15'], ['الشحنات', n0 + ' من 3']]);
+        return;
+      }
+      if (it.id === 'net') { s.net = 1; toast('خدت الشبكة'); } else { s.crate = 1; toast('خدت الصندوق'); }
+    }
     else { s.got = 1; toast('خدت ' + it.n); }
     sfx('good'); save();
   }
@@ -7521,7 +7532,7 @@ function startIsland() {
     return !(n.id === 'foe' && s.q !== 2);
   }
   function itemVis(it) {
-    if (ISL_W === 'pirate') return (it.id === 'net' && s.q === 0 && !s.net) || (it.id === 'crate' && s.q === 1 && !s.crate);
+    if (ISL_W === 'pirate') return (it.id === 'net' && s.q === 0 && !s.net) || (it.id === 'crate' && s.q === 1 && !s.crate) || (it.id.indexOf('cargo') === 0 && !(s.cargo && s.cargo[it.id]));
     return it.id === 'kit' && s.q === 0 && !s.got;
   }
   function npcHue(n) { return ISL_W === 'pirate' ? (n.id === 'tavern' ? 118 : (n.foe ? 330 : 0)) : (n.tint || (n.foe ? 330 : 0)); }
