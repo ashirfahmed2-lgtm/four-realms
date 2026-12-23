@@ -714,6 +714,15 @@ function startSea() {
       sea.heading = Math.atan2(vy, vx);
       sea.moving = true;
     } else sea.moving = false;
+    if (sea.moving) {
+      sea.trailT = (sea.trailT || 0) + dt;
+      if (sea.trailT > 0.09) {
+        sea.trailT = 0;
+        if (!sea.trail) sea.trail = [];
+        sea.trail.push({ x: p.pos.x, y: p.pos.y });
+        if (sea.trail.length > 34) sea.trail.shift();
+      }
+    } else if (sea.trail && sea.trail.length) sea.trail.shift();
 
     // auto-visit
     let best = -1, bestD = 1e9;
@@ -747,8 +756,20 @@ function startSea() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#06202c'); g.addColorStop(0.55, '#04121a'); g.addColorStop(1, '#020a10');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // living water: drifting wave lines (parallax with the camera)
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 10; k++) {
+      const ly = ((k * 96 + sea.t * (5 + (k % 3) * 2) + camy * 0.05) % (H + 140)) - 70;
+      ctx.strokeStyle = 'rgba(96,208,200,' + (0.045 + (k % 3) * 0.016).toFixed(3) + ')';
+      ctx.beginPath();
+      for (let x = -26; x <= W + 26; x += 26) {
+        const yy = ly + Math.sin(x * 0.013 + sea.t * 0.7 + k * 1.7 + camx * 0.004) * 5.5;
+        if (x === -26) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
     // sea grid
-    ctx.strokeStyle = 'rgba(47,211,195,.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(47,211,195,.04)'; ctx.lineWidth = 1;
     const step = 120;
     const ox = -((camx * zoom) % step), oy = -((camy * zoom) % step);
     for (let x = ox; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -774,6 +795,22 @@ function startSea() {
       ctx.globalAlpha = a * 0.5; ctx.fillRect(sx, sy, 14, 1.5);
     }
     ctx.globalAlpha = 1;
+    // whitecaps that roll with the water
+    for (let k = 0; k < 22; k++) {
+      const wx0 = (hash('wc' + k) % SEA_SIZE), wy0 = (hash('wd' + k) % SEA_SIZE);
+      const sx0 = (wx0 - camx) * zoom + W / 2, sy0 = (wy0 - camy) * zoom + H / 2;
+      if (sx0 < -20 || sx0 > W + 20 || sy0 < -20 || sy0 > H + 20) continue;
+      const ph = sea.t * 1.1 + k;
+      const al = 0.10 + 0.10 * Math.sin(ph);
+      if (al <= 0.02) continue;
+      const off = Math.cos(ph) * 4;
+      ctx.strokeStyle = 'rgba(190,250,245,' + al.toFixed(3) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(sx0 - 7 + off, sy0);
+      ctx.quadraticCurveTo(sx0 + off, sy0 - 3.2, sx0 + 7 + off, sy0);
+      ctx.stroke();
+    }
 
     // scattered rocks and foam
     for (let k = 0; k < 110; k++) {
@@ -791,17 +828,43 @@ function startSea() {
       const sy = (it.y - camy) * zoom + H / 2;
       if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 120) continue;
       const done = !!p.solved[it.i], seen = !!p.visited[it.i];
-      const r = (it.band <= 2 ? 20 : it.band <= 4 ? 24 : 28) * Math.max(0.75, zoom * 1.05);
+      const r = (it.band <= 2 ? 24 : it.band <= 4 ? 29 : 34) * Math.max(1.15, zoom * 1.7);
       ctx.beginPath();
       const gg = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * 2.4);
       gg.addColorStop(0, BAND_COLOR[it.band] + 'aa');
       gg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = gg; ctx.arc(sx, sy, r * 2.4, 0, 7); ctx.fill();
       ctx.beginPath();
-      ctx.fillStyle = done ? '#3f7f5c' : seen ? '#2b4a5e' : '#1b2f3d';
+      ctx.ellipse(sx, sy + r * 0.5, r * 1.5, r * 0.55, 0, 0, 7);
+      ctx.strokeStyle = 'rgba(140,225,220,.14)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + r * 0.5, r * 1.9, r * 0.72, 0, 0, 7);
+      ctx.strokeStyle = 'rgba(140,225,220,.07)'; ctx.stroke();
+      const pts = 10;
+      ctx.beginPath();
+      for (let q = 0; q < pts; q++) {
+        const ang = (q / pts) * Math.PI * 2;
+        const rv = r * (0.80 + ((hash('is' + it.i + '_' + q) % 100) / 100) * 0.36);
+        const px2 = sx + Math.cos(ang) * rv, py2 = sy + Math.sin(ang) * rv * 0.84;
+        if (q === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+      }
+      ctx.closePath();
+      ctx.fillStyle = done ? '#357a56' : seen ? '#284c58' : '#1d3440';
+      ctx.fill();
       ctx.strokeStyle = done ? '#4ade80' : BAND_COLOR[it.band];
-      ctx.lineWidth = 1.6;
-      ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.stroke();
+      if (seen || done) {
+        ctx.strokeStyle = 'rgba(140,235,175,.62)'; ctx.lineWidth = Math.max(1.2, r * 0.07);
+        for (let q = 0; q < 3; q++) {
+          const px2 = sx + (q - 1) * r * 0.42, py2 = sy + r * 0.12;
+          ctx.beginPath(); ctx.moveTo(px2, py2); ctx.quadraticCurveTo(px2 - r * 0.06, py2 - r * 0.42, px2 + r * 0.10, py2 - r * 0.62); ctx.stroke();
+          for (let k2 = 0; k2 < 3; k2++) {
+            ctx.beginPath(); ctx.moveTo(px2 + r * 0.10, py2 - r * 0.62);
+            ctx.quadraticCurveTo(px2 + r * (0.10 + (k2 - 1) * 0.20), py2 - r * 0.80, px2 + r * (0.10 + (k2 - 1) * 0.34), py2 - r * 0.70);
+            ctx.stroke();
+          }
+        }
+      }
       if (seen || done) {
         ctx.fillStyle = done ? '#bff5d0' : '#cfe6ef';
         ctx.font = '600 11px "Noto Kufi Arabic",Tahoma,sans-serif';
@@ -826,6 +889,17 @@ function startSea() {
       }
       const info = $('#seaInfo');
       if (info) info.textContent = nD < 100 ? 'واقف جنب ' + nIsl.name + ' — اضغط الزرار الدهبي' : 'أقرب جزيرة لسه: ' + nIsl.name + ' · ' + Math.round(nD) + ' وحدة';
+    }
+    // wake trail
+    if (sea.trail && sea.trail.length > 1) {
+      for (let k = 0; k < sea.trail.length; k++) {
+        const tp = sea.trail[k], f = k / sea.trail.length;
+        const tx2 = (tp.x - camx) * zoom + W / 2, ty2 = (tp.y - camy) * zoom + H / 2;
+        ctx.beginPath();
+        ctx.arc(tx2, ty2, 0.9 + f * 3.2, 0, 7);
+        ctx.fillStyle = 'rgba(165,240,232,' + (f * 0.16).toFixed(3) + ')';
+        ctx.fill();
+      }
     }
     // ship (with the captain standing at the stern, seen from behind)
     const sx = W / 2, sy = H / 2;
@@ -882,6 +956,11 @@ function startSea() {
     ctx.fillStyle = '#f2c14e'; ctx.fillRect(-1, -15.6, 2, 1.4);
     ctx.restore();
     ctx.restore();
+
+    // vignette
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 
     // minimap
     const mm = $('#minimap');
