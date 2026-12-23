@@ -152,3 +152,32 @@ for i in $(seq 1 9); do M=$(curl -s "https://ashirfahmed2-lgtm.github.io/four-re
 `assets/` holds 91 webp files. Most are `im_NN_<md5>.webp`, produced by extracting every `data:image/...;base64,` string out of the HTML (the pattern is: regex the base64, name the file by the md5 of that base64, replace the data URI with the relative path). Tiles are `tile_sword_*.webp`. Islands are `isle_1..4.webp`. Water is `sea_water.webp`.
 
 To add art: generate it, chroma-key it to transparency (green → alpha; **cast to float before multiplying, or int16 overflows and the key silently fails**), crop to the alpha bbox, normalise to a common canvas so frames do not jitter, save as webp, drop it in `assets/`, reference it by relative path. Do not embed images in the HTML — the file was 6.7 MB when it did and the user is on mobile data in Egypt.
+
+## Update - pass 135 (2026-12-23 17:33 EET)
+
+Live: pass 135, md5 ebad8b1dd9d285c38a164cb43f8dc1b2, 496,467 bytes.
+Commit: see git log - "pass 135: pirate hero walks with drawn frames; deck hero fix".
+
+Done this pass:
+- Pirate hero now walks with DRAWN frames: assets/walkp_d_1..3.webp (front) and assets/walkp_s_1..3.webp (side).
+  Wired in WALK2_SRC.pirate. Root cause of the sliding hero: WALK2_SRC only ever had a 'sword' key.
+- Sea deck hero was hardcoded to the sword hero (FIG2.sword.p); now FIG2.pirate.p.
+- Island ambient life: crowd NPCs walk with stride + idle breathing, drifting cloud shadows, sun dapple, gulls.
+
+Open items, in priority order (parent's order):
+1. Anime motion on the walk: timing (hold the contact frame, faster passing frame), in-betweens, secondary
+   motion on coat tails / sash / hat feather, direction-change shuffle. Same treatment for crowd NPCs.
+2. Sea screen: moving water layers (3 speeds/directions) + foam, ship bob/roll tied to the swell, wake that
+   grows with speed, faster base speed (150 -> 250) plus a sail-faster control.
+   NOTE: sea-specific edits were written, then reverted before publishing because the sea canvas does not
+   render in the headless harness (blank canvas, screenshot hangs). Fix the harness FIRST: FR.go('pirate')
+   renders the HUD but the sea canvas never paints in headless; the rAF loop never settles, so wrap the
+   screenshot in `setTimeout(()=>{window.requestAnimationFrame=()=>0},1400)` and budget 2200ms.
+3. Minimap: replace the dot scatter with a real map (sea shape, island shapes at real positions, ship arrow
+   turned to heading). If it cannot read at a glance, remove the panel.
+4. Four top-left icon buttons: label them in Arabic or fold into one labelled menu.
+5. Joystick side: force LEFT in every scene (it is left on the island, right on the sea).
+6. Title screen and world-select: painted art, one painted scene per world card.
+7. Mission decline line; X close on every panel and notification.
+8. Island water: animated shoreline foam + moving shallows; palm sway.
+9. Searching mission variant; depth in the other three worlds; distinct terrain per island.
