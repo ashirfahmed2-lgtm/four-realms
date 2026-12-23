@@ -1451,6 +1451,7 @@ function solveEnc(bonus, silent) {
 }
 function openIsland(i) {
   const p = P(), it = islandById(i);
+  p.islNow = i; save();
   if (!p.visited[i]) {
     p.visited[i] = Date.now();
     gainXP('pirate', 12 + it.band * 6);
@@ -7135,8 +7136,8 @@ const QTPL = {
   pirate: ['وصّل رسالة لـ{npc}','هات {num} صندوق من الشط لـ{npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ{npc}']
 };
 const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
-const NPC_TOTAL = { pirate: 12, sword: 150, martial: 1000, arcane: 8 };
-const NPC_DIST = { pirate: 1, sword: 8, martial: 40, arcane: 1 };
+const NPC_TOTAL = { pirate: 500, sword: 150, martial: 1000, arcane: 8 };
+const NPC_DIST = { pirate: 50, sword: 8, martial: 40, arcane: 1 };
 const TOWERS = [
   { id: 't0', n: 'برج النور', rich: 1 }, { id: 't1', n: 'برج الرمل', rich: 1 }, { id: 't2', n: 'برج الحديد', rich: 1 },
   { id: 't3', n: 'برج القمر', rich: 1 }, { id: 't4', n: 'برج الريح', rich: 1 }, { id: 't5', n: 'برج النار', rich: 1 },
@@ -7158,7 +7159,7 @@ VIEWS.island = {
     return '<div class="screen"><div id="islWrap">' +
       '<canvas id="islCanvas"></canvas>' +
       '<button class="islBack" data-act="goBackWorld">&#8592;</button>' +
-      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span><span class="pill">مهام <b id="islDoneN">' + islDone() + '</b>' + (NPC_TOTAL[ISL.world || ISL_W] ? '/' + NPC_TOTAL[ISL.world || ISL_W] : '') + '</span></div>' +
+      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span><span class="pill">' + ((ISL.world || ISL_W) === 'pirate' ? 'جزيرة <b>' + ((p.islNow || 0) + 1) + '</b> · ' : '') + 'مهام <b id="islDoneN">' + islDone() + '</b>' + (NPC_TOTAL[ISL.world || ISL_W] ? '/' + NPC_TOTAL[ISL.world || ISL_W] : '') + '</span></div>' +
       '<div class="islObj" id="islObj"><span class="islArrow" id="islArrow">&#9650;</span><span id="islObjTxt">بتحرك...</span></div>' +
       '<div class="islTip" id="islTip">امشي بالعصاية · المهمة بتفتح لوحدها لما توصل</div>' +
       '<div id="islJoy" class="islJoy"><div id="islKnob" class="islKnob"></div></div>' +
@@ -7225,7 +7226,9 @@ function startIsland() {
     const CA = ISL.crowdArea;
     const TOTAL = NPC_TOTAL[WORLD] || names.length, DIST = NPC_DIST[WORLD] || 1;
     if (DIST > 1) {
-      const PER = Math.ceil(TOTAL / DIST), base = (s.d || 0) * PER;
+      const PER = Math.ceil(TOTAL / DIST);
+      const DIDX = WORLD === 'pirate' ? ((P().islNow || 0) % DIST) : (s.d || 0);
+      const base = DIDX * PER;
       for (let k = 0; k < PER && base + k < TOTAL; k++) {
         const i = base + k;
         const a = i * 2.399963229, r = Math.sqrt(((k + 0.6) % PER) / PER) * 0.94;
@@ -7432,7 +7435,7 @@ function startIsland() {
     const moved = Math.hypot(st.vx, st.vy) * dt;
     if (moved > 2) st.dist = (st.dist || 0) + moved;
     if (st.dist > 820 && !duel && !sheetOpen && st.intro > 3) { st.dist = 0; if (Math.random() < 0.62) ambush(); }
-    if ((NPC_DIST[WORLD] || 1) > 1 && !duel && !sheetOpen && st.intro > 2) {
+    if ((NPC_DIST[WORLD] || 1) > 1 && WORLD !== 'pirate' && !duel && !sheetOpen && st.intro > 2) {
       const nearEdge = st.x < SAFE.x0 + 26 || st.x > SAFE.x1 - 26 || st.y < SAFE.y0 + 26 || st.y > SAFE.y1 - 26;
       if (nearEdge && !st.edgeT) {
         st.edgeT = 1;
