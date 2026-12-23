@@ -2927,7 +2927,17 @@ const FIELD = {
       { t: 'orb', x: 750, y: 640, c: '#d9c6ff' },
       { t: 'rock', x: 180, y: 560 }, { t: 'rock', x: 1320, y: 560 },
       { t: 'brazier', x: 560, y: 970, c: '#5ad1ff' }, { t: 'brazier', x: 940, y: 970, c: '#a97bff' },
-      { t: 'pillar', x: 430, y: 1030 }, { t: 'pillar', x: 1070, y: 1030 }
+      { t: 'pillar', x: 430, y: 1030 }, { t: 'pillar', x: 1070, y: 1030 },
+      { t: 'shelf', x: 190, y: 210 }, { t: 'shelf', x: 1310, y: 210 },
+      { t: 'shelf', x: 190, y: 470 }, { t: 'shelf', x: 1310, y: 470 },
+      { t: 'shelf', x: 190, y: 1010 }, { t: 'shelf', x: 1310, y: 1010 },
+      { t: 'pillar', x: 750, y: 140 },
+      { t: 'brazier', x: 260, y: 310, c: '#a97bff' }, { t: 'brazier', x: 1240, y: 310, c: '#5ad1ff' },
+      { t: 'brazier', x: 700, y: 1090, c: '#a97bff' }, { t: 'brazier', x: 800, y: 1090, c: '#5ad1ff' },
+      { t: 'lantern', x: 480, y: 190 }, { t: 'lantern', x: 1020, y: 190 },
+      { t: 'lantern', x: 250, y: 880 }, { t: 'lantern', x: 1250, y: 880 },
+      { t: 'orb', x: 440, y: 900, c: '#a97bff' }, { t: 'orb', x: 1060, y: 900, c: '#5ad1ff' },
+      { t: 'rock', x: 120, y: 700 }, { t: 'rock', x: 1380, y: 700 }
     ],
     spots: [
       { x: 700, y: 430, label: 'المختبر', icon: '🧪', act: () => openInvent() },
@@ -4754,6 +4764,27 @@ function duelBackdrop(ctx, W, H, gy, world, t) {
         ctx.quadraticCurveTo(px2 - 4 + (k - 1.5) * 7, py2 - 27, px2 - 4 + (k - 1.5) * 14, py2 - 20); ctx.stroke();
       }
     }
+    // ship rigging overhead, drawn from the big ship's masthead into the top corners
+    const uw2 = Math.min(W, H);
+    const mhx = W * 0.60, mhy = hz - uw2 * 0.34;
+    ctx.strokeStyle = 'rgba(6,16,22,.85)'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(mhx, mhy); ctx.lineTo(W * 1.04, H * 0.015); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mhx, mhy); ctx.lineTo(W * 0.33, -H * 0.01); ctx.stroke();
+    // rope ladder rungs hanging from the right rigging
+    ctx.strokeStyle = 'rgba(6,16,22,.55)'; ctx.lineWidth = 1.2;
+    for (let i = 1; i <= 4; i++) {
+      const f = i / 5.6;
+      const px3 = mhx + (W * 1.04 - mhx) * f, py3 = mhy + (H * 0.015 - mhy) * f;
+      ctx.beginPath(); ctx.moveTo(px3 - 4, py3); ctx.lineTo(px3 + 4, py3); ctx.stroke();
+    }
+    // small wooden dock at the right waterline
+    ctx.fillStyle = '#0a1a22';
+    ctx.fillRect(W * 0.83, hz - H * 0.014, W * 0.17, H * 0.014);
+    for (let i = 0; i < 3; i++) ctx.fillRect(W * (0.85 + i * 0.055), hz, 3, H * 0.05);
+    const dgl = ctx.createRadialGradient(W * 0.88, hz - H * 0.03, 0, W * 0.88, hz - H * 0.03, H * 0.05);
+    dgl.addColorStop(0, 'rgba(255,190,90,.30)'); dgl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = dgl; ctx.beginPath(); ctx.arc(W * 0.88, hz - H * 0.03, H * 0.05, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,205,140,.85)'; ctx.beginPath(); ctx.arc(W * 0.88, hz - H * 0.022, 2.2, 0, 7); ctx.fill();
     const lg2 = ctx.createRadialGradient(W * 0.12, hz - H * 0.03, 0, W * 0.12, hz - H * 0.03, H * 0.055);
     lg2.addColorStop(0, 'rgba(255,190,90,.34)'); lg2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(W * 0.12, hz - H * 0.03, H * 0.055, 0, 7); ctx.fill();
