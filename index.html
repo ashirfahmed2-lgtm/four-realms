@@ -133,6 +133,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .battle.sea .fighters:before{display:none}
 #sbScene{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
 .battle.sea .log,.battle.sea .fighters,.battle.sea .timing,.battle.sea .actions{position:relative;z-index:2}
+#sbPwrap .bar>i{background:linear-gradient(90deg,#178f86,#2fd3c3)!important}
 .battle.sea{background:radial-gradient(circle at 50% 18%,#16324a,#08131f 58%,#04070d 100%)}
 .battle.sea:before{content:"";position:absolute;left:-25%;right:-25%;top:44%;height:130px;pointer-events:none;opacity:.55;
   background:repeating-linear-gradient(180deg,transparent 0 16px,rgba(47,211,195,.10) 16px 18px,rgba(232,238,251,.05) 18px 19px,transparent 19px 34px)}
@@ -1598,7 +1599,7 @@ function startSeaBattle(cfg) {
   if (p.ship.hp <= 12) { toast('المركب هيتكسر — صلّحه من المرسى الأول', 'bad'); return; }
   const st = {
     php: p.ship.hp, pmax: p.ship.max, ehp: cfg.hp, emax: cfg.hp,
-    m: 0, dir: 1, zc: ri(26, 74), zw: Math.max(9, 24 - (cfg.band || 1) * 2),
+    m: 0, dir: 1, zc: ri(48, 84), zw: Math.max(9, 24 - (cfg.band || 1) * 2),
     over: false, shots: 0, hits: 0
   };
   const dmgBonus = 1 + crewBonus('dmg') * 0.12;
@@ -1631,10 +1632,10 @@ function startSeaBattle(cfg) {
     sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     st.sw = W; st.sh = H;
   }
-  function ship(ctx, x, y, dir, col, sail, bob, rec) {
+  function ship(ctx, x, y, dir, col, sail, bob, rec, sc) {
     ctx.save();
     ctx.translate(x, y + bob);
-    ctx.scale(dir, 1);
+    ctx.scale(dir * (sc || 1), (sc || 1));
     ctx.translate(rec, 0);
     // hull
     ctx.fillStyle = col;
@@ -1656,20 +1657,61 @@ function startSeaBattle(cfg) {
   function drawScene(dt) {
     if (!sctx) return;
     const W = st.sw || 360, H = st.sh || 400;
-    const skyH = H * 0.46;
+    const skyH = H * 0.32;
     const g = sctx.createLinearGradient(0, 0, 0, skyH);
-    g.addColorStop(0, '#122a44'); g.addColorStop(1, '#1d4560');
+    g.addColorStop(0, '#0b1c30'); g.addColorStop(1, '#1d4560');
     sctx.fillStyle = g; sctx.fillRect(0, 0, W, skyH);
+    for (let i = 0; i < 46; i++) {
+      const sx = ((i * 137) % 100) / 100 * W;
+      const sy = ((i * 71) % 100) / 100 * skyH * 0.92;
+      const tw = 0.35 + 0.35 * Math.sin(tt * 1.7 + i);
+      sctx.fillStyle = 'rgba(220,235,255,' + tw.toFixed(2) + ')';
+      sctx.fillRect(sx, sy, 1.4, 1.4);
+    }
+    sctx.fillStyle = 'rgba(120,170,210,.13)';
+    for (let i = 0; i < 3; i++) {
+      const cx0 = ((i * 160 + tt * (6 + i * 3)) % (W + 160)) - 80;
+      const cy0 = skyH * (0.22 + i * 0.2);
+      sctx.beginPath();
+      sctx.ellipse(cx0, cy0, 46, 9, 0, 0, 7);
+      sctx.ellipse(cx0 + 26, cy0 + 3, 32, 7, 0, 0, 7);
+      sctx.fill();
+    }
     const sg = sctx.createLinearGradient(0, skyH, 0, H);
     sg.addColorStop(0, '#123246'); sg.addColorStop(1, '#04101a');
     sctx.fillStyle = sg; sctx.fillRect(0, skyH, W, H - skyH);
-    // moon
-    sctx.fillStyle = 'rgba(220,235,255,.5)';
-    sctx.beginPath(); sctx.arc(W * 0.78, skyH * 0.34, Math.min(W, H) * 0.045, 0, 7); sctx.fill();
+    const mx = W * 0.76, my = skyH * 0.3, mr = Math.min(W, H) * 0.05;
+    const mgl = sctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.4);
+    mgl.addColorStop(0, 'rgba(200,225,255,.28)'); mgl.addColorStop(1, 'rgba(0,0,0,0)');
+    sctx.fillStyle = mgl; sctx.beginPath(); sctx.arc(mx, my, mr * 3.4, 0, 7); sctx.fill();
+    sctx.fillStyle = 'rgba(226,238,255,.62)';
+    sctx.beginPath(); sctx.arc(mx, my, mr, 0, 7); sctx.fill();
+    for (let i = 0; i < 7; i++) {
+      const ry = skyH + 6 + i * ((H - skyH) * 0.11);
+      const wgt = 1 - i / 8;
+      const jit = Math.sin(tt * 2 + i) * 3;
+      sctx.fillStyle = 'rgba(200,225,255,' + (0.14 * wgt).toFixed(3) + ')';
+      sctx.fillRect(mx - mr * 0.7 * wgt + jit, ry, mr * 1.4 * wgt, 2);
+    }
+    sctx.fillStyle = '#07141c';
+    sctx.beginPath();
+    sctx.moveTo(W * 0.03, skyH); sctx.quadraticCurveTo(W * 0.10, skyH - H * 0.05, W * 0.19, skyH);
+    sctx.closePath(); sctx.fill();
+    sctx.beginPath();
+    sctx.moveTo(W * 0.40, skyH); sctx.lineTo(W * 0.44, skyH - H * 0.028); sctx.lineTo(W * 0.49, skyH);
+    sctx.closePath(); sctx.fill();
+    sctx.strokeStyle = 'rgba(200,220,240,.35)'; sctx.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) {
+      const bx = ((W * 0.5 + i * 22 + tt * 9) % (W + 40)) - 20;
+      const by = skyH * (0.30 + i * 0.10) + Math.sin(tt * 2 + i) * 2;
+      sctx.beginPath();
+      sctx.moveTo(bx - 4, by); sctx.quadraticCurveTo(bx, by - 3, bx + 4, by);
+      sctx.stroke();
+    }
     // waves
     sctx.strokeStyle = 'rgba(120,220,220,.16)'; sctx.lineWidth = 1.4;
-    for (let i = 0; i < 7; i++) {
-      const yy = skyH + 8 + i * (H - skyH) / 7;
+    for (let i = 0; i < 9; i++) {
+      const yy = skyH + 6 + i * (H - skyH) / 9;
       sctx.beginPath();
       for (let x = -10; x < W + 10; x += 12) {
         const off = Math.sin((x * 0.05) + tt * (0.8 + i * 0.12) + i) * 2.4;
@@ -1678,10 +1720,10 @@ function startSeaBattle(cfg) {
       sctx.stroke();
     }
     const bob1 = Math.sin(tt * 1.6) * 2.6, bob2 = Math.sin(tt * 1.5 + 1.4) * 2.6;
-    const lineY = skyH + (H - skyH) * 0.42;
-    // enemy on the right, player on the left
-    ship(sctx, W * 0.74, lineY - 6, -1, '#4a1522', '#ff5d6c', bob2, -st.eFlash * 6);
-    ship(sctx, W * 0.26, lineY + 10, 1, '#0f3a3a', '#2fd3c3', bob1, st.recoil * 8);
+    const lineY = skyH + (H - skyH) * 0.40;
+    const ssc = Math.max(1, Math.min(1.9, W / 300));
+    ship(sctx, W * 0.73, lineY - 6, -1, '#4a1522', '#ff5d6c', bob2, -st.eFlash * 6, ssc);
+    ship(sctx, W * 0.27, lineY + 12, 1, '#0f3a3a', '#2fd3c3', bob1, st.recoil * 8, ssc);
     // cannonballs
     st.balls.forEach(function (b) {
       b.t += dt;
@@ -1700,8 +1742,8 @@ function startSeaBattle(cfg) {
       sctx.fillStyle = bg;
       sctx.beginPath(); sctx.arc(x, y, 16, 0, 7); sctx.fill();
     }
-    if (st.recoil > 0.02) burst(W * 0.26 + 40, lineY + 4 + bob1, st.recoil, 'rgba(255,233,168,ALPHA)');
-    if (st.eFlash > 0.02) burst(W * 0.74 - 40, lineY - 10 + bob2, st.eFlash, 'rgba(255,93,108,ALPHA)');
+    if (st.recoil > 0.02) burst(W * 0.27 + 56, lineY + 10 + bob1, st.recoil, 'rgba(255,233,168,ALPHA)');
+    if (st.eFlash > 0.02) burst(W * 0.73 - 56, lineY - 6 + bob2, st.eFlash, 'rgba(255,93,108,ALPHA)');
   }
   sceneResize();
   window.addEventListener('resize', sceneResize);
@@ -1713,7 +1755,7 @@ function startSeaBattle(cfg) {
     st.m += st.dir * speed * dt;
     if (st.m >= 100) { st.m = 100; st.dir = -1; }
     if (st.m <= 0) { st.m = 0; st.dir = 1; }
-    if (marker) marker.style.right = (100 - st.m) + '%';
+    if (marker) marker.style.right = st.m + '%';
     try { drawScene(dt); } catch (e) {}
     raf = requestAnimationFrame(loop);
   }
@@ -1731,6 +1773,7 @@ function startSeaBattle(cfg) {
   }, Math.max(900, 2500 - (cfg.band || 1) * 130));
 
   function cleanup() { cancelAnimationFrame(raf); clearInterval(interval); window.removeEventListener('resize', sceneResize); battleStop = null; }
+  window.__sbState = st;
   function lose() {
     if (st.over) return; st.over = true; cleanup();
     p.ship.hp = 10;
@@ -1754,7 +1797,10 @@ function startSeaBattle(cfg) {
     const dist = Math.abs(st.m - st.zc);
     st.shots++;
     st.recoil = 1;
-    if (st.sw) st.balls.push({ t: 0, x0: st.sw * 0.26 + 30, y0: (st.sh * 0.46) + (st.sh - st.sh * 0.46) * 0.42 + 4, x1: st.sw * 0.74 - 20, y1: (st.sh * 0.46) + (st.sh - st.sh * 0.46) * 0.42 - 4 });
+    if (st.sw) {
+      const sky2 = st.sh * 0.32, line2 = sky2 + (st.sh - sky2) * 0.40;
+      st.balls.push({ t: 0, x0: st.sw * 0.27 + 44, y0: line2 + 16, x1: st.sw * 0.73 - 40, y1: line2 - 2 });
+    }
     if (dist > st.zw) {
       if (slog) slog.textContent = 'الطلقة طارت في الماء!';
       sfx('bad'); return;
@@ -1772,7 +1818,7 @@ function startSeaBattle(cfg) {
     }
     if (slog) slog.textContent = (acc > 0.6 ? 'إصابة مباشرة! ' : 'إصابة! ') + '-' + d;
     sfx('good'); haptic(12);
-    st.zc = ri(22, 78);
+    st.zc = ri(48, 84);
     const zone = $('#sbZone');
     if (zone) { zone.style.right = (st.zc - st.zw) + '%'; zone.style.width = (st.zw * 2) + '%'; }
     if (st.ehp <= 0) win();
