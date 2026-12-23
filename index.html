@@ -7066,7 +7066,7 @@ const AREAS = {
   pirate: ISL,
   sword: {
     world: 'sword', title: 'معبد عشائر السيوف', w: 1600, h: 1067, start: { x: 690, y: 545 }, heroH: 118,
-    land: { cx: 700, cy: 400, rx: 380, ry: 215 }, dock: null, crowdArea: { x0: 210, y0: 215, x1: 1345, y1: 820 },
+    land: { cx: 700, cy: 400, rx: 380, ry: 215 }, dock: null, crowdArea: { x0: 45, y0: 60, x1: 1555, y1: 1010 },
     huts: [{ x: 380, y: 60, w: 420, h: 190 }, { x: 1000, y: 60, w: 330, h: 180 }, { x: 60, y: 120, w: 240, h: 200 }],
     npcs: [
       { id: 'elder', n: 'كبير العشيرة', x: 600, y: 320, fig: 'e', tint: 0, role: 'mentor' },
@@ -7132,13 +7132,16 @@ function scaleArea(c, kx, ky) {
   if (c.dock) { c.dock.x *= kx; c.dock.y *= ky; c.dock.w *= kx; c.dock.h *= ky; }
 }
 function setTiles(c, names) {
-  const TW = c.w / 3, TH = c.h / 2;
+  const rows = Math.ceil(names.length / 3), TW = c.w / 3, TH = c.h / rows;
   c.tiles = names.map(function (n, i) { return { src: 'assets/' + n + '.webp', x: (i % 3) * TW, y: Math.floor(i / 3) * TH, w: TW, h: TH }; });
+  c.tileRows = rows;
 }
 (function () {
   const A = AREAS.sword;
-  scaleArea(A, 2.25, 1.5);
-  setTiles(A, ['tile_sword_forest', 'tile_sword_court', 'tile_sword_gate', 'tile_sword_gorge', 'tile_sword_lake', 'tile_sword_stair']);
+  scaleArea(A, 2.25, 2.25);
+  setTiles(A, ['tile_sword_forest', 'tile_sword_court', 'tile_sword_gate',
+               'tile_sword_gorge', 'tile_sword_lake', 'tile_sword_stair',
+               'tile_sword_ruin', 'tile_sword_pass', 'tile_sword_night']);
 })();
 
 const CROWD_NAMES = {
@@ -7161,7 +7164,7 @@ const QTPL = {
 };
 const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
 const NPC_TOTAL = { pirate: 500, sword: 150, martial: 1000, arcane: 8 };
-const NPC_DIST = { pirate: 50, sword: 8, martial: 40, arcane: 1 };
+const NPC_DIST = { pirate: 50, sword: 1, martial: 40, arcane: 1 };
 const TOWERS = [
   { id: 't0', n: 'برج النور', rich: 1 }, { id: 't1', n: 'برج الرمل', rich: 1 }, { id: 't2', n: 'برج الحديد', rich: 1 },
   { id: 't3', n: 'برج القمر', rich: 1 }, { id: 't4', n: 'برج الريح', rich: 1 }, { id: 't5', n: 'برج النار', rich: 1 },
@@ -7298,14 +7301,14 @@ function startIsland() {
       }
       return spread();
     }
-    for (let i = 0; i < names.length; i++) {
+    for (let i = 0; i < TOTAL; i++) {
       const a = -Math.PI * 0.94 + (i / Math.max(1, names.length - 1)) * Math.PI * 1.88;
       const ring = [0.88, 0.60, 0.34][i % 3];
       let x = L.cx + Math.cos(a) * L.rx * ring, y = L.cy + Math.sin(a) * L.ry * ring;
       if (CA) {
         const cw = CA.x1 - CA.x0, ch = CA.y1 - CA.y0;
-        const cols = Math.max(2, Math.round(Math.sqrt(Math.max(1, PER) * cw / Math.max(1, ch)))), rows = Math.ceil(PER / cols);
-        const col = k % cols, row = Math.floor(k / cols);
+        const cols = Math.max(2, Math.round(Math.sqrt(Math.max(1, TOTAL) * cw / Math.max(1, ch)))), rows = Math.ceil(TOTAL / cols);
+        const col = i % cols, row = Math.floor(i / cols);
         x = CA.x0 + (col + 0.5) * cw / cols + ((i * 37) % 34) - 17;
         y = CA.y0 + (row + 0.5) * ch / rows + ((i * 53) % 34) - 17;
       }
@@ -7319,7 +7322,7 @@ function startIsland() {
         const h = ISL.huts[k];
         if (x > h.x - 30 && x < h.x + h.w + 30 && y > h.y - 30 && y < h.y + h.h + 30) { y = h.y + h.h + 70; }
       }
-      out.push({ id: 'c' + i, n: names[i], x: x, y: y, kind: (i % 5 === 3) ? 'fight' : 'talk', tint: (i * 53) % 360, crowd: 1, ci: i });
+      out.push({ id: 'c' + i, n: names[i % names.length] + ' ' + (1 + Math.floor(i / names.length)), x: x, y: y, kind: (i % 5 === 3) ? 'fight' : 'talk', tint: (i * 53) % 360, crowd: 1, ci: i });
     }
     return out;
   })();
@@ -7535,15 +7538,17 @@ function startIsland() {
     try {
       if (ISL.tiles && IMG.tiles) {
         for (let ti = 0; ti < ISL.tiles.length; ti++) { const t = ISL.tiles[ti], im = IMG.tiles[ti]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, t.x, t.y, t.w, t.h); }
-        const TWs = ISL.w / 3, THs = ISL.h / 2, SW = 70;
+        const TWs = ISL.w / 3, THs = ISL.h / (ISL.tileRows || 2), SW = 70;
         for (let ci = 1; ci < 3; ci++) {
           const xx = ci * TWs, gg = ctx.createLinearGradient(xx - SW, 0, xx + SW, 0);
           gg.addColorStop(0, 'rgba(6,12,20,0)'); gg.addColorStop(0.5, 'rgba(6,12,20,0.6)'); gg.addColorStop(1, 'rgba(6,12,20,0)');
           ctx.fillStyle = gg; ctx.fillRect(xx - SW, 0, SW * 2, ISL.h);
         }
-        const yy = THs, gv = ctx.createLinearGradient(0, yy - SW, 0, yy + SW);
-        gv.addColorStop(0, 'rgba(6,12,20,0)'); gv.addColorStop(0.5, 'rgba(6,12,20,0.6)'); gv.addColorStop(1, 'rgba(6,12,20,0)');
-        ctx.fillStyle = gv; ctx.fillRect(0, yy - SW, ISL.w, SW * 2);
+        for (let ri = 1; ri < (ISL.tileRows || 2); ri++) {
+          const yy = ri * THs, gv = ctx.createLinearGradient(0, yy - SW, 0, yy + SW);
+          gv.addColorStop(0, 'rgba(6,12,20,0)'); gv.addColorStop(0.5, 'rgba(6,12,20,0.6)'); gv.addColorStop(1, 'rgba(6,12,20,0)');
+          ctx.fillStyle = gv; ctx.fillRect(0, yy - SW, ISL.w, SW * 2);
+        }
       } else ctx.drawImage(IMG.map, 0, 0, ISL.w, ISL.h);
     } catch (e) { }
     // items
