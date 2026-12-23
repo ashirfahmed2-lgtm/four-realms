@@ -4835,7 +4835,12 @@ function duelDraw(ctx, d) {
   ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 5, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(225,238,255,.55)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
   // far silhouettes
-  const gy = H * 0.55;
+  let gy = H * 0.55;
+  const lgProbe = $('#duelLog');
+  if (lgProbe) {
+    const rt0 = lgProbe.getBoundingClientRect();
+    if (rt0.top > 120) gy = Math.min(gy, rt0.top - 12);
+  }
   for (let i = 0; i < 40; i++) {
     const sx = ((i * 151) % 100) / 100 * W;
     const sy = ((i * 83) % 100) / 100 * gy * 0.8;
