@@ -1228,9 +1228,11 @@ function encFight(st, boss) {
   const foe = ARC_FOE[st.type] || ARC_FOE.rescue;
   const band = it.band, lvl = S.worlds.pirate.lvl;
   const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
+  const pmax = 58 + lvl * 9;
+  const bal = duelBalance(pmax, pdmg, band, boss);
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round((72 + band * 30) * (1 + (st.bossBuff || 0))), dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
-    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم', skills: duelSkillsFor('pirate') };
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
+    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
     if (boss) { solveEnc(); }
     else { st.phase = 'mid'; renderIslandSheet(); }
@@ -1809,8 +1811,9 @@ function startSwordFight(kind) {
   }
   swFight = null;
   const c2 = swClan();
+  const sBal = duelBalance(w.max, swBase(), 1 + Math.min(4, Math.floor(w.lvl / 3)), kind === 'boss');
   startDuel({
-    world: 'sword', name: name, hp: Math.round(hp * 0.9), dmg: Math.round(atk * 0.8),
+    world: 'sword', name: name, hp: sBal.hp, dmg: sBal.dmg,
     boss: kind === 'boss', pdmg: Math.round(swBase()), skillName: c2.tech.n, skillMult: c2.tech.mult,
     style: kind === 'boss' ? 'guardian' : (kind === 'rank' ? 'duelist' : ''),
     line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك', skills: duelSkillsFor('sword'),
@@ -2053,10 +2056,11 @@ ACT.maFight = () => {
   const hp = Math.round(t.hp * (isFinal ? 1.35 : 1) * (1 + w.round * 0.08));
   maFight = null;
   const school = MA_SCHOOLS.find(s => s.id === w.school) || MA_SCHOOLS[0];
+  const mBal = duelBalance(w.max, 6 + w.stats.strength * 1.8 + w.stats.technique * 0.6, 1 + w.tier, isFinal);
   startDuel({
     world: 'martial',
     name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
-    hp: Math.round(hp * 0.9), dmg: Math.round(t.atk * 0.85), boss: isFinal,
+    hp: mBal.hp, dmg: mBal.dmg, boss: isFinal,
     style: isFinal ? (w.tier % 2 ? 'brute' : 'duelist') : (style === 'speed' ? 'duelist' : style === 'defense' ? 'guardian' : ''),
     pdmg: Math.round(6 + w.stats.strength * 1.8 + w.stats.technique * 0.6),
     skillName: 'ضربة ' + school.n, skillMult: 2.4,
@@ -2436,11 +2440,12 @@ ACT.arFight = () => {
   const boss = w.wins >= 6 && !w.flags.dean;
   arFight = null;
   const spell = (w.spells && w.spells.length) ? w.spells[w.spells.length - 1] : null;
+  const aBal = duelBalance(58 + w.lvl * 9, 7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2, 1 + Math.min(4, Math.floor(w.lvl / 3)), boss);
   startDuel({
     world: 'arcane',
     name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
-    hp: Math.round((boss ? 340 : 70 + w.lvl * 20) * 0.85),
-    dmg: boss ? 20 : Math.round(8 + w.lvl * 2.2), boss: boss, style: boss ? 'trickster' : '',
+    hp: aBal.hp,
+    dmg: aBal.dmg, boss: boss, style: boss ? 'trickster' : '',
     pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
     skillName: spell ? spell.name : 'تعويذة مرتجلة', skillMult: 2.6,
     line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة', skills: duelSkillsFor('arcane'),
@@ -3867,6 +3872,15 @@ const DUEL_STYLES = {
   guardian: { n: 'مدافع', cd: 1400, heavy: 0.3, dmg: 1.0, tell: 'الخصم بيحمي نفسه — الضربة القوية بتكسر الدفاع' }
 };
 function duelStyle(cfg) { return DUEL_STYLES[cfg.style] || null; }
+function duelBalance(pmax, pdmg, band, boss) {
+  band = Math.max(1, Math.min(6, band || 1));
+  const hits = boss ? (7 + band * 1.1) : (3.2 + band * 0.35);
+  const takenHits = boss ? (7 + band * 0.9) : 13;
+  return {
+    hp: Math.round(pdmg * hits),
+    dmg: Math.max(3, Math.round(pmax / takenHits))
+  };
+}
 const DUEL_MOVE_SETS = {
   pirate: ['ضربة مزدوجة', 'زفير الشراع'],
   sword: ['قطع مزدوج', 'الضربة الأخيرة'],
@@ -4319,7 +4333,7 @@ window.FR = {
   AR_MISSIONS: AR_MISSIONS, spellCalc: spellCalc, startSwordFight: startSwordFight,
   startSeaBattle: startSeaBattle, MA_TIERS: MA_TIERS, render: render,
   views: VIEWS, acts: ACT, toast: toast, claimPMission: claimPMission,
-  startDuel: startDuel, duelForceWin: () => { if (duel) duelEnd(duel, true); }, duelForceLose: () => { if (duel) duelEnd(duel, false); },
+  startDuel: startDuel, duelBalance: duelBalance, duelForceWin: () => { if (duel) duelEnd(duel, true); }, duelForceLose: () => { if (duel) duelEnd(duel, false); },
   openIsland: openIsland, openPort: openPort, openPMissions: openPMissions, openInvent: openInvent, openIslandList: openIslandList
 };
 </script></body></html>
