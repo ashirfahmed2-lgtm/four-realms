@@ -3336,6 +3336,50 @@ function glowAt(ctx, x, y, r, col, a) {
   g.addColorStop(1, 'rgba(' + base + ',0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
 }
+function pirateShip(ctx, x, y, w, hull, sail, rim) {
+  const h = w * 0.30, mh = w * 0.66;
+  ctx.fillStyle = hull;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.5, y - h * 0.5);
+  ctx.quadraticCurveTo(x - w * 0.34, y + h * 0.62, x + w * 0.05, y + h * 0.55);
+  ctx.quadraticCurveTo(x + w * 0.40, y + h * 0.45, x + w * 0.5, y - h * 0.52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = hull; ctx.lineWidth = Math.max(1.4, w * 0.02);
+  ctx.beginPath(); ctx.moveTo(x + w * 0.44, y - h * 0.44); ctx.lineTo(x + w * 0.63, y - h * 0.86); ctx.stroke();
+  ctx.strokeStyle = 'rgba(180,215,230,.16)'; ctx.lineWidth = Math.max(1, w * 0.012);
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.5, y - h * 0.5);
+  ctx.quadraticCurveTo(x - w * 0.34, y + h * 0.62, x + w * 0.05, y + h * 0.55);
+  ctx.quadraticCurveTo(x + w * 0.40, y + h * 0.45, x + w * 0.5, y - h * 0.52);
+  ctx.stroke();
+  const masts = [[-0.19, 0.86], [0.04, 1.0], [0.25, 0.74]];
+  for (let i = 0; i < masts.length; i++) {
+    const mx = x + w * masts[i][0], top = y - mh * masts[i][1], sw = w * 0.20;
+    ctx.fillStyle = hull; ctx.fillRect(mx - w * 0.011, top, w * 0.022, y - h * 0.28 - top);
+    ctx.fillStyle = sail;
+    for (let k = 0; k < 2; k++) {
+      const y0 = top + mh * (0.10 + k * 0.42), y1 = y0 + mh * 0.30;
+      const hw0 = sw * (0.86 - k * 0.10), hw1 = sw * (1.02 - k * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(mx - hw0, y0);
+      ctx.lineTo(mx + hw0, y0);
+      ctx.lineTo(mx + hw1, y1);
+      ctx.quadraticCurveTo(mx, y1 + mh * 0.05, mx - hw1, y1);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,230,240,.22)'; ctx.lineWidth = Math.max(0.8, w * 0.006);
+      ctx.beginPath(); ctx.moveTo(mx - hw0, y0); ctx.lineTo(mx + hw0, y0); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = rim;
+  ctx.beginPath(); ctx.moveTo(x + w * 0.06, y - mh * 1.02);
+  ctx.lineTo(x + w * 0.17, y - mh * 0.97); ctx.lineTo(x + w * 0.06, y - mh * 0.9);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(190,225,240,.13)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const gx = x - w * 0.28 + i * w * 0.17;
+    ctx.beginPath(); ctx.arc(gx, y - h * 0.12, Math.max(1.1, w * 0.012), 0, 7); ctx.stroke();
+  }
+}
 function scenePirate(ctx, W, H, t, beat, P) {
   const hz = H * 0.55, inten = clamp(beat / 7, 0, 1);
   let g = ctx.createLinearGradient(0, 0, 0, hz);
@@ -4474,32 +4518,92 @@ function duelFloor(ctx, W, H, gy, world, t, limitY) {
   ctx.restore();
 }
 function duelDeck(ctx, W, H, gy, t) {
+  const dh = H - gy, vpx = W / 2;
   const dg = ctx.createLinearGradient(0, gy, 0, H);
-  dg.addColorStop(0, 'rgba(40,27,16,.55)'); dg.addColorStop(1, 'rgba(12,8,5,.88)');
-  ctx.fillStyle = dg; ctx.fillRect(0, gy, W, H - gy);
-  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
-  for (let i = 1; i < 8; i++) {
-    const y = gy + (H - gy) * (i / 8);
+  dg.addColorStop(0, 'rgba(60,40,23,.94)');
+  dg.addColorStop(.30, 'rgba(30,19,10,.96)');
+  dg.addColorStop(.62, 'rgba(14,9,5,.97)');
+  dg.addColorStop(1, 'rgba(8,5,3,.98)');
+  ctx.fillStyle = dg; ctx.fillRect(0, gy, W, dh);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, gy, W, dh); ctx.clip();
+  for (let i = 0; i < 11; i++) {
+    const f0 = (i - 5.5) / 5.5, f1 = (i - 4.5) / 5.5;
+    const t0 = vpx + f0 * W * 0.62, t1 = vpx + f1 * W * 0.62;
+    const b0 = vpx + f0 * W * 1.9, b1 = vpx + f1 * W * 1.9;
+    const tone = ((i * 53) % 17) / 17;
+    ctx.fillStyle = 'rgba(132,88,46,' + (0.05 + tone * 0.10).toFixed(3) + ')';
+    ctx.beginPath(); ctx.moveTo(t0, gy); ctx.lineTo(t1, gy); ctx.lineTo(b1, H); ctx.lineTo(b0, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(t0, gy); ctx.lineTo(b0, H); ctx.stroke();
+  }
+  for (let i = 1; i <= 6; i++) {
+    const y = gy + dh * Math.pow(i / 6, 1.7);
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(0,0,0,.28)';
-  for (let i = 0; i < 6; i++) {
-    const x = W * (i / 5);
-    ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + (x - W / 2) * 0.4, H); ctx.stroke();
+  const lg = ctx.createRadialGradient(vpx, gy + dh * 0.18, 4, vpx, gy + dh * 0.18, W * 0.66);
+  lg.addColorStop(0, 'rgba(255,192,112,.18)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, gy, W, dh);
+  ctx.restore();
+  const ry = gy + 1;
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, ry + 1.5); ctx.lineTo(W, ry + 1.5); ctx.stroke();
+  ctx.strokeStyle = '#31495a'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke();
+  ctx.strokeStyle = 'rgba(215,235,245,.14)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, ry - 1.2); ctx.lineTo(W, ry - 1.2); ctx.stroke();
+  const posts = 10, band = Math.min(dh * 0.085, 30);
+  for (let i = 0; i <= posts; i++) {
+    const x = W * (i / posts);
+    ctx.strokeStyle = 'rgba(46,72,90,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, ry - 1); ctx.lineTo(x, ry + band); ctx.stroke();
   }
-  ctx.strokeStyle = '#1c2f3b'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, gy + 2); ctx.lineTo(W * 0.26, gy + 2); ctx.moveTo(W * 0.74, gy + 2); ctx.lineTo(W, gy + 2); ctx.stroke();
-  ctx.strokeStyle = '#26404f'; ctx.lineWidth = 3;
-  [0.03, 0.12, 0.21, 0.79, 0.88, 0.97].forEach(function (fx) {
-    const x = W * fx;
-    ctx.beginPath(); ctx.moveTo(x, gy + 2); ctx.lineTo(x, gy + 20); ctx.stroke();
+  ctx.strokeStyle = 'rgba(196,214,226,.09)'; ctx.lineWidth = 1;
+  for (let i = 0; i < posts; i++) {
+    const x0 = W * (i / posts), x1 = W * ((i + 1) / posts);
+    ctx.beginPath(); ctx.moveTo(x0, ry + 1.5); ctx.lineTo(x1, ry + band); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, ry + 1.5); ctx.lineTo(x0, ry + band); ctx.stroke();
+  }
+  const bw = W * 0.072, bx = bw * 1.12, bTop = ry + band + 5, bh = bw * 1.55;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(bx, bTop + bh, bw * 0.62, bw * 0.14, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1c1309';
+  ctx.beginPath();
+  ctx.moveTo(bx - bw / 2, bTop);
+  ctx.quadraticCurveTo(bx - bw * 0.64, bTop + bh * 0.5, bx - bw / 2, bTop + bh);
+  ctx.lineTo(bx + bw / 2, bTop + bh);
+  ctx.quadraticCurveTo(bx + bw * 0.64, bTop + bh * 0.5, bx + bw / 2, bTop);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(178,138,88,.30)'; ctx.lineWidth = 1.3;
+  [0.18, 0.52, 0.86].forEach(function (fy) {
+    const hw = bw * (0.5 + Math.sin(fy * Math.PI) * 0.13);
+    ctx.beginPath(); ctx.moveTo(bx - hw, bTop + bh * fy); ctx.lineTo(bx + hw, bTop + bh * fy); ctx.stroke();
   });
+  ctx.fillStyle = '#2b1d0d';
+  ctx.beginPath(); ctx.ellipse(bx, bTop, bw / 2, bw * 0.15, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(214,172,112,.45)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(bx, bTop, bw / 2, bw * 0.15, 0, 0, 7); ctx.stroke();
+  const cw = W * 0.098, chh = cw * 0.74, cx3 = W - cw * 0.95, cyTop = ry + band + 4;
+  ctx.fillStyle = 'rgba(0,0,0,.32)';
+  ctx.beginPath(); ctx.ellipse(cx3, cyTop + chh + 2, cw * 0.62, cw * 0.10, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1b1208'; ctx.fillRect(cx3 - cw / 2, cyTop, cw, chh);
+  ctx.fillStyle = '#291c0e';
+  ctx.beginPath();
+  ctx.moveTo(cx3 - cw / 2, cyTop); ctx.lineTo(cx3 - cw / 2 + cw * 0.24, cyTop - cw * 0.26);
+  ctx.lineTo(cx3 + cw / 2 + cw * 0.24, cyTop - cw * 0.26); ctx.lineTo(cx3 + cw / 2, cyTop);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(178,138,88,.26)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx3 - cw / 2, cyTop + chh * 0.5); ctx.lineTo(cx3 + cw / 2, cyTop + chh * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx3, cyTop); ctx.lineTo(cx3, cyTop + chh); ctx.stroke();
+  ctx.strokeStyle = 'rgba(214,172,112,.34)'; ctx.lineWidth = 1.4;
+  ctx.strokeRect(cx3 - cw / 2, cyTop, cw, chh);
   [0.055, 0.945].forEach(function (fx, k) {
-    const lx = W * fx, ly = gy - 8;
-    const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 36);
-    gl.addColorStop(0, 'rgba(255,196,110,.30)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 26, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(lx, ly, 2.6 + Math.sin(t * 3 + k) * 0.4, 0, 7); ctx.fill();
+    const lx = W * fx, ly = ry - 9;
+    const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 34);
+    gl.addColorStop(0, 'rgba(255,198,112,.34)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(lx, ly, 2.4 + Math.sin(t * 3 + k) * 0.4, 0, 7); ctx.fill();
   });
 }
 function duelBackdrop(ctx, W, H, gy, world, t) {
@@ -4523,8 +4627,15 @@ function duelBackdrop(ctx, W, H, gy, world, t) {
     const lg2 = ctx.createRadialGradient(W * 0.12, hz - H * 0.03, 0, W * 0.12, hz - H * 0.03, H * 0.055);
     lg2.addColorStop(0, 'rgba(255,190,90,.34)'); lg2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(W * 0.12, hz - H * 0.03, H * 0.055, 0, 7); ctx.fill();
-    shipSil(ctx, W * 0.62, hz - 1, Math.min(W, H) * 0.24, '#040e14');
-    shipSil(ctx, W * 0.92, hz - 1, Math.min(W, H) * 0.13, '#03101a');
+    const uw = Math.min(W, H);
+    glowAt(ctx, W * 0.60, hz - uw * 0.20, uw * 0.40, 'rgba(140,210,230,', 0.13);
+    pirateShip(ctx, W * 0.60, hz - uw * 0.075, uw * 0.27, '#071620', '#0b2029', 'rgba(255,175,95,.50)');
+    shipSil(ctx, W * 0.33, hz - uw * 0.03, uw * 0.12, '#04121b');
+    shipSil(ctx, W * 0.95, hz - 2, uw * 0.09, '#03101a');
+    ctx.fillStyle = 'rgba(8,26,36,.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, hz); ctx.lineTo(W * 0.16, hz - H * 0.038); ctx.lineTo(W * 0.30, hz - H * 0.012);
+    ctx.lineTo(W * 0.38, hz); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(190,225,240,.35)'; ctx.lineWidth = 1.4;
     for (let i = 0; i < 4; i++) {
       const bx = ((i * 83 + t * 14) % (W + 60)) - 30, by = hz * (0.26 + (i % 3) * 0.08) + Math.sin(t * 1.4 + i) * 3;
