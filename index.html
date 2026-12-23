@@ -3801,19 +3801,23 @@ const STORIES = {
   pirate: {
     n: 'البحر المسروق',
     parts: [
-      { need: () => true, t: 'الخريطة اللي ورثتها من جدك مش خريطة كنز… دي خريطة سجن. الخمسين جزيرة كانت سجون، والبحر اتسرق من أصحابه.' },
-      { need: () => Object.keys(S.worlds.pirate.missions).length >= 3, t: 'أول جزيرة فتحتها كان الرون فيها بيتكلم عن اسم واحد متكرر: «دان». الاسم موجود في كل نطاق تقريبًا.' },
-      { need: () => Object.keys(S.worlds.pirate.missions).length >= 12, t: 'سيد القراصنة قال قبل ما ينهار: «اللي بيدور على الكنز بيلاقي القفل، واللي بيدور على الحقيقة بيلاقي المفتاح».' },
-      { need: () => !!S.worlds.pirate.flags.legend, t: 'حارس الكنز فتح صندوق فاضي، مكتوب جواه خمس أسماء: دان، لويد، ديفل، المقاتل، لوكاس. الباقي لسه مقفول.' }
+      { need: () => true, t: 'الخريطة اللي ورثتها مش خريطة كنز… دي خريطة سجن. الخمسين جزيرة كانت سجون.' },
+      { need: () => Object.keys(S.worlds.pirate.missions).length >= 3, t: 'أول رون فتحته كان بيكرر اسم واحد: «دان». الاسم ده موجود في كل نطاق.' },
+      { need: () => solvedCount() >= 10, t: 'عشر جزر خلصت، وكل خرايطها بتقول نفس الحكاية: البحر ده كان مسجون، مش مفتوح.' },
+      { need: () => Object.keys(S.worlds.pirate.missions).length >= 12, t: 'سيد القراصنة: «اللي بيدور على الكنز بيلاقي القفل، واللي بيدور على الحقيقة بيلاقي المفتاح».' },
+      { need: () => (S.worlds.pirate.bounty || 0) >= 3000, t: 'مكافأتك بقت عالية لدرجة إن النطاقات بقت بتستناك. إنت بطل حكاية، مش بحّار بس.' },
+      { need: () => !!S.worlds.pirate.flags.legend, t: 'حارس الكنز فتح صندوق فاضي، مكتوب جواه خمس أسماء. الباقي لسه مقفول.' }
     ]
   },
   sword: {
     n: 'حرب العشائر',
     parts: [
-      { need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة دي بقت في إيدك.' },
-      { need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى قال: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
-      { need: () => S.worlds.sword.rank >= 3, t: 'في أرشيف العشيرة لقيت ورقة قديمة: العشائر السبعة كانت عشيرة واحدة قبل الانقسام.' },
-      { need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' }
+      { need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة في إيدك.' },
+      { need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
+      { need: () => S.worlds.sword.rank >= 2, t: 'في أرشيف العشيرة ورقة قديمة: العشائر السبعة كانت عشيرة واحدة قبل الانقسام.' },
+      { need: () => S.worlds.sword.rank >= 3, t: 'رتبتك بقت بتتكلم عنك في المجالس قبل ما تدخلها.' },
+      { need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' },
+      { need: () => S.worlds.sword.wins >= 12, t: 'ختم النظام الفاسد اتكسر، والمدينة بقت تفتح أبوابها لك من غير سؤال.' }
     ]
   },
   martial: {
@@ -3821,8 +3825,10 @@ const STORIES = {
     parts: [
       { need: () => true, t: 'الحلبة مش بتسأل عن مدرستك، بتسأل عن اللياقة اللي فضلت في آخر جولة.' },
       { need: () => S.worlds.martial.tier >= 1, t: 'أول بطولة محلية خلصتها، والناس في المدينة بدأت تعرف اسمك.' },
-      { need: () => S.worlds.martial.tier >= 3, t: 'المحترفين بيلعبوا على النقطة، وأنت لسه بتلعب على الضربة. الفرق ده هو اللي بيتدرّب.' },
-      { need: () => S.worlds.martial.tier >= 5, t: 'بطل العالم قال: «القوة البدنية آخر حاجة بتفرق».' }
+      { need: () => S.worlds.martial.tier >= 2, t: 'بقت تتدرّب على النقطة مش على الضربة — وده اللي بيفرق بين الهاوي والمحترف.' },
+      { need: () => S.worlds.martial.tier >= 3, t: 'المحترفين بيلعبوا على النقطة، وأنت بقيت واحد منهم.' },
+      { need: () => S.worlds.martial.tier >= 4, t: 'الجمهور بقى بيقف لما اسمك يتقال.' },
+      { need: () => S.worlds.martial.tier >= 5, t: 'بطل العالم: «القوة البدنية آخر حاجة بتفرق».' }
     ]
   },
   arcane: {
@@ -3830,7 +3836,9 @@ const STORIES = {
     parts: [
       { need: () => true, t: 'السحر هنا علم: كل تعويذة فرضية، وكل اختبار دليل. اللي بيثبت يفضل، واللي بيرتد يتسجل.' },
       { need: () => S.worlds.arcane.spells.filter(x => x.tested).length >= 2, t: 'أول تعويذتين مستقرتين أثبتوا إن «الغموض» طاقة مش مصدر.' },
-      { need: () => S.worlds.arcane.research >= 30, t: 'الأكاديمية خبت بحثك في الأرشيف، ولقيت ملف عن «الخمسة» متشال من كل النسخ.' },
+      { need: () => S.worlds.arcane.research >= 30, t: 'بحثك بقى كفاية إن الأكاديمية تفتح لك الأرشيف.' },
+      { need: () => S.worlds.arcane.spells.length >= 3, t: 'تلات تعاويذ في دفترك، وكل واحدة بقت بتشتغل بنفس النتيجة مهما كررتها.' },
+      { need: () => S.worlds.arcane.research >= 60, t: 'الأكاديمية خبت بحثك في الأرشيف، ولقيت ملف عن «الخمسة» متشال من كل النسخ.' },
       { need: () => !!S.worlds.arcane.flags.dean, t: 'عميد الأكاديمية: «اللي بيسأل عن الخمسة بيسأل عن نهاية اللعبة».' }
     ]
   }
@@ -3841,10 +3849,10 @@ ACT.openStory = el => {
   if (!st) return;
   const unlocked = st.parts.filter(p => p.need());
   const next = st.parts[unlocked.length];
-  let html = '<h2>📖 ' + esc(st.n) + '</h2><p class="sub">الحكاية بتتفتح مع تقدمك · ' + unlocked.length + ' من ' + st.parts.length + '</p>';
+  let html = '<h2>الحكاية · ' + esc(st.n) + '</h2><p class="sub">بتتفتح مع تقدمك · فصل ' + unlocked.length + ' من ' + st.parts.length + '</p>';
   html += '<div class="list">' + unlocked.map((p, i) =>
-    '<div class="item"><div class="g"><b>الجزء ' + (i + 1) + '</b><span style="line-height:1.9">' + esc(p.t) + '</span></div></div>').join('') + '</div>';
-  if (next) html += '<div class="warnbox" style="margin-top:10px">الجزء الجاي لسه مقفول — كمّل مهام ونزالات في العالم ده.</div>';
+    '<div class="item"><div class="g"><b>فصل ' + (i + 1) + '</b><span style="line-height:1.9">' + esc(p.t) + '</span></div></div>').join('') + '</div>';
+  if (next) html += '<div class="warnbox" style="margin-top:10px">فصل ' + (unlocked.length + 1) + ' لسه مقفول — كمّل مهام ونزالات في العالم ده.</div>';
   html += '<button class="btn block" style="margin-top:10px" data-act="replayIntro" data-w="' + w + '">📖 افتح مقدمة العالم</button>';
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
