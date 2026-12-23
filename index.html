@@ -8152,9 +8152,26 @@ function startIsland() {
             st.__mixA = mix;
             if (dirKey === 's') flipHero = (st.fx || 0) < 0;
           } else {
+            // idle: breathe, and shift the weight from hip to shoulder on a slower beat
             hgt *= 1 + Math.sin(st.t * 1.7) * 0.012;
+            st.__hip = Math.sin(st.t * 0.9) * 1.1;
+            st.__sho = Math.sin(st.t * 0.9 + 0.9) * 0.012;
             if (dirKey === 's') { img = set[0]; flipHero = (st.fx || 0) < 0; }
           }
+          // a real turn: squash through the change of facing instead of flipping on one frame
+          const wantDir = (dirKey === 's' && (st.fx || 0) < 0) ? -1 : 1;
+          if (st.faceDir == null) st.faceDir = wantDir;
+          if (st.turnT > 0) st.turnT = Math.max(0, st.turnT - 0.016);
+          if (wantDir !== st.faceDir && st.turnT <= 0 && spd > 10) { st.turnT = 0.24; st.faceDir = wantDir; }
+          const tq = st.turnT > 0 ? 1 - st.turnT / 0.24 : 1;
+          st.__turnSq = st.turnT > 0 ? Math.abs(Math.cos(tq * Math.PI)) : 1;
+          st.__turnHop = st.turnT > 0 ? Math.sin(tq * Math.PI) * 3.2 : 0;
+          if (st.turnT > 0) flipHero = st.faceDir < 0;
+          // settle: a short damped overshoot when he comes to a stop
+          if (spd > 40) st.__wasRun = true;
+          else if (st.__wasRun && spd < 6) { st.__wasRun = false; st.settleT = 0.3; }
+          if (st.settleT > 0) { st.settleT = Math.max(0, st.settleT - 0.016); }
+          st.__settle = st.settleT > 0 ? Math.exp(-(0.3 - st.settleT) * 9) * Math.sin((0.3 - st.settleT) * 26) : 0;
         }
       }
       if (st.hurtT > 0 && HURT[WORLD] && HURT[WORLD].complete && HURT[WORLD].naturalWidth) {
@@ -8178,6 +8195,18 @@ function startIsland() {
     ctx.fillStyle = 'rgba(0,0,0,.34)';
     ctx.beginPath(); ctx.ellipse(x, y + 4, ww * 0.30, ww * 0.12, 0, 0, 7); ctx.fill();
     img = tinted(img, hue);
+    if (isHero) {
+      const sq = (st.__turnSq == null ? 1 : st.__turnSq);
+      const hop = st.__turnHop || 0;
+      const hip = st.__hip || 0;
+      const stl = st.__settle || 0;
+      if (sq < 0.995 || hop > 0.05 || hip !== 0 || stl !== 0) {
+        const yy = y - hop + stl * 2.4;
+        ctx.translate(x + hip, yy);
+        ctx.scale(Math.max(0.06, sq), 1 + stl * 0.03);
+        ctx.translate(-(x + hip), -(yy));
+      }
+    }
     if ((isHero && flipHero) || (!isHero && flip)) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     // anime smear: the frame he just left trails a few pixels behind while he moves
     if (isHero && spd > 40 && st.__prevImg && st.__prevImg !== img && st.__prevImg.complete && st.__prevImg.naturalWidth) {
