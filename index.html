@@ -1862,9 +1862,11 @@ function startSwordFight(kind) {
     const e = SW_ENEMIES.rank[w.rank];
     name = e[0]; hp = 95 + w.rank * 45 + w.lvl * 12; atk = 10 + w.rank * 4;
   } else if (kind === 'clanwar') {
-    name = 'بطل العشيرة المنافسة'; hp = 130 + w.lvl * 24; atk = 12 + w.lvl * 2.4;
+    const rivals = SW_HUMAN_CLANS.filter(x => x.id !== (c && c.id));
+    const rc = rivals[(w.wins + w.lvl) % Math.max(1, rivals.length)] || { n: 'العشيرة المنافسة' };
+    name = 'بطل عشيرة ' + rc.n; hp = 130 + w.lvl * 24; atk = 12 + w.lvl * 2.4;
   } else {
-    name = 'سيد السيوف'; hp = 240 + w.lvl * 26; atk = 15 + w.lvl * 2.6;
+    name = 'حارس النظام «' + ['الختم', 'الصمت', 'الحديدة', 'الميزان'][w.rank % 4] + '»'; hp = 240 + w.lvl * 26; atk = 15 + w.lvl * 2.6;
   }
   swFight = null;
   const c2 = swClan();
@@ -2117,7 +2119,7 @@ ACT.maFight = () => {
   const mBal = duelBalance(w.max, 6 + w.stats.strength * 1.8 + w.stats.technique * 0.6, 1 + w.tier, isFinal);
   startDuel({
     world: 'martial',
-    name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
+    name: isFinal ? ('بطل ' + t.n + ' «' + ['الحصاد', 'الجدار', 'الصاعقة', 'الظل'][(w.tier + w.round) % 4] + '»') : MA_OPP[(w.round + w.tier) % MA_OPP.length],
     hp: mBal.hp, dmg: mBal.dmg, boss: isFinal,
     style: isFinal ? (w.tier % 2 ? 'brute' : 'duelist') : (style === 'speed' ? 'duelist' : style === 'defense' ? 'guardian' : ''),
     style2: 'trickster', phase2Line: isFinal ? 'البطل بقى يرواغ ويهجم من الجنب' : '',
@@ -2458,6 +2460,7 @@ ACT.arTest = el => {
   }
   save(); checkAch(); refresh(); try { openArcaneCard(); } catch (e) {}
 };
+const AR_RIVALS = ['طالب متفوق في الأكاديمية', 'منافس من أكاديمية المد', 'طالب بيختبر في السر', 'معيد شاب', 'باحث زميل ليك', 'طالب بيدرس الظل'];
 const AR_MISSIONS = [
   { id: 'a1', t: 'التسجيل', d: 'سجّل في أكاديمية', xp: 20, pr: w => [w.academy ? 1 : 0, 1] },
   { id: 'a2', t: 'أول اختراع', d: 'اخترع تعويذة', xp: 30, pr: w => [w.spells.length, 1] },
@@ -2502,7 +2505,7 @@ ACT.arFight = () => {
   const aBal = duelBalance(58 + w.lvl * 9, 7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2, 1 + Math.min(4, Math.floor(w.lvl / 3)), boss);
   startDuel({
     world: 'arcane',
-    name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
+    name: boss ? ('عميد الأكاديمية «' + ['النجم', 'الفراغ', 'المد', 'اللهب'][(w.wins) % 4] + '»') : AR_RIVALS[(w.wins + w.lvl) % AR_RIVALS.length],
     hp: aBal.hp,
     dmg: aBal.dmg, boss: boss, style: boss ? 'trickster' : '', style2: 'guardian', phase2Line: boss ? 'العميد بنى درع حواليه — الضربة القوية هي اللي هتكسره' : '',
     pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
