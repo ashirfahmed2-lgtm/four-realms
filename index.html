@@ -1026,6 +1026,8 @@ function startSea() {
     } else { sea.moving = false; sea.turn = (sea.turn || 0) * 0.9; }
     // smoothed speed 0..1 and heel from the turn, both used by the ship drawing
     sea.spdN = (sea.spdN || 0) + ((sea.moving ? Math.min(1, sp / 480) : 0) - (sea.spdN || 0)) * Math.min(1, dt * 4);
+    if (sea.moving) { sea.wasMoving = true; sea.settle = 0; }
+    else if (sea.wasMoving) { sea.settleT = (sea.settleT || 0) + dt; sea.settle = Math.exp(-sea.settleT * 3.2) * Math.sin(sea.settleT * 11); if (sea.settleT > 1.6) { sea.wasMoving = false; sea.settleT = 0; sea.settle = 0; } }
     sea.heel = (sea.heel || 0) + ((sea.turn || 0) * 0.11 - (sea.heel || 0)) * Math.min(1, dt * 5);
     if (sea.moving) {
       sea.trailT = (sea.trailT || 0) + dt;
@@ -1200,11 +1202,14 @@ function startSea() {
       }
     }
     // foam streaks drifting with the swell
-    for (let k = 0; k < 26; k++) {
+    for (let k = 0; k < 34; k++) {
       const fy0 = ((k * 61 + sea.t * (14 + (k % 4) * 6)) % (H + 80)) - 40;
       const fx0 = ((hash('fm' + k) % 1000) / 1000) * W + Math.sin(sea.t * 0.8 + k) * 18;
-      const fl2 = 0.05 + 0.05 * Math.sin(sea.t * 2 + k * 1.3);
-      if (fl2 <= 0.02) continue;
+      // low-frequency drift field: broad calm patches, then bands of whitecaps
+      const nz = Math.sin((fx0 + camx * 0.06) * 0.0035 + sea.t * 0.07) * Math.cos((fy0 + camy * 0.05) * 0.0042 - sea.t * 0.05);
+      if (nz < -0.10) continue;
+      const fl2 = (0.03 + 0.055 * Math.sin(sea.t * 2 + k * 1.3)) * (0.55 + nz * 0.9);
+      if (fl2 <= 0.012) continue;
       ctx.strokeStyle = 'rgba(226,255,250,' + fl2.toFixed(3) + ')';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1223,7 +1228,17 @@ function startSea() {
       ctx.fillStyle = BAND_COLOR[b] + '80';
       ctx.font = '600 10px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
       const ly = ccy - rad - 6;
-      if (ly > 8 && ly < H - 6) ctx.fillText('نطاق ' + b, Math.max(40, Math.min(W - 40, ccx)), ly);
+      const btxt = 'نطاق ' + b;
+      const btw = ctx.measureText(btxt).width;
+      // keep the band label clear of the HUD strip and fully inside the canvas
+      const bly = Math.max(72, Math.min(H - 16, ly));
+      const blx = Math.max(btw / 2 + 12, Math.min(W - btw / 2 - 12, ccx));
+      if (ly > 40 && ly < H - 10 && ccx > -60 && ccx < W + 60) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 5;
+        ctx.fillText(btxt, blx, bly);
+        ctx.restore();
+      }
     }
     // sea sparkle
     ctx.fillStyle = 'rgba(120,230,220,.22)';
@@ -1343,10 +1358,20 @@ function startSea() {
         ctx.restore();
       }
       if (seen || done) {
-        ctx.fillStyle = done ? '#bff5d0' : '#dff1f8';
-        ctx.font = '700 11px "Noto Kufi Arabic",Tahoma,sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(it.name, sx, sy - r * 1.18 - 4);
+        // only label an island that is actually on screen, and keep the label inside the canvas
+        const onScreen = sx > -r * 0.5 && sx < W + r * 0.5 && sy > -r * 0.5 && sy < H + r * 0.5;
+        if (onScreen) {
+          ctx.save();
+          ctx.fillStyle = done ? '#bff5d0' : '#dff1f8';
+          ctx.font = '700 11px "Noto Kufi Arabic",Tahoma,sans-serif';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(it.name).width;
+          const lx = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, sx));
+          const ly = Math.max(58, Math.min(H - 12, sy - r * 1.18 - 4));
+          ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 6;
+          ctx.fillText(it.name, lx, ly);
+          ctx.restore();
+        }
       }
     }
     // arrow to the nearest island you have not solved yet
@@ -1472,10 +1497,17 @@ function startSea() {
     ctx.restore();
     // the hero stands on the deck, always upright, never rotated with the hull
     if (heroIm && heroIm.complete && heroIm.naturalWidth) {
-      const hh = 42, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
+      // breathing at idle, a lean into the turn, and a settle when he stops
+      const t = sea.t;
+      const breath = Math.sin(t * 1.9) * 0.012 + Math.sin(t * 3.1 + 0.7) * 0.004;
+      const lean = (sea.heel || 0) * 0.9 + Math.sin(t * 1.15) * 0.012;
+      const settle = (sea.settle || 0);
+      const hh = 42 * (1 + breath - settle * 0.04);
+      const hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
       const hdx = Math.cos(sea.heading || -Math.PI / 2) * 3, hdy = Math.sin(sea.heading || -Math.PI / 2) * 3;
       ctx.save();
-      ctx.translate(sx + hdx, sy + bob + hdy + 9);
+      ctx.translate(sx + hdx, sy + bob + hdy + 9 + settle * 2.2 + Math.sin(t * 1.9 + 0.4) * 0.5);
+      ctx.rotate(lean);
       ctx.drawImage(heroIm, -hw / 2, -hh, hw, hh);
       ctx.restore();
     }
