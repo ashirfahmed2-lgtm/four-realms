@@ -1238,7 +1238,9 @@ function encFight(st, boss, second) {
   const bal = duelBalance(pmax, pdmg, band, boss);
   if (second) { bal.hp = Math.round(bal.hp * 1.2); bal.dmg = Math.round(bal.dmg * 1.1); }
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round(bal.hp * (1 + (st.bossBuff || 0))), dmg: bal.dmg, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5],
+      style2: band >= 3 ? 'duelist' : 'brute',
+      phase2Line: band >= 3 ? 'الزعيم رمى الدرع وبقى بيهجم بسرعة — خد بالك' : 'الزعيم اتغيّر — بقى أسرع' }
     : { world: 'pirate', name: (second ? 'دعم ' + foe.gang : foe.gang) + ' · ' + it.name, hp: bal.hp, dmg: bal.dmg, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: second ? 'الدعم وصل' : 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
     if (boss) { solveEnc(); return; }
@@ -1825,6 +1827,7 @@ function startSwordFight(kind) {
     world: 'sword', name: name, hp: sBal.hp, dmg: sBal.dmg,
     boss: kind === 'boss', pdmg: Math.round(swBase()), skillName: c2.tech.n, skillMult: c2.tech.mult,
     style: kind === 'boss' ? 'guardian' : (kind === 'rank' ? 'duelist' : ''),
+    style2: 'duelist', phase2Line: kind === 'boss' ? 'حارس النظام ساب الدفاع وبقى يضرب متتابع' : '',
     line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك', skills: duelSkillsFor('sword'),
     onWin: () => swDuelEnd(kind, true),
     onLose: () => swDuelEnd(kind, false)
@@ -2071,6 +2074,7 @@ ACT.maFight = () => {
     name: isFinal ? 'بطل ' + t.n : MA_OPP[(w.round + w.tier) % MA_OPP.length],
     hp: mBal.hp, dmg: mBal.dmg, boss: isFinal,
     style: isFinal ? (w.tier % 2 ? 'brute' : 'duelist') : (style === 'speed' ? 'duelist' : style === 'defense' ? 'guardian' : ''),
+    style2: 'trickster', phase2Line: isFinal ? 'البطل بقى يرواغ ويهجم من الجنب' : '',
     pdmg: Math.round(6 + w.stats.strength * 1.8 + w.stats.technique * 0.6),
     skillName: 'ضربة ' + school.n, skillMult: 2.4,
     line: 'الحلبة جاهزة — أسلوب الخصم ' + MA_STYLE_AR[style], skills: duelSkillsFor('martial'),
@@ -2454,7 +2458,7 @@ ACT.arFight = () => {
     world: 'arcane',
     name: boss ? 'عميد الأكاديمية' : 'طالب منافس',
     hp: aBal.hp,
-    dmg: aBal.dmg, boss: boss, style: boss ? 'trickster' : '',
+    dmg: aBal.dmg, boss: boss, style: boss ? 'trickster' : '', style2: 'guardian', phase2Line: boss ? 'العميد بنى درع حواليه — الضربة القوية هي اللي هتكسره' : '',
     pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
     skillName: spell ? spell.name : 'تعويذة مرتجلة', skillMult: 2.6,
     line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة', skills: duelSkillsFor('arcane'),
@@ -3997,6 +4001,16 @@ function duelStep(d, dt) {
   const targetP = d.ex - 0.13, targetE = d.px + 0.13;
   if (!d.pAct && Math.abs(d.px - targetP) > 0.005) d.px += Math.sign(targetP - d.px) * Math.min(0.25 * dt, Math.abs(targetP - d.px));
   if (!d.eAct && Math.abs(d.ex - targetE) > 0.005) d.ex += Math.sign(targetE - d.ex) * Math.min(0.22 * dt, Math.abs(targetE - d.ex));
+  // boss second phase
+  if (d.cfg.boss && !d.phase2 && d.ehp > 0 && d.ehp < d.emax * 0.45) {
+    d.phase2 = true;
+    d.cfg.style = d.cfg.style2 || 'brute';
+    d.flash = 0.5;
+    d.shake = 10;
+    d.eCd = 700;
+    duelMsg(d.cfg.phase2Line || 'الزعيم غيّر أسلوبه');
+    sfx('bad'); haptic(25);
+  }
   // enemy AI
   if (d.phase === 'fight' && !d.eAct && d.eCd <= 0) {
     const st = duelStyle(d.cfg);
@@ -4342,7 +4356,7 @@ window.FR = {
   AR_MISSIONS: AR_MISSIONS, spellCalc: spellCalc, startSwordFight: startSwordFight,
   startSeaBattle: startSeaBattle, MA_TIERS: MA_TIERS, render: render,
   views: VIEWS, acts: ACT, toast: toast, claimPMission: claimPMission,
-  startDuel: startDuel, duelBalance: duelBalance, duelForceWin: () => { if (duel) duelEnd(duel, true); }, duelForceLose: () => { if (duel) duelEnd(duel, false); },
+  startDuel: startDuel, duelBalance: duelBalance, duelState: () => duel, duelTick: (dt) => { if (duel) duelStep(duel, dt || 0.016); }, duelForceWin: () => { if (duel) duelEnd(duel, true); }, duelForceLose: () => { if (duel) duelEnd(duel, false); },
   openIsland: openIsland, openPort: openPort, openPMissions: openPMissions, openInvent: openInvent, openIslandList: openIslandList
 };
 </script></body></html>
