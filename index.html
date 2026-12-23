@@ -1016,9 +1016,17 @@ function startSea() {
       vx /= m; vy /= m;
       p.pos.x = clamp(p.pos.x + vx * sp * dt, 60, SEA_SIZE - 60);
       p.pos.y = clamp(p.pos.y + vy * sp * dt, 60, SEA_SIZE - 60);
-      sea.heading = Math.atan2(vy, vx);
+      const nh = Math.atan2(vy, vx);
+      let dh = nh - (sea.heading == null ? nh : sea.heading);
+      while (dh > Math.PI) dh -= Math.PI * 2;
+      while (dh < -Math.PI) dh += Math.PI * 2;
+      sea.turn = clamp(dh / Math.max(dt, 0.001) * 0.085, -1, 1);
+      sea.heading = nh;
       sea.moving = true;
-    } else sea.moving = false;
+    } else { sea.moving = false; sea.turn = (sea.turn || 0) * 0.9; }
+    // smoothed speed 0..1 and heel from the turn, both used by the ship drawing
+    sea.spdN = (sea.spdN || 0) + ((sea.moving ? Math.min(1, sp / 480) : 0) - (sea.spdN || 0)) * Math.min(1, dt * 4);
+    sea.heel = (sea.heel || 0) + ((sea.turn || 0) * 0.11 - (sea.heel || 0)) * Math.min(1, dt * 5);
     if (sea.moving) {
       sea.trailT = (sea.trailT || 0) + dt;
       if (sea.trailT > 0.09) {
@@ -1136,6 +1144,25 @@ function startSea() {
         if (x === -26) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
       }
       ctx.stroke();
+    }
+    // breaking crests: bright dashes that travel, peak and die
+    for (let k = 0; k < 9; k++) {
+      const life = (sea.t * (0.30 + (k % 3) * 0.07) + k * 0.37) % 1;
+      const amp = Math.sin(life * Math.PI);
+      if (amp < 0.05) continue;
+      const bx = ((hash('bc' + k) % 1000) / 1000) * (W + 160) - 80 + Math.sin(sea.t * 0.7 + k) * 22 - (camx * 0.02 % 40);
+      const by = ((hash('bc2' + k) % 1000) / 1000) * (H + 120) - 60 + Math.cos(sea.t * 0.5 + k) * 16;
+      const len = 16 + amp * 30;
+      ctx.beginPath();
+      ctx.moveTo(bx - len / 2, by);
+      ctx.quadraticCurveTo(bx, by - 5 - amp * 5, bx + len / 2, by);
+      ctx.strokeStyle = 'rgba(214,255,250,' + (amp * 0.22).toFixed(3) + ')';
+      ctx.lineWidth = 1.6 + amp * 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx + len * 0.2, by - 1, 1.4 + amp * 2.2, 0, 7);
+      ctx.fillStyle = 'rgba(236,255,252,' + (amp * 0.16).toFixed(3) + ')';
+      ctx.fill();
     }
     // painted water
     if (WATER_IMG.complete && WATER_IMG.naturalWidth) {
@@ -1345,17 +1372,19 @@ function startSea() {
       for (let k = 0; k < sea.trail.length; k++) {
         const tp = sea.trail[k], f = k / sea.trail.length;
         const tx2 = (tp.x - camx) * zoom + W / 2, ty2 = (tp.y - camy) * zoom + H / 2;
+        const spd2 = sea.spdN || 0;
         ctx.beginPath();
-        ctx.arc(tx2, ty2, 0.9 + f * 3.2, 0, 7);
-        ctx.fillStyle = 'rgba(165,240,232,' + (f * 0.16).toFixed(3) + ')';
+        ctx.ellipse(tx2, ty2, (0.9 + f * 3.2) * (0.8 + spd2 * 0.9), (1.2 + f * 4.4) * (0.8 + spd2 * 1.1), 0, 0, 7);
+        ctx.fillStyle = 'rgba(165,240,232,' + (f * (0.10 + spd2 * 0.12)).toFixed(3) + ')';
         ctx.fill();
       }
     }
     // ship + hero standing on deck (his chosen hero, drawn upright, never rotated)
     const sx = W / 2, sy = H / 2;
+    const spdN = sea.spdN || 0;
     const swell = Math.sin(sea.t * 1.25);
-    const bob = swell * 5.2 + Math.sin(sea.t * 2.6 + 1.1) * 1.6;
-    const roll = Math.sin(sea.t * 1.25 + 0.7) * 0.072 + Math.sin(sea.t * 0.6) * 0.02;
+    const bob = swell * 5.2 + Math.sin(sea.t * 2.6 + 1.1) * 1.6 + spdN * Math.sin(sea.t * 6.5) * 1.4;
+    const roll = Math.sin(sea.t * 1.25 + 0.7) * (0.072 + spdN * 0.03) + Math.sin(sea.t * 0.6) * 0.02 + (sea.heel || 0);
     ctx.save();
     ctx.translate(sx, sy + bob);
     ctx.rotate(roll);
@@ -1363,15 +1392,28 @@ function startSea() {
     shipGlow.addColorStop(0, 'rgba(242,193,78,.18)'); shipGlow.addColorStop(1, 'rgba(242,193,78,0)');
     ctx.fillStyle = shipGlow; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill();
     if (sea.moving) {
+      const bow = 0.45 + spdN * 0.75;
       for (let k = 0; k < 5; k++) {
+        const spread = 1 + spdN * 0.35;
         ctx.beginPath();
-        ctx.moveTo(-17 - k * 6, 24 + k * 8);
-        ctx.quadraticCurveTo(0, 50 + k * 15 + Math.sin(sea.t * 8 + k) * 3.4, 17 + k * 6, 24 + k * 8);
-        ctx.strokeStyle = 'rgba(168,246,238,' + (0.42 - k * 0.06).toFixed(3) + ')'; ctx.lineWidth = 2.8 - k * 0.42; ctx.stroke();
+        ctx.moveTo((-17 - k * 6) * spread, 24 + k * 8 + spdN * 4);
+        ctx.quadraticCurveTo(0, (50 + k * 15) * bow + Math.sin(sea.t * (8 + spdN * 6) + k) * (3.4 + spdN * 2.6), (17 + k * 6) * spread, 24 + k * 8 + spdN * 4);
+        ctx.strokeStyle = 'rgba(168,246,238,' + ((0.30 + spdN * 0.28) - k * 0.055).toFixed(3) + ')';
+        ctx.lineWidth = (2.8 - k * 0.42) * (0.85 + spdN * 0.45); ctx.stroke();
       }
-      const fw0 = ctx.createRadialGradient(0, 30, 4, 0, 30, 62);
-      fw0.addColorStop(0, 'rgba(200,255,250,.20)'); fw0.addColorStop(1, 'rgba(200,255,250,0)');
-      ctx.fillStyle = fw0; ctx.beginPath(); ctx.ellipse(0, 30, 52, 34, 0, 0, 7); ctx.fill();
+      const fw0 = ctx.createRadialGradient(0, 30, 4, 0, 30, 62 + spdN * 26);
+      fw0.addColorStop(0, 'rgba(200,255,250,' + (0.14 + spdN * 0.16).toFixed(3) + ')'); fw0.addColorStop(1, 'rgba(200,255,250,0)');
+      ctx.fillStyle = fw0; ctx.beginPath(); ctx.ellipse(0, 30 + spdN * 6, 52 + spdN * 22, 34 + spdN * 16, 0, 0, 7); ctx.fill();
+    }
+    // sails: a soft fill that swells with speed and slackens as the swell passes
+    if (SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
+      const fill = 0.55 + 0.45 * Math.sin(sea.t * 1.1 + 0.6) * 0.6 + spdN * 0.55;
+      const sa = Math.max(0, Math.min(0.20, 0.06 + fill * 0.13));
+      const sg = ctx.createRadialGradient(0, -6, 2, 0, -6, 34 + fill * 8);
+      sg.addColorStop(0, 'rgba(255,252,238,' + sa.toFixed(3) + ')');
+      sg.addColorStop(0.6, 'rgba(226,246,255,' + (sa * 0.45).toFixed(3) + ')');
+      sg.addColorStop(1, 'rgba(226,246,255,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, -6, 17 + fill * 3, 22 + fill * 4, 0, 0, 7); ctx.fill();
     }
     if (sea.foes && SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
       if (!window.__shipRed) {
@@ -1427,11 +1469,16 @@ function startSea() {
       hull(SHIP_IMG, W / 2, H / 2 + bob, sw, (sea.heading || -Math.PI / 2) + Math.PI / 2 + roll, null);
     }
     const heroIm = (PIRATE_HERO_IMG && PIRATE_HERO_IMG.complete && PIRATE_HERO_IMG.naturalWidth) ? PIRATE_HERO_IMG : ((FIG2.pirate && FIG2.pirate.p) || null);
-    if (heroIm && heroIm.complete && heroIm.naturalWidth) {
-      const hh = 68, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
-      ctx.drawImage(heroIm, -hw / 2, 12, hw, hh);
-    }
     ctx.restore();
+    // the hero stands on the deck, always upright, never rotated with the hull
+    if (heroIm && heroIm.complete && heroIm.naturalWidth) {
+      const hh = 42, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
+      const hdx = Math.cos(sea.heading || -Math.PI / 2) * 3, hdy = Math.sin(sea.heading || -Math.PI / 2) * 3;
+      ctx.save();
+      ctx.translate(sx + hdx, sy + bob + hdy + 9);
+      ctx.drawImage(heroIm, -hw / 2, -hh, hw, hh);
+      ctx.restore();
+    }
 
     // vignette
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
