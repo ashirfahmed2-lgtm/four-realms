@@ -988,12 +988,11 @@ function startSea() {
     }
     nearId = bestD < 95 ? best : -1;
     const dockBtn = $('#dockBtn');
-    if (dockBtn) {
-      if (nearId >= 0) {
-        const it = isl[nearId];
-        dockBtn.classList.remove('hidden');
-        dockBtn.textContent = it.name + (p.solved[nearId] ? ' · خلصت' : '');
-      } else dockBtn.classList.add('hidden');
+    if (dockBtn) dockBtn.classList.add('hidden');
+    if (bestD > 165) sea.dockLock = false;
+    if (nearId >= 0 && !sea.dockLock) {
+      sea.dockLock = true;
+      try { openIsland(nearId); } catch (e) { sea.dockLock = false; }
     }
     // random encounters in band 2+
     const curBand = (isl[nearId] ? isl[nearId].band : 1);
@@ -1024,12 +1023,23 @@ function startSea() {
       }
       ctx.stroke();
     }
-    // sea grid
-    ctx.strokeStyle = 'rgba(47,211,195,.04)'; ctx.lineWidth = 1;
-    const step = 120;
-    const ox = -((camx * zoom) % step), oy = -((camy * zoom) % step);
-    for (let x = ox; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = oy; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    // painted water
+    if (WATER_IMG.complete && WATER_IMG.naturalWidth) {
+      if (!window.__wp) window.__wp = ctx.createPattern(WATER_IMG, 'repeat');
+      const wp = window.__wp;
+      if (wp) {
+        const ts = 640 * Math.max(0.55, zoom * 1.15);
+        const ox2 = -((camx * zoom * 1.15) % ts), oy2 = -((camy * zoom * 1.15) % ts);
+        ctx.save();
+        ctx.translate(ox2, oy2);
+        if (wp.setTransform && window.DOMMatrix) wp.setTransform(new DOMMatrix([ts / 640, 0, 0, ts / 640, 0, 0]));
+        ctx.fillStyle = wp; ctx.fillRect(-ts, -ts, W + ts * 2, H + ts * 2);
+        ctx.restore();
+        const tint = ctx.createLinearGradient(0, 0, 0, H);
+        tint.addColorStop(0, 'rgba(3,18,26,.42)'); tint.addColorStop(0.5, 'rgba(3,14,22,.30)'); tint.addColorStop(1, 'rgba(2,8,14,.55)');
+        ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H);
+      }
+    }
     // band rings around the sea's centre
     const ccx = (SEA_SIZE / 2 - camx) * zoom + W / 2, ccy = (SEA_SIZE / 2 - camy) * zoom + H / 2;
     for (let b = 1; b <= 5; b++) {
@@ -1129,65 +1139,41 @@ function startSea() {
       const sy = (it.y - camy) * zoom + H / 2;
       if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 120) continue;
       const done = !!p.solved[it.i], seen = !!p.visited[it.i];
-      const r = (it.band <= 2 ? 24 : it.band <= 4 ? 29 : 34) * Math.max(1.15, zoom * 1.7);
-      ctx.beginPath();
-      const gg = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * 2.4);
-      gg.addColorStop(0, BAND_COLOR[it.band] + 'aa');
+      const baseR = (it.band <= 2 ? 40 : it.band <= 4 ? 48 : 58);
+      const r = baseR * Math.max(0.72, zoom * 1.15);
+      const img = ISLE_IMG2[it.i % ISLE_IMG2.length];
+      // shallow water halo
+      const gg = ctx.createRadialGradient(sx, sy, r * 0.5, sx, sy, r * 1.9);
+      gg.addColorStop(0, 'rgba(120,240,225,.20)');
+      gg.addColorStop(0.6, 'rgba(80,200,200,.10)');
       gg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gg; ctx.arc(sx, sy, r * 2.4, 0, 7); ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(sx, sy + r * 0.5, r * 1.5, r * 0.55, 0, 0, 7);
-      ctx.strokeStyle = 'rgba(140,225,220,.14)'; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(sx, sy + r * 0.5, r * 1.9, r * 0.72, 0, 0, 7);
-      ctx.strokeStyle = 'rgba(140,225,220,.07)'; ctx.stroke();
-      const pts = 10;
-      ctx.beginPath();
-      for (let q = 0; q < pts; q++) {
-        const ang = (q / pts) * Math.PI * 2;
-        const rv = r * (0.80 + ((hash('is' + it.i + '_' + q) % 100) / 100) * 0.36);
-        const px2 = sx + Math.cos(ang) * rv, py2 = sy + Math.sin(ang) * rv * 0.84;
-        if (q === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(sx, sy, r * 1.9, 0, 7); ctx.fill();
+      if (img && img.complete && img.naturalWidth) {
+        const ih = r * 2.5, iw = ih * img.naturalWidth / img.naturalHeight;
+        ctx.save();
+        ctx.translate(sx, sy);
+        if (it.band % 2 === 0) ctx.scale(-1, 1);
+        ctx.globalAlpha = seen || done ? 1 : 0.94;
+        try { ctx.drawImage(img, -iw / 2, -ih * 0.52, iw, ih); } catch (e) { }
+        ctx.restore();
       }
-      ctx.closePath();
-      ctx.fillStyle = done ? '#357a56' : seen ? '#284c58' : '#1d3440';
-      ctx.fill();
-      ctx.strokeStyle = done ? '#4ade80' : BAND_COLOR[it.band];
-      ctx.lineWidth = 1.6; ctx.stroke();
-      // sand dunes + a wet shadow so the island reads as land, not a flat blob
-      ctx.fillStyle = done ? 'rgba(200,240,190,.20)' : 'rgba(150,210,195,.14)';
-      ctx.beginPath(); ctx.ellipse(sx - r * 0.28, sy + r * 0.04, r * 0.44, r * 0.24, -0.3, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(sx + r * 0.30, sy - r * 0.12, r * 0.30, r * 0.17, 0.22, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(8,24,28,.30)';
-      ctx.beginPath(); ctx.ellipse(sx + r * 0.08, sy + r * 0.44, r * 0.24, r * 0.10, 0, 0, 7); ctx.fill();
-      if (seen || done) {
-        // hut and a short dock
-        const hx = sx + r * 0.30, hy = sy - r * 0.02, hs = Math.max(6, r * 0.34);
-        ctx.fillStyle = 'rgba(74,50,32,.92)'; ctx.fillRect(hx - hs * 0.5, hy - hs * 0.35, hs, hs * 0.62);
-        ctx.beginPath(); ctx.moveTo(hx - hs * 0.72, hy - hs * 0.34); ctx.lineTo(hx, hy - hs * 0.96);
-        ctx.lineTo(hx + hs * 0.72, hy - hs * 0.34); ctx.closePath();
-        ctx.fillStyle = 'rgba(126,74,48,.95)'; ctx.fill();
-        ctx.fillStyle = 'rgba(242,193,78,.55)'; ctx.fillRect(hx - hs * 0.12, hy - hs * 0.14, hs * 0.24, hs * 0.24);
-        ctx.strokeStyle = 'rgba(150,120,80,.65)'; ctx.lineWidth = Math.max(1.2, r * 0.05);
-        ctx.beginPath(); ctx.moveTo(sx - r * 0.08, sy + r * 0.48); ctx.lineTo(sx - r * 0.42, sy + r * 0.95); ctx.stroke();
+      if (done) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(74,222,128,.85)'; ctx.lineWidth = Math.max(1.6, r * 0.06);
+        ctx.beginPath(); ctx.arc(sx, sy, r * 1.02, 0, 7); ctx.stroke();
+        ctx.restore();
+      } else if (!seen) {
+        ctx.save();
+        ctx.strokeStyle = BAND_COLOR[it.band] + '70'; ctx.lineWidth = Math.max(1.4, r * 0.05);
+        ctx.setLineDash([6, 9]);
+        ctx.beginPath(); ctx.arc(sx, sy, r * 1.06, 0, 7); ctx.stroke();
+        ctx.restore();
       }
       if (seen || done) {
-        ctx.strokeStyle = 'rgba(140,235,175,.62)'; ctx.lineWidth = Math.max(1.2, r * 0.07);
-        for (let q = 0; q < 3; q++) {
-          const px2 = sx + (q - 1) * r * 0.42, py2 = sy + r * 0.12;
-          ctx.beginPath(); ctx.moveTo(px2, py2); ctx.quadraticCurveTo(px2 - r * 0.06, py2 - r * 0.42, px2 + r * 0.10, py2 - r * 0.62); ctx.stroke();
-          for (let k2 = 0; k2 < 3; k2++) {
-            ctx.beginPath(); ctx.moveTo(px2 + r * 0.10, py2 - r * 0.62);
-            ctx.quadraticCurveTo(px2 + r * (0.10 + (k2 - 1) * 0.20), py2 - r * 0.80, px2 + r * (0.10 + (k2 - 1) * 0.34), py2 - r * 0.70);
-            ctx.stroke();
-          }
-        }
-      }
-      if (seen || done) {
-        ctx.fillStyle = done ? '#bff5d0' : '#cfe6ef';
-        ctx.font = '600 11px "Noto Kufi Arabic",Tahoma,sans-serif';
+        ctx.fillStyle = done ? '#bff5d0' : '#dff1f8';
+        ctx.font = '700 11px "Noto Kufi Arabic",Tahoma,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(it.name, sx, sy - r - 6);
+        ctx.fillText(it.name, sx, sy - r * 1.18 - 4);
       }
     }
     // arrow to the nearest island you have not solved yet
@@ -1206,7 +1192,7 @@ function startSea() {
         ctx.fillStyle = 'rgba(242,193,78,.75)'; ctx.fill(); ctx.restore();
       }
       const info = $('#seaInfo');
-      if (info) info.textContent = nD < 100 ? 'واقف جنب ' + nIsl.name + ' — اضغط الزرار الدهبي' : 'أقرب جزيرة لسه: ' + nIsl.name + ' · ' + Math.round(nD) + ' وحدة';
+      if (info) info.textContent = nD < 130 ? nIsl.name + ' — قرّب واركب' : 'أقرب جزيرة لسه: ' + nIsl.name + ' · ' + Math.round(nD) + ' وحدة';
     }
     // wake trail
     if (sea.trail && sea.trail.length > 1) {
@@ -1267,8 +1253,8 @@ function startSea() {
     }
     const heroIm = (FIG2.sword && FIG2.sword.p) || null;
     if (heroIm && heroIm.complete && heroIm.naturalWidth) {
-      const hh = 44, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
-      ctx.drawImage(heroIm, -hw / 2, 34, hw, hh);
+      const hh = 68, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
+      ctx.drawImage(heroIm, -hw / 2, 12, hw, hh);
     }
     ctx.restore();
 
@@ -6784,6 +6770,8 @@ if (ATK_SRC && ATK_SRC.sword) ATK_SRC.sword.h = 'assets/im_63_af52a8cfd3.webp';
 const ATK_IMG = {};
 Object.keys(ATK_SRC).forEach(function (w) { ATK_IMG[w] = {}; Object.keys(ATK_SRC[w]).forEach(function (k) { const im = new Image(); im.src = ATK_SRC[w][k]; ATK_IMG[w][k] = im; }); });
 const SHIP_IMG = new Image(); SHIP_IMG.src = 'assets/im_68_6099cd33c3.webp';
+const WATER_IMG = new Image(); WATER_IMG.src = 'assets/sea_water.webp';
+const ISLE_IMG2 = [1, 2, 3, 4].map(function (i) { const im = new Image(); im.src = 'assets/isle_' + i + '.webp'; return im; });
 function duelBody(ctx, W, H, gy, nx, look, act, face, isEnemy, ko) {
   const pair = (look.world && FIG2[look.world] && FIG2[look.world].p && FIG2[look.world].p.complete && FIG2[look.world].p.naturalWidth) ? FIG2[look.world] : (look.world === 'pirate' ? FIG_IMG : null);
   if (!pair) return duelBodyOld(ctx, W, H, gy, nx, look, act, face, isEnemy, ko);
