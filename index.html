@@ -7521,6 +7521,7 @@ function startIsland() {
   const onResize = () => resize();
   window.addEventListener('resize', onResize);
   window.__isl = st;
+  window.__islData = ISL;
   bindJoystick($('#islJoy'), $('#islKnob'), st.joy);
   canvas.addEventListener('pointerdown', function () { st.intro = 9; });
   const speed = 150;
