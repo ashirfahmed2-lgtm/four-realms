@@ -1,5 +1,28 @@
 # HANDOFF — THE FOUR REALMS
 
+
+## PRIORITY ORDER (set by the user's assistant, 7:56 PM Dec 23)
+1. **SEA, VERIFIED BY EYE.** It is his most-complained-about scene. Any change here must be seen in a
+   real browser (see "how to capture the sea" below) before it stays. If one layer breaks, ship the
+   layers that survive and say which one was dropped.
+2. **THE PLAIN PANELS.** Settings, character, achievements, log and the four world intros still wear
+   the old dark-plain look. A player meets them within a minute of pressing ابدأ. One painted backdrop
+   per screen, content on top, same treatment as world select.
+3. **ANIME MOTION PASS 2.** Coat/sash secondary motion and the turn shuffle.
+4. **FULL RE-CHECK before 4 PM.** Walk every screen and flow and list what was actually seen, not
+   what the code looks like. Check these five on every screen touched: wrong hero on deck, unlabelled
+   icons, elements under the HUD, scrollbars, clipped rows.
+
+## How to capture the sea headlessly (it works - do not skip verification)
+rAF in a headless screenshot never ends, so the shot hangs. Cap it before the game script runs:
+put `<script>(function(){var n=0;var raf=window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame=function(cb){if(n++>420)return 0;return raf(cb);};})();</script>`
+in `<head>`, then a driver that does `window.landOnIsland=function(){}` at 150 ms (stops auto-dock) and
+`P().pos={x:SEA_SIZE/2,y:SEA_SIZE/2}; sea.dockLock=true; FR.go('pirate')` at 700 ms.
+Screenshot with `--headless=new --virtual-time-budget=9000 --window-size=844,390 --force-device-scale-factor=2`.
+Two shots at different budgets + a PIL pixel diff on a water-only crop is how "the sea moves" was proven
+(25% of water pixels changed with the ship still).
+
 Written for an agent who has never seen this code. Read this before touching anything.
 
 Deadline the user was given: **Thursday 24 Dec 2026, 4:00 PM Cairo** (moved from 9 AM). Quality outranks the clock.
