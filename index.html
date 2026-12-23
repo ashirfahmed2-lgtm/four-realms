@@ -789,7 +789,7 @@ function gainXP(world, amount) {
 /* ============================================================
    WORLD 1 — PIRATE SEAS  (عالم القراصنة)
    ============================================================ */
-const SEA_SIZE = 5000;
+const SEA_SIZE = 10000;
 const ISLE_BASE = ['جزيرة', 'أرخبيل', 'شعاب', 'مرسى', 'صخرة'];
 const ISLE_TAIL = ['المرجان', 'النخيل', 'الضباب', 'الجمجمة', 'الرمال السوداء', 'اللؤلؤ', 'العواصف', 'الحطام', 'الشمس', 'الظل'];
 const ISLE_KIND = ['مرجانية', 'بركانية', 'جليدية', 'معتدلة', 'معبد قديم', 'مهجورة', 'غابة مطيرة'];
@@ -803,7 +803,7 @@ function buildIslands() {
     const band = Math.floor(i / 10) + 1;
     const idxInBand = i % 10;
     const ang = (idxInBand / 10) * Math.PI * 2 + (band * 0.42) + r() * 0.34;
-    const rad = 300 + band * 360 + r() * 120;
+    const rad = 950 + band * 880 + r() * 180;
     const x = clamp(SEA_SIZE / 2 + Math.cos(ang) * rad, 120, SEA_SIZE - 120);
     const y = clamp(SEA_SIZE / 2 + Math.sin(ang) * rad, 120, SEA_SIZE - 120);
     const seed = hash('isle-' + i);
@@ -821,7 +821,18 @@ function buildIslands() {
   return out;
 }
 function P() { return S.worlds.pirate; }
-function islands() { const p = P(); if (!p.islands) { p.islands = buildIslands(); save(); } return p.islands; }
+function islands() {
+  const p = P();
+  if (!p.islands || (p.seaV || 1) < 2) {
+    p.islands = buildIslands();
+    p.seaV = 2;
+    p.visited = p.visited || {}; p.solved = p.solved || {};
+    const home = p.islands[0];
+    p.pos = { x: home.x, y: home.y };
+    save();
+  }
+  return p.islands;
+}
 function islandById(i) { return islands()[i]; }
 function visitedCount() { return Object.keys(P().visited).length; }
 function solvedCount() { return Object.keys(P().solved).length; }
@@ -928,7 +939,7 @@ function startSea() {
     const now = nw;
     if (sea.battleCool > 0) sea.battleCool -= dt;
     sea.t += dt;
-    const sp = 95 + p.ship.sails * 24;
+    const sp = 150 + p.ship.sails * 32;
     let vx = 0, vy = 0;
     if (sea.joy.active) { vx = sea.joy.x; vy = sea.joy.y; sea.target = null; }
     else if (sea.target) {
@@ -992,7 +1003,7 @@ function startSea() {
     if (bestD > 165) sea.dockLock = false;
     if (nearId >= 0 && !sea.dockLock) {
       sea.dockLock = true;
-      try { openIsland(nearId); } catch (e) { sea.dockLock = false; }
+      try { landOnIsland(nearId); } catch (e) { sea.dockLock = false; }
     }
     // random encounters in band 2+
     const curBand = (isl[nearId] ? isl[nearId].band : 1);
@@ -1541,6 +1552,24 @@ function openIsland(i) {
   stopEnc();
   encState = encNew(i);
   renderIslandSheet();
+}
+function landOnIsland(i) {
+  const p = P(), it = islandById(i);
+  p.islNow = i; save();
+  if (!p.visited[i]) {
+    p.visited[i] = Date.now();
+    gainXP('pirate', 12 + it.band * 6);
+    p.rep += 1;
+    logIt('pirate', 'اكتشفت ' + it.name);
+    save(); checkAch();
+  }
+  stopEnc();
+  islTarget = 'pirate'; ISL_W = 'pirate'; ISL = AREAS.pirate;
+  if (islStop) { cancelAnimationFrame(islStop); islStop = null; }
+  FR.go('island');
+  setTimeout(function () {
+    try { islSheet(it.name, 'نزلت على ' + it.kind + ' · النطاق ' + it.band + ' · ' + BAND_NAMES[it.band]); } catch (e) { }
+  }, 700);
 }
 function bountyTier(b) {
   if (b >= 3000000) return 'أسطورة البحر';
