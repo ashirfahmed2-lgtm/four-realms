@@ -1338,8 +1338,17 @@ function renderIslandSheet() {
     '<canvas id="islArt" style="width:100%;height:134px;border-radius:14px;display:block;margin:2px 0 10px;background:#07131c"></canvas>' +
     '<div class="card"><div class="muted" style="line-height:1.95">' + esc(story) + '</div></div>';
   if (p.solved[it.i]) {
-    html += '<div class="card"><h3>خلصت المهمة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>' +
-      '<button class="btn block" data-act="closeSheet">رجوع للبحر</button>';
+    let nxt = -1;
+    for (let k = 1; k <= islands().length; k++) {
+      const cand = (it.i + k) % islands().length;
+      if (!p.solved[cand]) { nxt = cand; break; }
+    }
+    html += '<div class="card"><h3>خلصت المهمة ✔</h3><div class="muted">' + esc(secretOf(it)) + '</div></div>';
+    if (nxt >= 0) {
+      const nit = islandById(nxt);
+      html += '<button class="btn gold block" data-act="nextIsle" data-i="' + nxt + '">الجزيرة اللي بعدها: ' + esc(nit.name) + '</button>';
+    }
+    html += '<button class="btn block" style="margin-top:8px" data-act="closeSheet">رجوع للبحر</button>';
     openSheet(html);
     paintIslandArt(it);
     return;
@@ -1638,6 +1647,10 @@ function encBody(it, st) {
     '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5' + (band >= 3 ? ' · الجزيرة دي ليها دعم جاي من المرسى' : '') + '</div>' +
     '<button class="btn gold block" data-act="encGo" data-c="thugs">انزل عليهم</button>';
 }
+ACT.nextIsle = el => {
+  const i = Number(el.dataset.i);
+  if (!isNaN(i)) openIsland(i);
+};
 ACT.encGo = el => {
   if (!encState) return;
   const c = el.dataset.c;
