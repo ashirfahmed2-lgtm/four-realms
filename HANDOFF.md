@@ -1,229 +1,89 @@
-# HANDOFF — THE FOUR REALMS
+# THE FOUR REALMS — handoff
 
+Written Wednesday 23 December 2026, ~10:55 PM Cairo, by the build agent.
 
-## PRIORITY ORDER (set by the user's assistant, 7:56 PM Dec 23)
-1. **SEA, VERIFIED BY EYE.** It is his most-complained-about scene. Any change here must be seen in a
-   real browser (see "how to capture the sea" below) before it stays. If one layer breaks, ship the
-   layers that survive and say which one was dropped.
-2. **THE PLAIN PANELS.** Settings, character, achievements, log and the four world intros still wear
-   the old dark-plain look. A player meets them within a minute of pressing ابدأ. One painted backdrop
-   per screen, content on top, same treatment as world select.
-3. **ANIME MOTION PASS 2.** Coat/sash secondary motion and the turn shuffle.
-4. **FULL RE-CHECK before 4 PM.** Walk every screen and flow and list what was actually seen, not
-   what the code looks like. Check these five on every screen touched: wrong hero on deck, unlabelled
-   icons, elements under the HUD, scrollbars, clipped rows.
+## The date
 
-## How to capture the sea headlessly (it works - do not skip verification)
-rAF in a headless screenshot never ends, so the shot hangs. Cap it before the game script runs:
-put `<script>(function(){var n=0;var raf=window.requestAnimationFrame.bind(window);
-window.requestAnimationFrame=function(cb){if(n++>420)return 0;return raf(cb);};})();</script>`
-in `<head>`, then a driver that does `window.landOnIsland=function(){}` at 150 ms (stops auto-dock) and
-`P().pos={x:SEA_SIZE/2,y:SEA_SIZE/2}; sea.dockLock=true; FR.go('pirate')` at 700 ms.
-Screenshot with `--headless=new --virtual-time-budget=9000 --window-size=844,390 --force-device-scale-factor=2`.
-Two shots at different budgets + a PIL pixel diff on a water-only crop is how "the sea moves" was proven
-(25% of water pixels changed with the ship still).
+The deadline is **Saturday 26 December 2026**. The earlier "4 PM Thursday 24 December" date is **dead** and must not be repeated.
 
-Written for an agent who has never seen this code. Read this before touching anything.
+Ahmed then said "لو عايز وقت أطول قول خد وقتك كله" — take all the time you need. So the 26th is a **target, not a wall**, and quality of the animation outranks the date. If the frame work will not be good by the 26th, say so to main **before** the 26th with a realistic date, not after.
 
-Deadline the user was given: **Thursday 24 Dec 2026, 4:00 PM Cairo** (moved from 9 AM). Quality outranks the clock.
+The extra time is not for more systems. It is for making the frame animation good.
 
-LIVE = pass 145 (md5 41723c7bd193ec9031516fa15588b2ba, 503,285 bytes, commit 3103abb2541c). World select rebuilt: painted cards on all four worlds (card_pirate/sword/arcane/martial.webp), all line glyphs removed from cards, four title-screen runes removed, and the screen now fits 844x390 with no scrollbar and no clipped row (extra buttons + the 'hidden ending' line are hidden under max-height:540px via .wExtra). Asset commit 90de6a7ada95 added assets/card_martial.webp.
-LOCAL index.html = identical to live (nothing unpublished).
+## Standing art direction (top of the list, above panels)
 
+Ahmed's own bar, in his words: characters and objects must move like **Mobile Legends**, and the graphics must sit at the level of **Clash of Clans** — "انا عايز الجرافيك نفس النظام ده".
 
----
+What that means, and what it does not mean: both games animate with **drawn frames**. A walk cycle is a sequence of painted poses played back at speed; an attack is its own sequence; a hit and a death are their own sequences. The character reads as alive because the **poses change**, not because one shape is deformed with easing curves and sine wobble. Do not soften this into "smoother movement". More easing on a code-drawn shape is not the job.
 
-## 1. Where things are
+Order of work:
+1. The hero first — idle, walk in each direction, attack, hit, death.
+2. Then island NPCs.
+3. Then enemies.
+4. Then the ship and the props.
+5. Where a frame set is too expensive, **cut the figure's roles rather than fake the animation**. Three properly animated people beat twelve that slide.
 
-| | |
-|---|---|
-| Live game | https://ashirfahmed2-lgtm.github.io/four-realms/ |
-| Repo | https://github.com/ashirfahmed2-lgtm/four-realms (Pages serves `main` / root) |
-| Working file | `/workspace/four-realms/index.html` (single file, no libraries, no network calls) |
-| Art | `/workspace/four-realms/assets/` — 91 `.webp` files, loaded by relative path |
-| Backups | `index_passNNN.html` next to it, one per published pass |
-| This session's live build | pass 129 — **490,091 bytes, md5 `5c538bf15bd3a87650902d5cecaa08c6`** |
+Keep the painterly look — that part already reads closer to Clash of Clans than anything else in the build. What is missing is the frame count.
 
-**Before you start:** run `md5sum index.html` and `stat -c%s index.html`. If they do not match the two numbers above, someone published after this file was written — read the newest `index_passNNN.html` and the live page before assuming the local file is what is deployed.
+## Deliverable change: a clip, not a still
 
-The game is Arabic, RTL, mobile-first, landscape, touch. Egyptian colloquial copy. It saves locally in `localStorage`. **No API keys, no AI calls, no subscriptions — the user explicitly refused those.** Keep it that way.
+A still cannot show animation. Each pass that touches motion must ship a short clip (mp4 or gif, ffmpeg is available) of the hero **walking from the side, turning, and settling to idle**, at full size. Main promised Ahmed that clip.
 
----
+## Ahmed's design document — item by item
 
-## 2. What is built and working
+Status key: DONE / HALF / NOT STARTED.
 
-- **Entry moment** — full-bleed painted establishing shot, title, one line, gold button. A gold progress bar with a percentage counts real image loads. Entry image loads first and unlocks the button; the rest streams behind it. Tap skips. 3.6 s on first launch, 1.5 s after (`localStorage.fr_entry`), hard cap 12 s.
-- **Hero** — the character the user chose, drawn from generated art, never a placeholder, never rotating. Four-direction walk (down / up / side, side mirrored for left), three stride frames each, hit-reaction frame. Attack frames: wind-up, mid-swing, follow-through, block.
-- **Combat** — arena duel uses the drawn frames; turn buttons drive the same swing through `window.__swingUntil` / `__blockUntil`.
-- **Open maps** — 3600×2401 tiled worlds, no interior walls, no boundaries. 150 crowd NPCs on the sword map, each walking its own small route (home point → waypoint → pause).
-- **Pirate sea** — 10000×10000 painted water (tiled pattern), 50 islands on five rings (`950 + band*880`), each drawn from one of four painted island sprites with a shallow-water halo. 14 roaming pirate ships hunt the player and start a naval battle on contact.
-- **Landing** — sailing within 95 px of an island puts the player on it **on foot** in the walkable island scene. No panel, no tabs, no button.
-- **Pirate mission chain** — verified end to end (see §5).
-- **System panels** — `sysPanel(label, big, rows)`: level up and mission steps appear as a panel with numbers, not a chat line.
+| Item | Status | Notes |
+|---|---|---|
+| Four world names | DONE (pass 155) | القراصنة · عشائر السيوف · فنون القتال · علماء السحر |
+| Demon world removed | DONE | "شيل عالم الشياطين مش عايزينه". No demon enemies, art, or text. The one sentence that mentioned demons in the sword story screen was rewritten. |
+| فنون القتال rename, six schools | HALF | Renamed everywhere. The world still runs its existing school/duel flow; six named schools are not yet surfaced as a structure. |
+| عالم عشائر السيوف structure: 7 clans + 3 cities | NOT STARTED | Currently 4 playable clans and one temple map. |
+| Five heroes (لوكاس المحارب، ليون الحكيم، دانيال المغامر، ميكائيل الظل، سامي المنقذ) | HALF (pass 155) | Named cast card in every story sheet. They are not yet characters in the world: no faces, no scenes, no missions of their own. |
+| Three endings (نهاية البطل، نهاية المحقق، نهاية الأسطورة) | HALF (pass 155) | Shown as named, visible, locked goals in the story sheet. No ending is reachable yet, and the secret that links them stays hidden. |
+| Per-world power systems | HALF (pass 155) | Shown as stat chips per world: القراصنة القوة/المهارة/الأسلحة/الأسطورة · السيوف السيف/الدم/الانضباط · فنون القتال القوة/السرعة/التحمل/التقنية · السحر القوة/الماء/النار/الرياح/الأرض/البرق/الظل/النور. They are labels only: nothing levels them yet. |
+| 30 missions per world | NOT STARTED | Pirate has 30 main missions; the other worlds have 10-15 each. |
+| 30 side missions per world | HALF | Side quests exist per island and per crowd NPC; nowhere near 30 per world. |
+| Treasure collection | HALF | Cargo crates, chests, gold on the pirate side. |
+| Skill trees and paths | HALF | One path choice per world, no tree. |
+| Living world that evolves | HALF | Crowd walks, quests progress, islands change with rank. |
+| Secrets per world | NOT STARTED | |
+| Hidden island | NOT STARTED | Must not be revealed before it is built. |
+| Rare mythical creatures | NOT STARTED | |
+| Random events | NOT STARTED | |
+| Difficulty modes | NOT STARTED | |
+| Tournaments / challenges | HALF | Pirate boss fights, sword rank guards, martial tournament text. |
+| Private world, multiplayer, more characters, seasonal content, VR | NOT STARTED | Ahmed's future plans, explicitly not this build. |
 
-## 3. What is NOT built (priority order for the deadline)
+## Motion — what is proven and what is only written
 
-Work top down. Each line names where the work goes.
+- Ship heel, bow wave, wake stretch, breaking crests, sail fill, upright deck hero: **proven by eye** on the live site (passes 151-152).
+- Island label clamping, calmer foam in drifting bands: **proven by eye** (pass 152).
+- Sea loading veil "جاري التحميل": **proven by eye** (pass 150).
+- Hero walking both directions and changing facing without breaking: **proven by eye** (pass 153, joystick-driven on the live island).
+- The 0.24 s turn squash, the idle weight shift hip-to-shoulder, the settle spring: **written only**. A 0.24 s event cannot be caught in a still; it needs a video clip before it can be called proven.
+- Crowd per-figure beat and pace, hero lean into the run, top HUD fade band: **built in pass 154, not yet confirmed by eye**.
+- Everything else on the island and in combat still moves on the old transform system, not drawn frames.
 
-1. **Island-freed panel and reputation panel.** `sysPanel` already exists; add calls where the island quest reaches `q = 3` and where `p.rep` changes. Search `st2.q = 3` (two sites: pirate and the shared path) and `p.rep +=`.
-2. **Landmarks on the horizon.** In the sea `draw()` and the open-map draw, add distant silhouettes beyond the play area so the world reads bigger than the screen. No new systems.
-3. **Mission variety — timed and gathering variants.** `islTalk()` holds the pirate chain as a step machine on `s.q` with `s.net` / `s.crate`. `QTPL` (quest templates) and `QPLACE` already hold name/place pools per world. Add step types there; keep the rule that the world is walked, not tapped.
-4. **Depth in the other three worlds.** `AREAS.sword / martial / arcane` are the map definitions; `islTalk()` branches `if (ISL_W !== 'pirate') { areaTalk(n); return; }` — that is where their mission logic lives.
-5. **Per-island unique terrain.** All 50 islands land in the same painted island scene today. The island's name, band and quest state are per island; the ground and the people are shared. Making fifty distinct shores is the largest remaining job and needs new art in `assets/`.
+## Fixed tonight (do not re-decide)
 
-Known cosmetic debt: `renderIslandSheet()` (the island description panel) is still reachable from the island list and still uses a drawn illustration plus a visible scrollbar. It is no longer on the landing path.
+- Empty portrait frames in the heroes and endings rows read as broken images. Pass 156 replaced them with plain text rows: name, role, one line each. If portraits come later, they go in as painted images, never as an empty frame.
+- Scrollbars on scroll surfaces: hidden globally in pass 155.
+- The world renames, the demon removal, the five heroes, the three endings and the power chips are all live and confirmed by eye on the live site.
 
-## 4. Code map — where to look
+## Panel work (queued behind the animation, not cancelled)
 
-Search these exact names.
+The story sheets are plain dark panels right now because the skinning was rolled back after it broke the live build. When it comes back: no CSS mask and no backdrop-filter, one step at a time, and open the live site after each step. THE MANNEQUIN stays dropped: the character screen shows the painted pirate hero as a bust with tinted clothes and hair, never a redrawn body and never a portrait per combination.
 
-| Thing | Where |
-|---|---|
-| Entry overlay markup | `<div id="entry">` near the top of `<body>` |
-| Entry CSS | `#entry{` in the `<style>` block |
-| Preloader + skip logic | IIFE immediately after `function refresh() { render(); }` |
-| Level up / XP | `gainXP(world, amount)`, `xpNeed(lvl)` |
-| System panel | `sysPanel(lbl, big, rows)` |
-| Sea constants | `const SEA_SIZE = 10000;` |
-| Sea screen | `function startSea` region — `frame()` and `draw()` inside it; `sea` object holds `foes`, `dockLock`, `battleCool` |
-| Island placement | `buildIslands()`, `islands()`, `islandById(i)` |
-| Landing | `landOnIsland(i)` — called from the sea frame loop when `bestD < 95` |
-| Old island panel | `openIsland(i)` → `renderIslandSheet()` → `paintIslandArt(it)` |
-| Walkable island scene | `startIsland()` (big), `drawPerson()`, `arrive(n)`, `islTalk(n)`, `islState()` |
-| Map definitions | `const AREAS = {` (tiles, npcs, items, land ellipse, start point) |
-| Hero sprites | `const WALK2_SRC =` (4 dirs × 3 frames), `const HURT_SRC =` |
-| Attack sprites | `const ATK_SRC =` / `ATK_IMG`, used in `duelBody()` |
-| Field-screen hero | `drawHero()` — uses `WALK2` |
-| Crowd sprites | `const CROWD_FIG = {}` |
-| Painted island sprites | `const ISLE_IMG2 = [1,2,3,4]` → `assets/isle_N.webp` |
-| Water texture | `const WATER_IMG` → `assets/sea_water.webp`, tiled via `createPattern` |
-| Naval battle | `startSeaBattle(cfg)`, `encounterFor(band)` |
-| Test hooks | `window.__isl`, `window.__islData`, `window.__areaInfo`, `window.__areaGo`, `window.__areaFrame`, `window.__skipIntro` |
+## Known faults still open
 
-## 5. How to test
+1. An island NPC can stand under the top-right HUD chips and be clipped by the screen edge. Pass 154 adds a dark fade band under the top chrome; that softens it, it does not remove the clip.
+2. **Correction to an earlier report**: the mission copy is not garbled. The string is «اجمع 8 شبكة لـ شبّان الحي» and «شبّان الحي» is a real crowd name; the earlier reading of «الجرير» / «شيّان الحي» was a misread of small text in a screenshot. What is real is that the lam-tatweel was glued to the name; pass 154 added the space.
+3. Parked panel work: THE MANNEQUIN must be dropped and replaced by a painted bust of the pirate hero with tinted clothes, never a portrait per combination. The achievements screen has a tall empty block. A scrollbar survived on the pirate story sheet (pass 155 hides scrollbars globally, unverified). The pirate story sheet still uses the pirate world card instead of its own painting — `assets/story_pirate.webp` was generated and is not wired. The settings sheet bottom fade slices a line mid-sentence.
 
-Everything below runs in the **workspace** box (`chrome` lives there; `/memory` and `tools` do not).
+## Rules that do not change
 
-**Drive a screen headlessly.** Copy `index.html` to a scratch file, inject a driver `<script>` before `</body>`, and run:
-
-```bash
-google-chrome --headless --disable-gpu --no-sandbox \
-  --virtual-time-budget=2500 --window-size=844,390 \
-  --force-device-scale-factor=2 --screenshot=/downloads/shot.png \
-  file:///workspace/four-realms/_test.html
-```
-
-Always run from `/workspace/four-realms/` so relative `assets/` paths resolve. Read the shot back with `tools read --file-path /downloads/shot.png`. For state instead of pixels, use `--dump-dom` and set `document.title` to the values you want to read.
-
-Two hazards: headless Chrome sometimes hangs on `--screenshot` with big canvases — wrap it in `timeout 30` and retry once; and virtual time barely advances `requestAnimationFrame`, so motion does not animate in screenshots. Drive the state directly and call `window.__areaFrame()` yourself.
-
-**Island test recipe (this one cost hours — follow it exactly):**
-
-```js
-landOnIsland(0);                       // land on island 0
-var st = window.__isl;
-st.intro = 9;                          // talks are gated on intro > 1.2
-st.x = target.x; st.y = target.y;      // target from window.__islData.npcs / .items
-st.lastId = '';
-for (var i = 0; i < 10; i++) window.__areaFrame();   // let real frames run
-document.getElementById('overlay').querySelectorAll('button')[0].click();  // close like a player
-```
-
-**The lesson:** `ACT.closeSheet()` hides the box but leaves `sheetOpen` true, so every later conversation is silently refused and the quest looks stuck. Close dialogues by clicking the sheet's button, exactly as a player would. Teleport far away (`start.x+500`) between NPC visits or `st.lastId` will suppress the next talk.
-
-**Full-flow test before every publish** — all of these must report no error:
-
-```js
-FR.go('sword'); FR.acts.swClan({dataset:{id:'plum'}}); FR.acts.swFight({dataset:{k:'duel'}});
-FR.acts.swFlee(); FR.acts.goArea({dataset:{w:'sword'}});   // crowd must be 150
-FR.go('pirate'); landOnIsland(1);
-FR.acts.goArea({dataset:{w:'martial'}}); FR.acts.goArea({dataset:{w:'arcane'}});
-```
-
-**Verified chain (pass 127):** accept → net → hand-in `q1` (+40) → crate → hand-in `q2` (+60) → foe offers the fight. If a change touches `islTalk`, `arrive` or `islState`, re-run this before publishing.
-
-## 6. How to publish
-
-1. `tools cloud_browser_scheduler acquire --url 'https://github.com/ashirfahmed2-lgtm/four-realms/upload/main' --save-cookies --json` → take `lease_id`. (If a previous lease still holds the saving browser, release it first.)
-2. `tools cloud_browser find --lease-id L --tab-id 1 --query 'choose your files file input'` → ref.
-3. `tools cloud_browser upload-file --lease-id L --tab-id 1 --ref R --file-path /workspace/four-realms/index.html`. Multiple `upload-file` calls to the same input accumulate into one commit. Assets go to `.../upload/main/assets` the same way.
-4. `sleep 9`, find `Commit summary textbox`, `form-input` the summary.
-5. Find and click `commit directly to the main branch radio`, then re-find `Commit changes button` and click it.
-6. **Verify the live bytes.** Pages lags 45–90 s:
-
-```bash
-for i in $(seq 1 9); do M=$(curl -s "https://ashirfahmed2-lgtm.github.io/four-realms/?v=$i$RANDOM" | md5sum | awk '{print $1}');
-  echo "$i $M"; [ "$M" = "<local md5>" ] && { echo LIVE_MATCH; break; }; sleep 8; done
-```
-
-7. `tools cloud_browser report --lease-id L --website github.com --outcome success --did submitted` and `--website ashirfahmed2-lgtm.github.io --did found`, then release the lease.
-
-**Never publish a build that has not passed the full-flow test.** The link must work at every moment; that is a standing instruction from the user.
-
-**Upload assets before the HTML that references them**, and confirm the asset URLs return 200 before pushing the HTML. Otherwise there is a window where the live page asks for files that are not there yet.
-
-## 7. Working rules that are not negotiable
-
-- The hero must be the character the user chose. No placeholders, nothing code-drawn where painted art is possible — he rejects geometric art outright.
-- Animation is drawn frames with the weapon in the hand. Walking moves the body; it does not slide the sprite.
-- **No button sheets.** Missions are accepted by walking to a person, items are picked up by touch, delivery is by walking, fights are by swinging. The only optional screen is the inventory.
-- Islands are landed on, not described in a panel.
-- Arabic RTL, Egyptian colloquial. Never leave Latin tokens inside an Arabic sentence. Re-read every sentence after editing copy.
-- Every visible string, name and number must be real Arabic with no `undefined` or `NaN`.
-- Test at 844×390 landscape, scale 2, and actually look at the screenshot. Clipped rows, labels under the HUD and duplicates are caught by eye, not by DOM checks.
-- The hidden ending and the link between the worlds stay locked. No demon content anywhere.
-- Report honestly. If something is unverified, say so — do not claim a feature works because the code looks right.
-
-## 8. Assets
-
-`assets/` holds 91 webp files. Most are `im_NN_<md5>.webp`, produced by extracting every `data:image/...;base64,` string out of the HTML (the pattern is: regex the base64, name the file by the md5 of that base64, replace the data URI with the relative path). Tiles are `tile_sword_*.webp`. Islands are `isle_1..4.webp`. Water is `sea_water.webp`.
-
-To add art: generate it, chroma-key it to transparency (green → alpha; **cast to float before multiplying, or int16 overflows and the key silently fails**), crop to the alpha bbox, normalise to a common canvas so frames do not jitter, save as webp, drop it in `assets/`, reference it by relative path. Do not embed images in the HTML — the file was 6.7 MB when it did and the user is on mobile data in Egypt.
-
-## Update - pass 135 (2026-12-23 17:33 EET)
-
-Live: pass 136, md5 3e63374f34edf94d5ab39eeda9491775, 497,240 bytes.
-(pass 135 = 496,467 bytes, md5 ebad8b1dd9d285c38a164cb43f8dc1b2)
-Commit: see git log - "pass 135: pirate hero walks with drawn frames; deck hero fix".
-
-Done this pass:
-- Pirate hero now walks with DRAWN frames: assets/walkp_d_1..3.webp (front) and assets/walkp_s_1..3.webp (side).
-  Wired in WALK2_SRC.pirate. Root cause of the sliding hero: WALK2_SRC only ever had a 'sword' key.
-- Sea deck hero was hardcoded to the sword hero (FIG2.sword.p); now FIG2.pirate.p.
-- Pass 136: anime walk timing (contact frame held ~44% of the cycle, passing frame snaps, short beat),
-  plus a cross-fade into the next frame and squash/stretch so nothing pops.
-- Island ambient life: crowd NPCs walk with stride + idle breathing, drifting cloud shadows, sun dapple, gulls.
-
-Open items, in priority order (parent's order):
-1. Anime motion on the walk: timing (hold the contact frame, faster passing frame), in-betweens, secondary
-   motion on coat tails / sash / hat feather, direction-change shuffle. Same treatment for crowd NPCs.
-2. Sea screen: moving water layers (3 speeds/directions) + foam, ship bob/roll tied to the swell, wake that
-   grows with speed, faster base speed (150 -> 250) plus a sail-faster control.
-   NOTE: sea-specific edits were written, then reverted before publishing because the sea canvas does not
-   render in the headless harness (blank canvas, screenshot hangs). Fix the harness FIRST: FR.go('pirate')
-   renders the HUD but the sea canvas never paints in headless; the rAF loop never settles, so wrap the
-   screenshot in `setTimeout(()=>{window.requestAnimationFrame=()=>0},1400)` and budget 2200ms.
-3. Minimap: replace the dot scatter with a real map (sea shape, island shapes at real positions, ship arrow
-   turned to heading). If it cannot read at a glance, remove the panel.
-4. Four top-left icon buttons: label them in Arabic or fold into one labelled menu.
-5. Joystick side: force LEFT in every scene (it is left on the island, right on the sea).
-6. Title screen and world-select: painted art, one painted scene per world card.
-7. Mission decline line; X close on every panel and notification.
-8. Island water: animated shoreline foam + moving shallows; palm sway.
-9. Searching mission variant; depth in the other three worlds; distinct terrain per island.
-
-## Update - passes 137-142 (2026-12-23 19:40 EET)
-
-Live: pass 142, md5 bcd277b1278be7377f1ad4cda538466f.
-
-- 137: ocean motion - 3 scrolling swell layers, drifting foam streaks, ship bob+roll on the swell,
-  base speed 150 -> 250 (sails +48 each).
-- 138: pirate hero on the deck (FIG2 has NO pirate key - the deck now uses assets/im_73_9eb945e351.webp,
-  the same hero he walks with) and the joystick forced to the LEFT on every screen.
-- 139: the four sea buttons now carry Arabic words: الحكاية / الجزر / انزل / الميناء.
-- 140: minimap moved to the bottom-right so it no longer sits under the joystick.
-- 141-142: the minimap is now a LOCAL RADAR around the ship (window +-1200 world units): island shapes,
-  white arrow at the centre turned to his heading, compass letter.
-
-VERIFY THE SEA THIS WAY (headless cannot): open the live site in the cloud browser, click ابدأ اللعب,
-then كمّل, then the back arrow - that lands on the sea map - and take a screenshot.
+- One link, always working: https://ashirfahmed2-lgtm.github.io/four-realms/ — never publish a build you have not opened yourself at 844x390 and 390x844, and opened again after publishing.
+- No demon content. The five heroes' hidden finale stays locked. No API keys, no AI calls, no subscriptions in the shipped game.
+- Single HTML file plus `assets/`; Arabic RTL, Egyptian colloquial; every visible string real Arabic, no undefined/NaN.
+- Publish flow: fresh cloud-browser lease, upload to `/upload/main`, confirm the staged file name is exactly `index.html` before committing (a stale session once committed `index (2).html` instead), commit, poll the live md5 with a cache-buster, open the live URL, report the site outcome, release the lease.
