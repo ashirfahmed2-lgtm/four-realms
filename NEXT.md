@@ -37,6 +37,8 @@ See the table in HANDOFF.md. The cheap, visible ones first:
 
 **The frames are already cut and keyed**: `assets/hero_walk_1.webp` … `assets/hero_walk_6.webp` (commit c8c4b31) are the six side-view poses with the magenta removed, all scaled to a common 220 px height and anchored at the feet. They are not wired into the game yet.
 
+**Before wiring, pad the frames**: each webp keeps its own width (roughly 124-146 px at 220 tall) because the bounding box differs per pose. The game sizes the drawn sprite from each image's own aspect ratio, so unpadded frames make the hero pulse wider and narrower every step. Put all six on one common canvas — max width, 220 tall, feet on the bottom edge, horizontally centred — and save those over the same filenames. That padding is what makes the cycle hold still.
+
 Next steps: drive `assets/hero_walk_1..6.webp` from `WALK2.pirate.s` in `index.html` in place of the current painted walk (mirror the images for the left-facing direction), check the cycle by eye on the live island, then record the clip. Then the other directions (u, d) and the attack, hit and death sets, using the same prompt skeleton with only the pose clause changed.
 
 Prompt skeleton that produced it (keep it identical, change only the pose list):
