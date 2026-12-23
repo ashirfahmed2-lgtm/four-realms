@@ -287,6 +287,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .crsw.on{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.35)}
 .crin{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-family:inherit;font-size:15px;margin-top:8px}
 .crhead{font-size:11px;letter-spacing:3px;color:var(--dim);text-align:center;margin:2px 0 6px}
+.say{font-size:13px;line-height:1.9;padding:10px 12px;border-radius:12px;margin:8px 0;position:relative}
+.say.villain{background:rgba(255,93,108,.10);border-right:3px solid #ff5d6c;color:#ffd6db}
+.say.hero{background:rgba(47,211,195,.08);border-right:3px solid #2fd3c3;color:#d6f6f2}
 </style>
 </head>
 <body>
@@ -1156,6 +1159,18 @@ function renderIslandSheet() {
 function encBar(cur, max, col) {
   return '<div class="encprog"><i style="width:' + clamp(100 * cur / Math.max(1, max), 0, 100) + '%;background:' + (col || '#2fd3c3') + '"></i></div>';
 }
+const ARC_TALK = {
+  rescue: ['الرهائن مش بتوعك. امشي وانسى إنك شفت الجزيرة دي.', 'الراجل ده خد ابننا. لو حد يقدر يرجعه، ده إنت.'],
+  chase: ['المرسى ده بتاعنا. كل مركب بترسو هنا بتدفع نصها.', 'كل مرة نبعت حد، بيرجع فاضي. خلاص مبقى فيه حد يبعت.'],
+  bargain: ['المية عندي، والسعر أنا اللي أحطه. عايز تشرب؟ ادفع.', 'من ساعة ما قفل المخزن، الأطفال بقت تنام من غير عشا.'],
+  map: ['الكنز تحت بيوتهم. لو البيوت وقعت، ده مش مشكلتي.', 'بيحفروا تحت بيت جدتي. لو كمّلوا، البيت هيميل.'],
+  guardian: ['كل مركب بترسو هنا بتدفع. اللي مش بيدفع بيرجع بمركب مكسورة.', 'بنشتغل سنة كاملة عشان ندفع إتاوة لواحد مش من هنا.'],
+  crew: ['المرسى بقى بتاعنا. اللي عايز يرسو، يتفق معانا.', 'المراكب بقت بتتحرق بالليل. مفيش حد عارف مين.'],
+  choice: ['الناس دي أرضها حلوة. وأنا عايز الأرض، مش الناس.', 'الراجل ده خد أرضنا بالورق. ومحدش فينا يعرف يقرا.'],
+  storm: ['المؤونة اللي نجت من العاصفة بقت بتاعتنا. ده مش سطو، ده شغل.', 'العاصفة خدت البيت، ودول خدوا اللي فضل.'],
+  stranger: ['أنا بدور على ناس عندها إيمان. مش هتفهم، ومش مهم.', 'الراجل الغريب ده وعد الناس بحياة تانية، ومشي بيهم في نص الليل.'],
+  dive: ['الحطام ده مش بتاع أهل الجزيرة. إحنا اللي لقيناه، يبقى بتاعنا.', 'الغواصين بيسرقوا حطام أجدادنا ويبيعوه في المرسى اللي جنب.']
+};
 const ARC_FOE = {
   rescue: { gang: 'قطاع الطرق', boss: 'رئيس القطاع', why: 'خدوا أهل الجزيرة رهائن وبيطلبوا فدية' },
   chase: { gang: 'طاقم مركب معادي', boss: 'قبطان المركب', why: 'بيربطوا المراكب في المرسى وبياخدوا نص الغنيمة' },
@@ -1180,7 +1195,10 @@ function encBody(it, st) {
     return '<div class="muted" style="margin:8px 0">' + esc(foe.gang) + ' اتهزموا وباب الجزيرة اتفتح. جوه مستنيك ' + esc(foe.boss) + '، ومش هيسيبك تاخد حاجة من غير نزال.</div>' +
       '<button class="btn gold block" style="margin-top:8px" data-act="encGo" data-c="boss">واجه ' + esc(foe.boss) + '</button>';
   }
+  const talk = ARC_TALK[st.type] || ARC_TALK.rescue;
   return '<div class="muted" style="margin:8px 0">' + esc(foe.why) + '. الجزيرة تحت إيد ' + esc(foe.gang) + '، وفوقهم ' + esc(foe.boss) + '.</div>' +
+    '<div class="say villain">' + esc(talk[0]) + '</div>' +
+    '<div class="say hero">' + esc(talk[1]) + '</div>' +
     '<div class="muted" style="margin-bottom:8px">خطر الجزيرة: ' + band + ' من 5</div>' +
     '<button class="btn gold block" data-act="encGo" data-c="thugs">انزل عليهم</button>';
 }
@@ -3986,6 +4004,7 @@ function duelStep(d, dt) {
   // player impact handled in dLight etc.
   // sparks fade
   d.shake = Math.max(0, (d.shake || 0) - dt * 34);
+  d.eKnock = Math.max(0, (d.eKnock || 0) - dt * 55);
   d.sparks = d.sparks.filter(s => performance.now() - s.t < 420);
   d.pops = d.pops.filter(s => performance.now() - s.t < 900);
 }
@@ -4007,6 +4026,7 @@ function duelPlayerHit(d, mult, label) {
   let dmg = Math.round((d.cfg.pdmg || 9) * mult * (crit ? 1.7 : 1) * (0.9 + Math.random() * 0.25));
   d.ehp = Math.max(0, d.ehp - dmg);
   d.shake = crit ? 11 : 6;
+  d.eKnock = Math.min(26, (d.eKnock || 0) + (crit ? 16 : 10));
   d.pops.push({ x: d.ex, y: 0.42, txt: (crit ? '!' : '') + '-' + dmg, t: performance.now(), col: crit ? '#f2c14e' : '#9ff0e6' });
   d.sparks.push({ x: d.ex, y: 0.52, t: performance.now(), kind: crit ? 'crit' : 'hit' });
   const hp = $('#dEhp'); if (hp) hp.style.width = clamp(100 * d.ehp / d.emax, 0, 100) + '%';
@@ -4176,7 +4196,7 @@ function duelDraw(ctx, d) {
   for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, gy + i * (H - gy) / 5); ctx.lineTo(W, gy + i * (H - gy) / 5); ctx.stroke(); }
   // fighters
   duelBody(ctx, W, H, gy, d.px, look.p, d.pAct, 1, false);
-  duelBody(ctx, W, H, gy, d.ex, look.e, d.eAct, -1, true);
+  duelBody(ctx, W, H, gy, d.ex + (d.eKnock || 0) / W, look.e, d.eAct, -1, true);
   // sparks + pops
   const now = performance.now();
   d.sparks.forEach(s => {
