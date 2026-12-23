@@ -1981,7 +1981,8 @@ function swordClanScreen() {
     html += '<div class="item"><div class="g"><b>' + c.ic + ' عشيرة ' + esc(c.n) + '</b><span>' + esc(c.d) + '</span></div>' +
       '<button class="btn sm" data-act="swClan" data-id="' + c.id + '">انضم</button></div>';
   });
-  html += '</div></div></div>';
+  html += '</div><div class="card" style="margin-top:12px"><h3>بعد ما تنضم</h3>' +
+    '<div class="muted" style="line-height:2">• بتتحرك في ساحة العشيرة بالجويستيك.<br>• «ساحة النزال» بتفتح نزال حر، و«قاعة الزعيم» للنزال الكبير.<br>• كل فوز بيرفع رتبتك، وكل رتبة بتفتح خصوم أقوى.</div></div></div></div>';
   return html;
 }
 ACT.swBackPath = () => { SW().path = null; save(); refresh(); };
@@ -2295,7 +2296,8 @@ function martialSchoolScreen() {
     html += '<div class="item"><div class="g"><b>' + s.ic + ' ' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div>' +
       '<button class="btn sm" data-act="maSchool" data-id="' + s.id + '">اختار</button></div>';
   });
-  html += '</div></div></div>';
+  html += '</div><div class="card" style="margin-top:12px"><h3>بعد ما تختار</h3>' +
+    '<div class="muted" style="line-height:2">• بتتحرك في المدينة بالجويستيك.<br>• «الحلبة» بتفتح النزال — اللياقة هي اللي بتحكم.<br>• كل بطولة بتفتح مستوى أعلى وخصوم أقوى.</div></div></div></div>';
   return html;
 }
 ACT.maSchool = el => {
@@ -2577,7 +2579,8 @@ function arcaneAcademyScreen() {
     html += '<div class="item"><div class="g"><b>' + a.ic + ' ' + esc(a.n) + '</b><span>' + esc(a.d) + '</span></div>' +
       '<button class="btn sm" data-act="arAcad" data-id="' + a.id + '">سجّل</button></div>';
   });
-  html += '</div></div></div>';
+  html += '</div><div class="card" style="margin-top:12px"><h3>بعد ما تسجّل</h3>' +
+    '<div class="muted" style="line-height:2">• بتتحرك في الأكاديمية بالجويستيك.<br>• «المختبر» بتختبر فيه تعويذة لحد ما تثبت.<br>• «حلبة النزال» بتحط تعاويذك في اختبار حقيقي.</div></div></div></div>';
   return html;
 }
 ACT.arAcad = el => {
