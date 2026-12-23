@@ -2443,13 +2443,14 @@ function swordClanScreen() {
   const w = SW();
   const list = SW_HUMAN_CLANS;
   let html = '<div class="screen">' + topbar('اختر عشيرتك', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted">عشيرة واحدة، ضربة سيف خاصة. الاختيار نهائي في ومش بيتغير.</p><div class="list">';
+    '<p class="muted" style="margin:0 0 6px;font-size:11px">عشيرة واحدة، ضربة سيف خاصة. الاختيار نهائي ومش بيتغير.</p><div class="grid2">';
   list.forEach(c => {
-    html += '<div class="item"><div class="g"><b>عشيرة ' + esc(c.n) + '</b><span>' + esc(c.d) + '</span></div>' +
-      '<button class="btn sm" data-act="swClan" data-id="' + c.id + '">انضم</button></div>';
+    html += '<button class="btn ghost" data-act="swClan" data-id="' + c.id + '" style="display:block;text-align:right;padding:6px 9px;min-height:0;height:auto;line-height:1.3;align-items:flex-start;justify-content:flex-start;overflow:hidden">' +
+      '<b style="display:block;font-size:13px;font-weight:800;color:#fff">عشيرة ' + esc(c.n) + '</b>' +
+      '<span style="display:block;font-size:10.5px;font-weight:400;opacity:.62;margin-top:1px;line-height:1.35">' + esc(String(c.d).replace(/^\u0639\u0634\u064a\u0631\u0629 [^\u00b7]+\u00b7\s*/, '')) + '</span>' +
+      '<span style="display:block;margin-top:3px;font-size:10.5px;font-weight:800;color:#ffd766">انضم ›</span></button>';
   });
-  html += '</div><div class="card" style="margin-top:12px"><h3>بعد ما تنضم</h3>' +
-    '<div class="muted" style="line-height:2">• بتتحرك في ساحة العشيرة بالجويستيك.<br>• «ساحة النزال» بتفتح نزال حر، و«قاعة الزعيم» للنزال الكبير.<br>• كل فوز بيرفع رتبتك، وكل رتبة بتفتح خصوم أقوى.</div></div></div></div>';
+  html += '</div><p class="muted" style="margin:7px 0 0;font-size:10.5px;line-height:1.5">بعد ما تنضم: ساحة النزال وقاعة الزعيم، وكل رتبة بتفتح خصوم أقوى.</p></div></div>';
   return html;
 }
 ACT.swBackPath = () => { SW().path = null; save(); refresh(); };
@@ -2764,7 +2765,7 @@ function cardPick(act, id, name, desc) {
 }
 function martialSchoolScreen() {
   let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted" style="margin:0 0 8px">اختَر مدرستك — الاختيار نهائي في ومش بيتغير.</p><div class="grid2">';
+    '<p class="muted" style="margin:0 0 8px">اختَر مدرستك — الاختيار نهائي ومش بيتغير.</p><div class="grid2">';
   MA_SCHOOLS.forEach(s => {
     html += cardPick('maSchool', s.id, s.n, s.d);
   });
@@ -7514,26 +7515,28 @@ function startIsland() {
     let lblId = '';
     (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
     const seenFig = {};
-    const vHalfW = W / zoom / 2 + 130, vHalfH = H / zoom / 2 + 190;
+    const vHalfW = W / zoom / 2, vHalfH = H / zoom / 2;
     const inView = n => Math.abs(n.x - st.cam.x) < vHalfW && Math.abs(n.y - st.cam.y) < vHalfH;
     ALL_NPCS.forEach(n => {
       if (!npcVis(n)) return;
       const talker = n.crowd && n.kind !== 'fight';
       const pool = talker && CROWD_FIG[WORLD] && CROWD_FIG[WORLD].length ? CROWD_FIG[WORLD] : null;
-      let pick = -1;
+      let pick = -1, dupN = 0;
       if (pool) {
         pick = ((n.fi != null ? n.fi : (n.ci || 0)) % pool.length + pool.length) % pool.length;
         if (inView(n)) {
           if (seenFig[pick] && pool.length > 1) {
             for (let q = 1; q < pool.length; q++) { const c = (pick + q) % pool.length; if (!seenFig[c]) { pick = c; break; } }
           }
-          seenFig[pick] = 1;
+          seenFig[pick] = (seenFig[pick] || 0) + 1;
+          dupN = seenFig[pick] - 1;
         }
       }
       const cf = pool ? pool[pick] : null;
       const fig = cf || (talker ? IMG.hero : IMG.npc);
-      const kk = n.crowd ? (cf ? 0.78 + ((n.ci || 0) % 4) * 0.035 : 0.86) : 1;
-      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, !!cf && pick % 3 === 2);
+      const kk = (n.crowd ? (cf ? 0.78 + ((n.ci || 0) % 4) * 0.035 : 0.86) : 1) + dupN * 0.022;
+      const flipMe = !!cf && ((pick % 3 === 2) !== (dupN % 2 === 1));
+      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, flipMe);
       const bob = Math.sin(st.t * 2 + n.x) * 3;
       const nearP2 = Math.hypot(n.x - st.x, n.y - st.y) < 230;
       if (n.crowd && !nearP2) return;
