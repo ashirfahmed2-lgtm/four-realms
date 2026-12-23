@@ -1350,9 +1350,12 @@ function startSea() {
         }
         c2.stroke();
       }
-      // islands as real little shapes
+      // islands as real little shapes, only those near him (local radar view)
+      const SPAN = 2400;
       for (const it of isl) {
-        const px = (it.x / SEA_SIZE) * 212 + 6, py = (it.y / SEA_SIZE) * 212 + 6;
+        const dx0 = it.x - p.pos.x, dy0 = it.y - p.pos.y;
+        if (Math.abs(dx0) > SPAN * 0.62 || Math.abs(dy0) > SPAN * 0.62) continue;
+        const px = (dx0 / SPAN) * 212 + 112, py = (dy0 / SPAN) * 212 + 112;
         const done = p.solved[it.i];
         const rr = 4.4 + (it.band ? 0.7 : 0);
         c2.save();
@@ -1368,7 +1371,7 @@ function startSea() {
         c2.restore();
       }
       // ship as an arrow pointing where he faces
-      const px = (p.pos.x / SEA_SIZE) * 212 + 6, py = (p.pos.y / SEA_SIZE) * 212 + 6;
+      const px = 112, py = 112;
       const hd = (sea.heading || -Math.PI / 2);
       c2.save();
       c2.translate(px, py);
@@ -1382,7 +1385,7 @@ function startSea() {
       c2.fillStyle = 'rgba(200,240,235,.75)'; c2.font = '700 11px Tahoma,sans-serif'; c2.textAlign = 'center';
       c2.fillText('ش', 112, 16);
       if (sea.target) {
-        const tx = (sea.target.x / SEA_SIZE) * 212 + 6, ty = (sea.target.y / SEA_SIZE) * 212 + 6;
+        const tx = ((sea.target.x - p.pos.x) / 2400) * 212 + 112, ty = ((sea.target.y - p.pos.y) / 2400) * 212 + 112;
         c2.strokeStyle = '#f2c14e'; c2.lineWidth = 1.4; c2.beginPath(); c2.arc(tx, ty, 7, 0, 7); c2.stroke();
       }
     }
