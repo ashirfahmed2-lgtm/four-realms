@@ -522,6 +522,7 @@ function render() {
   if (v.mount) { try { v.mount(VIEW.d || {}); } catch (e) { console.error('mount ' + VIEW.n, e); } }
   try { fixGlyphs(root); } catch (e) {}
   checkAch();
+  if (VIEW.n === 'pirate' || VIEW.n === 'sword' || VIEW.n === 'martial' || VIEW.n === 'arcane') checkStory(VIEW.n);
 }
 function refresh() { render(); }
 
@@ -4030,58 +4031,83 @@ const STORIES = {
   pirate: {
     n: 'البحر المسروق',
     parts: [
-      { need: () => true, t: 'الخريطة اللي ورثتها مش خريطة كنز… دي خريطة سجن. الخمسين جزيرة كانت سجون.' },
-      { need: () => Object.keys(S.worlds.pirate.missions).length >= 3, t: 'أول جزيرة خلصتها كان الرون فيها بيكرر اسم واحد: «دان». الاسم ده موجود في كل نطاق.' },
-      { need: () => solvedCount() >= 10, t: 'عشر جزر خلصت، وكل خرايطها بتقول نفس الحكاية: البحر ده كان مسجون، مش مفتوح.' },
-      { need: () => Object.keys(S.worlds.pirate.missions).length >= 12, t: 'سيد القراصنة: «اللي بيدور على الكنز بيلاقي القفل، واللي بيدور على الحقيقة بيلاقي المفتاح».' },
-      { need: () => (S.worlds.pirate.bounty || 0) >= 3000, t: 'مكافأتك بقت عالية لدرجة إن النطاقات بقت بتستناك. إنت بطل حكاية، مش بحّار بس.' },
-      { need: () => !!S.worlds.pirate.flags.legend, t: 'حارس الكنز فتح صندوق فاضي، مكتوب جواه خمس أسماء. الباقي لسه مقفول.' }
+      { title: 'الخريطة اللي مش خريطة', hint: 'ادخل البحر واقرا أول جزيرة', need: () => true, t: 'الخريطة اللي ورثتها مش خريطة كنز… دي خريطة سجن. الخمسين جزيرة كانت سجون.' },
+      { title: 'اسم في كل نطاق', hint: 'كمّل 3 مهام في جزر القراصنة', need: () => Object.keys(S.worlds.pirate.missions).length >= 3, t: 'أول جزيرة خلصتها كان الرون فيها بيكرر اسم واحد: «دان». الاسم ده موجود في كل نطاق.' },
+      { title: 'عشر جزر وعشر حكايات', hint: 'حلّ 10 جزر', need: () => solvedCount() >= 10, t: 'عشر جزر خلصت، وكل خرايطها بتقول نفس الحكاية: البحر ده كان مسجون، مش مفتوح.' },
+      { title: 'كلام سيد القراصنة', hint: 'كمّل 12 مهمة', need: () => Object.keys(S.worlds.pirate.missions).length >= 12, t: 'سيد القراصنة: «اللي بيدور على الكنز بيلاقي القفل، واللي بيدور على الحقيقة بيلاقي المفتاح».' },
+      { title: 'مكافأة بقت اسم', hint: 'وصّل مكافأتك لـ3000', need: () => (S.worlds.pirate.bounty || 0) >= 3000, t: 'مكافأتك بقت عالية لدرجة إن النطاقات بقت بتستناك. إنت بطل حكاية، مش بحّار بس.' },
+      { title: 'الصندوق الفاضي', hint: 'حلّ جزيرة الكنز الأخيرة', need: () => !!S.worlds.pirate.flags.legend, t: 'حارس الكنز فتح صندوق فاضي، مكتوب جواه خمس أسماء. الباقي لسه مقفول.' }
     ]
   },
   sword: {
     n: 'حرب العشائر',
     parts: [
-      { need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة في إيدك.' },
-      { need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
-      { need: () => S.worlds.sword.rank >= 2, t: 'في أرشيف العشيرة ورقة قديمة: العشائر السبعة كانت عشيرة واحدة قبل الانقسام.' },
-      { need: () => S.worlds.sword.rank >= 3, t: 'رتبتك بقت بتتكلم عنك في المجالس قبل ما تدخلها.' },
-      { need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' },
-      { need: () => S.worlds.sword.wins >= 12, t: 'ختم النظام الفاسد اتكسر، والمدينة بقت تفتح أبوابها لك من غير سؤال.' }
+      { title: 'أول ضربة', hint: 'انزل نزال واحد في عالم السيف', need: () => true, t: 'العشائر مش بتتقابل غير في الحرب، وكل حرب بتبدأ بضربة واحدة. النهارده الضربة في إيدك.' },
+      { title: 'السيف مش بيسأل', hint: 'اكسب 3 نزالات', need: () => S.worlds.sword.wins >= 3, t: 'حارس الرتبة الأولى: «السيف مش بيسأل عن نيتك، بيسأل عن إيدك».' },
+      { title: 'الورقة القديمة', hint: 'اوصل للرتبة 2', need: () => S.worlds.sword.rank >= 2, t: 'في أرشيف العشيرة ورقة قديمة: العشائر السبعة كانت عشيرة واحدة قبل الانقسام.' },
+      { title: 'اسم في المجالس', hint: 'اوصل للرتبة 3', need: () => S.worlds.sword.rank >= 3, t: 'رتبتك بقت بتتكلم عنك في المجالس قبل ما تدخلها.' },
+      { title: 'الخمسة مش من هنا', hint: 'اوصل للرتبة 5', need: () => S.worlds.sword.rank >= 5, t: 'سيد السيوف: «الخمسة اللي بدأوا الحكاية… مش من هنا».' },
+      { title: 'ختم اتكسر', hint: 'اكسب 12 نزال', need: () => S.worlds.sword.wins >= 12, t: 'ختم النظام الفاسد اتكسر، والمدينة بقت تفتح أبوابها لك من غير سؤال.' }
     ]
   },
   martial: {
     n: 'طريق البطولة',
     parts: [
-      { need: () => true, t: 'الحلبة مش بتسأل عن مدرستك، بتسأل عن اللياقة اللي فضلت في آخر جولة.' },
-      { need: () => S.worlds.martial.tier >= 1, t: 'أول بطولة محلية خلصتها، والناس في المدينة بدأت تعرف اسمك.' },
-      { need: () => S.worlds.martial.tier >= 2, t: 'بقت تتدرّب على النقطة مش على الضربة — وده اللي بيفرق بين الهاوي والمحترف.' },
-      { need: () => S.worlds.martial.tier >= 3, t: 'المحترفين بيلعبوا على النقطة، وأنت بقيت واحد منهم.' },
-      { need: () => S.worlds.martial.tier >= 4, t: 'الجمهور بقى بيقف لما اسمك يتقال.' },
-      { need: () => S.worlds.martial.tier >= 5, t: 'بطل العالم: «القوة البدنية آخر حاجة بتفرق».' }
+      { title: 'اللياقة اللي فضلت', hint: 'العب أول نزال في الحلبة', need: () => true, t: 'الحلبة مش بتسأل عن مدرستك، بتسأل عن اللياقة اللي فضلت في آخر جولة.' },
+      { title: 'اسم في المدينة', hint: 'اكسب أول بطولة محلية', need: () => S.worlds.martial.tier >= 1, t: 'أول بطولة محلية خلصتها، والناس في المدينة بدأت تعرف اسمك.' },
+      { title: 'النقطة مش الضربة', hint: 'اوصل للمستوى 2', need: () => S.worlds.martial.tier >= 2, t: 'بقت تتدرّب على النقطة مش على الضربة — وده اللي بيفرق بين الهاوي والمحترف.' },
+      { title: 'محترف', hint: 'اوصل للمستوى 3', need: () => S.worlds.martial.tier >= 3, t: 'المحترفين بيلعبوا على النقطة، وأنت بقيت واحد منهم.' },
+      { title: 'الجمهور بيقف', hint: 'اوصل للمستوى 4', need: () => S.worlds.martial.tier >= 4, t: 'الجمهور بقى بيقف لما اسمك يتقال.' },
+      { title: 'آخر حاجة بتفرق', hint: 'اوصل للمستوى 5', need: () => S.worlds.martial.tier >= 5, t: 'بطل العالم: «القوة البدنية آخر حاجة بتفرق».' }
     ]
   },
   arcane: {
     n: 'أطروحة الغموض',
     parts: [
-      { need: () => true, t: 'السحر هنا علم: كل تعويذة فرضية، وكل اختبار دليل. اللي بيثبت يفضل، واللي بيرتد يتسجل.' },
-      { need: () => S.worlds.arcane.spells.filter(x => x.tested).length >= 2, t: 'أول تعويذتين مستقرتين أثبتوا إن «الغموض» طاقة مش مصدر.' },
-      { need: () => S.worlds.arcane.research >= 30, t: 'بحثك بقى كفاية إن الأكاديمية تفتح لك الأرشيف.' },
-      { need: () => S.worlds.arcane.spells.length >= 3, t: 'تلات تعاويذ في دفترك، وكل واحدة بقت بتشتغل بنفس النتيجة مهما كررتها.' },
-      { need: () => S.worlds.arcane.research >= 60, t: 'الأكاديمية خبت بحثك في الأرشيف، ولقيت ملف عن «الخمسة» متشال من كل النسخ.' },
-      { need: () => !!S.worlds.arcane.flags.dean, t: 'عميد الأكاديمية: «اللي بيسأل عن الخمسة بيسأل عن نهاية اللعبة».' }
+      { title: 'فرضية ودليل', hint: 'ادخل الأكاديمية واقرا أول ورقة', need: () => true, t: 'السحر هنا علم: كل تعويذة فرضية، وكل اختبار دليل. اللي بيثبت يفضل، واللي بيرتد يتسجل.' },
+      { title: 'أول تعويذتين', hint: 'اختبر تعويذتين لحد ما يثبتوا', need: () => S.worlds.arcane.spells.filter(x => x.tested).length >= 2, t: 'أول تعويذتين مستقرتين أثبتوا إن «الغموض» طاقة مش مصدر.' },
+      { title: 'الأرشيف بيتفتح', hint: 'وصّل بحثك لـ30', need: () => S.worlds.arcane.research >= 30, t: 'بحثك بقى كفاية إن الأكاديمية تفتح لك الأرشيف.' },
+      { title: 'تلات تعاويذ ثابتة', hint: 'خد 3 تعاويذ في دفترك', need: () => S.worlds.arcane.spells.length >= 3, t: 'تلات تعاويذ في دفترك، وكل واحدة بقت بتشتغل بنفس النتيجة مهما كررتها.' },
+      { title: 'ملف متشال', hint: 'وصّل بحثك لـ60', need: () => S.worlds.arcane.research >= 60, t: 'الأكاديمية خبت بحثك في الأرشيف، ولقيت ملف عن «الخمسة» متشال من كل النسخ.' },
+      { title: 'سؤال العميد', hint: 'قابل عميد الأكاديمية', need: () => !!S.worlds.arcane.flags.dean, t: 'عميد الأكاديمية: «اللي بيسأل عن الخمسة بيسأل عن نهاية اللعبة».' }
     ]
   }
 };
+function storyCount(world) {
+  const st = STORIES[world];
+  if (!st) return 0;
+  try { return st.parts.filter(p => p.need()).length; } catch (e) { return 0; }
+}
+function checkStory(world) {
+  const st = STORIES[world], w = S.worlds[world];
+  if (!st || !w) return;
+  const n = storyCount(world);
+  if (typeof w.storySeen !== 'number') { w.storySeen = n; save(); return; }
+  if (n > w.storySeen) {
+    w.storySeen = n; save();
+    const p = st.parts[n - 1];
+    toast('فصل جديد في الحكاية: ' + p.title, 'good');
+  }
+}
 ACT.replayIntro = el => { showIntro(el.dataset.w); };
 ACT.openStory = el => {
   const w = el.dataset.w, st = STORIES[w];
   if (!st) return;
-  const unlocked = st.parts.filter(p => p.need());
-  const next = st.parts[unlocked.length];
-  let html = '<h2>الحكاية · ' + esc(st.n) + '</h2><p class="sub">بتتفتح مع تقدمك · فصل ' + unlocked.length + ' من ' + st.parts.length + '</p>';
-  html += '<div class="list">' + unlocked.map((p, i) =>
-    '<div class="item"><div class="g"><b>فصل ' + (i + 1) + '</b><span style="line-height:1.9">' + esc(p.t) + '</span></div></div>').join('') + '</div>';
-  if (next) html += '<div class="warnbox" style="margin-top:10px">فصل ' + (unlocked.length + 1) + ' لسه مقفول — كمّل مهام ونزالات في العالم ده.</div>';
+  const n = storyCount(w), total = st.parts.length;
+  const pct = Math.round((n / total) * 100);
+  let html = '<h2>الحكاية · ' + esc(st.n) + '</h2>' +
+    '<p class="sub">فصل ' + n + ' من ' + total + ' — الفصول بتتفتح مع تقدمك في العالم</p>' +
+    '<div style="height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 12px">' +
+      '<i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#f2c15c,#ff9f5a)"></i></div>';
+  html += '<div class="list">' + st.parts.map((p, i) => {
+    const open = i < n;
+    return '<div class="item" style="' + (open ? '' : 'opacity:.55') + '">' +
+      '<div class="g"><b>فصل ' + (i + 1) + ' · ' + esc(p.title) + '</b>' +
+      '<span style="line-height:1.9">' + (open ? esc(p.t) : 'لسه مقفول') + '</span></div></div>';
+  }).join('') + '</div>';
+  const nx = st.parts[n];
+  if (nx) html += '<div class="warnbox" style="margin-top:10px">عشان يفتح «' + esc(nx.title) + '»: ' + esc(nx.hint) + '</div>';
+  else html += '<div class="card" style="margin-top:10px"><div class="muted" style="line-height:1.9">خلصت كل فصول العالم ده. اللي جاي مش هنا.</div></div>';
   html += '<button class="btn block" style="margin-top:10px" data-act="replayIntro" data-w="' + w + '">📖 افتح مقدمة العالم</button>';
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
