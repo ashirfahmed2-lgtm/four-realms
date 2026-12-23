@@ -7216,12 +7216,38 @@ function startIsland() {
   }
   const CROWD = (function () {
     const names = CROWD_NAMES[WORLD] || [], L = ISL.land, out = [];
+    const poolN = (CROWD_FIG[WORLD] || []).length;
+    // no two identical characters close together: greedy pass over the spawn list
+    function spread() {
+      if (poolN < 2 || out.length < 2) return out;
+      out.forEach((n, i) => { n.fi = i % poolN; });
+      // push copies of the same character as far apart as the map allows
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < out.length; i++) {
+          const a = out[i];
+          let bestFi = a.fi, bestScore = -1;
+          for (let c = 0; c < poolN; c++) {
+            let score = 1e9;
+            for (let j = 0; j < out.length; j++) {
+              if (j === i) continue;
+              const b = out[j];
+              if (b.fi !== c) continue;
+              const d = Math.hypot(a.x - b.x, a.y - b.y);
+              if (d < score) score = d;
+            }
+            if (score > bestScore) { bestScore = score; bestFi = c; }
+          }
+          a.fi = bestFi;
+        }
+      }
+      return out;
+    }
     if (WORLD === 'arcane') {
       for (let i = 0; i < TOWERS.length; i++) {
         const a = -Math.PI / 2 + i * (Math.PI * 2 / TOWERS.length), r = 0.72;
         out.push({ id: 'tw' + i, n: TOWERS[i].n, tower: i, x: L.cx + Math.cos(a) * L.rx * r, y: L.cy + Math.sin(a) * L.ry * r, kind: 'talk', tint: (i * 19) % 40, crowd: 1, ci: i });
       }
-      return out;
+      return spread();
     }
     const CA = ISL.crowdArea;
     const TOTAL = NPC_TOTAL[WORLD] || names.length, DIST = NPC_DIST[WORLD] || 1;
@@ -7235,7 +7261,7 @@ function startIsland() {
         const nm = names[i % names.length] + ' ' + (1 + Math.floor(i / names.length));
         out.push({ id: 'c' + i, n: nm, x: L.cx + Math.cos(a) * L.rx * r, y: L.cy + Math.sin(a) * L.ry * r, kind: (i % 9 === 4) ? 'fight' : 'talk', tint: (i * 37) % 46, crowd: 1, ci: i });
       }
-      return out;
+      return spread();
     }
     for (let i = 0; i < names.length; i++) {
       const a = -Math.PI * 0.94 + (i / Math.max(1, names.length - 1)) * Math.PI * 1.88;
@@ -7486,14 +7512,27 @@ function startIsland() {
     // npcs
     let lblId = '';
     (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
+    const seenFig = {};
+    const vHalfW = W / zoom / 2 + 130, vHalfH = H / zoom / 2 + 190;
+    const inView = n => Math.abs(n.x - st.cam.x) < vHalfW && Math.abs(n.y - st.cam.y) < vHalfH;
     ALL_NPCS.forEach(n => {
       if (!npcVis(n)) return;
       const talker = n.crowd && n.kind !== 'fight';
       const pool = talker && CROWD_FIG[WORLD] && CROWD_FIG[WORLD].length ? CROWD_FIG[WORLD] : null;
-      const cf = pool ? pool[((n.ci || 0) % pool.length + pool.length) % pool.length] : null;
+      let pick = -1;
+      if (pool) {
+        pick = ((n.fi != null ? n.fi : (n.ci || 0)) % pool.length + pool.length) % pool.length;
+        if (inView(n)) {
+          if (seenFig[pick] && pool.length > 1) {
+            for (let q = 1; q < pool.length; q++) { const c = (pick + q) % pool.length; if (!seenFig[c]) { pick = c; break; } }
+          }
+          seenFig[pick] = 1;
+        }
+      }
+      const cf = pool ? pool[pick] : null;
       const fig = cf || (talker ? IMG.hero : IMG.npc);
       const kk = n.crowd ? (cf ? 0.78 + ((n.ci || 0) % 4) * 0.035 : 0.86) : 1;
-      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, !!cf && (n.ci || 0) % 3 === 2);
+      drawPerson(n.x, n.y, fig, cf ? 0 : (talker ? (n.tint % 46) : npcHue(n)), n.role === 'foe' || n.kind === 'fight', false, kk, !!cf && pick % 3 === 2);
       const bob = Math.sin(st.t * 2 + n.x) * 3;
       const nearP2 = Math.hypot(n.x - st.x, n.y - st.y) < 230;
       if (n.crowd && !nearP2) return;
