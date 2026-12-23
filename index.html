@@ -7459,8 +7459,10 @@ function startIsland() {
         s.cargo[it.id] = 1;
         const p0 = P(); p0.gold += 15;
         const n0 = Object.keys(s.cargo).length;
+        if (n0 === 1) { s.cargoOn = 1; s.cargoT = 60; }
+        if (n0 >= 3) { s.cargoOn = 0; p0.gold += 60; sysPanel('الشحنة كاملة', 'ثلاث شحنات قبل ما الوقت يخلص', [['الذهب', '+75'], ['مكافأة', '+60']]); }
+        else { sysPanel('شحنة وصلت', 'نقلت شحنة من الشط', [['الذهب', '+15'], ['الشحنات', n0 + ' من 3']]); }
         sfx('gold'); save();
-        sysPanel('شحنة وصلت', 'نقلت شحنة من الشط', [['الذهب', '+15'], ['الشحنات', n0 + ' من 3']]);
         return;
       }
       if (it.id === 'net') { s.net = 1; toast('خدت الشبكة'); } else { s.crate = 1; toast('خدت الصندوق'); }
@@ -7584,6 +7586,13 @@ function startIsland() {
     if (free(st.x, ny)) st.y = ny; else st.vy = 0;
     if (Math.hypot(st.vx, st.vy) > 8) { st.fx = st.vx; st.fy = st.vy; st.walk += dt * Math.hypot(st.vx, st.vy) / 26; }
     if (st.hurtT > 0) st.hurtT -= dt;
+    if (s.cargoOn && s.cargoT > 0) {
+      s.cargoT -= dt;
+      if (s.cargoT <= 0) {
+        s.cargoOn = 0; s.cargo = {}; save();
+        sysPanel('فات الوقت', 'الشحنات رجعت الشط', [['الشحنات', '0 من 3']]);
+      }
+    }
     for (let i = 0; i < CROWD.length; i++) {
       const n = CROWD[i];
       if (n.kind === 'fight' || n.tower != null) continue;
@@ -7732,6 +7741,17 @@ function startIsland() {
     // player
     drawPerson(st.x, st.y, IMG.hero, 0, false, true);
     ctx.restore();
+    if (s.cargoOn && s.cargoT > 0) {
+      const pct = Math.max(0, Math.min(1, s.cargoT / 60));
+      ctx.save();
+      ctx.fillStyle = 'rgba(6,12,22,.78)';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - 78, H - 108, 156, 26, 13) : ctx.rect(W / 2 - 78, H - 108, 156, 26); ctx.fill();
+      ctx.fillStyle = pct > 0.3 ? '#f2c14e' : '#ff5d6c';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - 75, H - 105, 150 * pct, 20, 10) : ctx.rect(W / 2 - 75, H - 105, 150 * pct, 20); ctx.fill();
+      ctx.fillStyle = '#0a1020'; ctx.font = '800 13px Tahoma,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(Math.ceil(s.cargoT) + ' ث', W / 2, H - 90);
+      ctx.restore();
+    }
     // intro clouds
     if (st.intro < 2.6) {
       const k = Math.min(1, st.intro / 2.4);
