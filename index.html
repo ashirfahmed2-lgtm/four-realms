@@ -4695,6 +4695,11 @@ function startDuel(cfg) {
   o.classList.remove('hidden');
   sheetOpen = true;
   d.btns = { light: $('[data-act=dLight]'), heavy: $('[data-act=dHeavy]'), skill: $('[data-act=dSkill]') };
+  try {
+    const stl = cfg.style && STYLE_AR[cfg.style] ? ' · ' + STYLE_AR[cfg.style] : '';
+    duelLog('<b>الخصم</b>: ' + esc(enemyName) + stl);
+    duelLog('<b>أنت</b>: ' + (cfg.skillName ? 'مهارتك ' + esc(cfg.skillName) + ' — ابدأ' : 'اختار حركتك'));
+  } catch (e) {}
   const placeLog = () => {
     const ctl = $('.duelCtl'), lg = $('#duelLog');
     if (!ctl || !lg) return;
