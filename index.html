@@ -303,7 +303,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .dbtn.ghost{background:rgba(255,255,255,.06)}
 .duelFoot{position:absolute;left:10px;right:10px;bottom:calc(12px + var(--safe-b))}
 .duelFoot .dbtn{width:100%}
-.crcv{width:100%;height:190px;display:block;border-radius:16px;background:radial-gradient(circle at 50% 30%,#152340,#070b14);margin-bottom:10px}
+.crcv{width:100%;height:236px;display:block;border-radius:16px;background:radial-gradient(circle at 50% 30%,#152340,#070b14);margin-bottom:10px}
 .crrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .crsw{width:42px;height:42px;border-radius:12px;border:2px solid rgba(255,255,255,.18)}
 .crsw.on{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.35)}
@@ -4011,19 +4011,19 @@ function startCreatorPreview() {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const p = prof();
     const build = [0.86, 1, 1.16][p.body] || 1;
+    const scRef = H * 1.42;
+    const sc = Math.min(W, scRef) / 265, H0 = 150 * sc;
     ctx.save();
     ctx.translate(W / 2, H - 6);
     ctx.scale(build, build);
     ctx.translate(-W / 2, -(H - 6));
-    duelBody(ctx, W, H, H - 12, 0.5, crLook(), null, 1, false);
-    ctx.restore();
-    // hair
-    const hx = W / 2, hy = H - 12 + 8 - 150 * (Math.min(W, H) / 300) * 0.8 * build;
+    duelBody(ctx, W, scRef, H - 12, 0.5, crLook(), null, 1, false);
+    const hx = W / 2, hy = (H - 12) - H0 * 0.8, hr = 11 * sc;
     ctx.fillStyle = p.hair === 3 ? 'rgba(0,0,0,0)' : (p.hair === 2 ? '#2a1c12' : '#241a12');
-    const hr = 11 * (Math.min(W, H) / 300) * build;
     if (p.hair === 0) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.3, hr * 1.02, Math.PI, 0); ctx.fill(); }
     if (p.hair === 1) { ctx.beginPath(); ctx.arc(hx, hy - hr * 0.5, hr * 1.1, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(hx + hr * 0.9, hy - hr * 0.2, hr * 0.5, 0, 7); ctx.fill(); }
     if (p.hair === 2) { ctx.fillRect(hx - hr * 1.05, hy - hr * 0.6, hr * 2.1, hr * 1.9); }
+    ctx.restore();
     crRaf = requestAnimationFrame(frame);
   }
   crRaf = requestAnimationFrame(frame);
