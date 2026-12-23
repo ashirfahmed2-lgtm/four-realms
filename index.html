@@ -424,13 +424,18 @@ body.portrait-lock #rot{display:flex}
 #entry .box{position:relative;width:100%;max-width:560px;padding:0 20px calc(26px + var(--safe-b));text-align:center}
 #entry h1{margin:0 0 6px;font-size:27px;color:#fff;letter-spacing:.5px;text-shadow:0 2px 20px rgba(0,0,0,.85)}
 #entry p{margin:0 0 16px;font-size:13px;line-height:1.6;color:#d6e4f7;opacity:.92;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+#entry .ld{margin:0 auto 14px;max-width:260px}
+#entry .ldbar{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#entry .ldbar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f2c14e,#ffe6a3);transition:width .18s ease}
+#entry .ldtxt{margin-top:7px;font-size:11px;color:#b9cbe4;letter-spacing:.3px}
+#entry .go.off{opacity:.55;pointer-events:none}
 #entry .go{display:inline-block;min-width:150px;padding:12px 26px;border-radius:999px;font-weight:800;font-size:15px;color:#0a1020;
   background:linear-gradient(180deg,#ffd97a,#f2c14e);box-shadow:0 8px 26px rgba(242,193,78,.35);cursor:pointer}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<div id="entry"><div class="bg"></div><div class="sc"></div><div class="box"><h1>العوالم الأربعة</h1><p>العالم بيمشي لوحده. انت اللي دخلت دلوقتي.</p><div class="go" id="entryGo">ادخل</div></div></div>
+<div id="entry"><div class="bg"></div><div class="sc"></div><div class="box"><h1>العوالم الأربعة</h1><p>العالم بيمشي لوحده. انت اللي دخلت دلوقتي.</p><div class="ld"><div class="ldbar"><i id="entryFill"></i></div><div class="ldtxt" id="entryPct">بيتحمّل · 0%</div></div><div class="go" id="entryGo">ادخل</div></div></div>
 <div id="overlay" class="hidden"></div>
 <div id="toast"></div>
 <script>
@@ -697,18 +702,39 @@ function render() {
 function refresh() { render(); }
 (function () {
   var el = document.getElementById('entry'); if (!el) return;
+  var fill = document.getElementById('entryFill'), pct = document.getElementById('entryPct');
+  var go = document.getElementById('entryGo');
+  var LIST = ["assets/im_01_47bbb4f362.webp", "assets/im_02_b085beac90.webp", "assets/im_03_d4ca553186.webp", "assets/im_04_2cc2f54251.webp", "assets/im_05_02b3c617e0.webp", "assets/im_06_3006071535.webp", "assets/im_07_66e5341ee5.webp", "assets/im_08_bf4dc75165.webp", "assets/im_09_dccf20a395.webp", "assets/im_10_5691941032.webp", "assets/im_11_226e6cd6de.webp", "assets/im_12_2fdc3555a6.webp", "assets/im_13_eb75fb1182.webp", "assets/im_14_28a390a6c8.webp", "assets/im_15_c5392d3978.webp", "assets/im_16_410e2132d1.webp", "assets/im_17_2082658832.webp", "assets/im_18_9d7b2bc0f6.webp", "assets/im_19_ff0de17592.webp", "assets/im_20_300993e4b4.webp", "assets/im_21_a040817c78.webp", "assets/im_22_24bed715d1.webp", "assets/im_23_db798a0fa6.webp", "assets/im_24_892742e045.webp", "assets/im_25_38ba42b999.webp", "assets/im_26_291f7cf21e.webp", "assets/im_27_5f09e3b697.webp", "assets/im_28_009fc855ff.webp", "assets/im_29_12c3e3d8a7.webp", "assets/im_30_caf23a2cf0.webp", "assets/im_31_1286529531.webp", "assets/im_32_3b6ea820f0.webp", "assets/im_33_5de0cd076b.webp", "assets/im_34_ec6e37e13b.webp", "assets/im_35_95b2c2874a.webp", "assets/im_36_1b6aa27e5d.webp", "assets/im_37_9855362de4.webp", "assets/im_38_00550f1081.webp", "assets/im_39_2b1e5644ad.webp", "assets/im_40_c64c122011.webp", "assets/im_41_df4848918a.webp", "assets/im_42_f85c198431.webp", "assets/im_43_f7ed80e89a.webp", "assets/im_44_6c31c5fcfa.webp", "assets/im_45_eff0b3f720.webp", "assets/im_46_1fb02e40dc.webp", "assets/im_47_8525c8ba9b.webp", "assets/im_48_30f5b620c7.webp", "assets/im_49_47e26151fa.webp", "assets/im_50_c5ba68c778.webp", "assets/im_51_956e058d4c.webp", "assets/im_52_906b952b38.webp", "assets/im_53_a1d5fd44ae.webp", "assets/im_54_01040d7ed6.webp", "assets/im_55_ff3a6c6278.webp", "assets/im_56_3613ddf7bf.webp", "assets/im_57_56ca7005c6.webp", "assets/im_58_060e357aae.webp", "assets/im_59_6f40877ebb.webp", "assets/im_60_ea123beb5b.webp", "assets/im_61_b7a9d2a90b.webp", "assets/im_62_f6c879f549.webp", "assets/im_63_af52a8cfd3.webp", "assets/im_64_aaf31c580a.webp", "assets/im_65_f59a3c6050.webp", "assets/im_66_fa224e9147.webp", "assets/im_67_2e65d8aa9a.webp", "assets/im_68_6099cd33c3.webp", "assets/im_69_f96382d6e7.webp", "assets/im_70_8688ad0f32.webp", "assets/im_71_0c054551e1.webp", "assets/im_72_b0742cda6b.webp", "assets/im_73_9eb945e351.webp", "assets/im_74_2a68e4bd6c.webp", "assets/im_75_9bb5eede8a.webp", "assets/im_76_b5339d41ad.webp", "assets/im_77_0facebf662.webp"];
   var first = true; try { first = !localStorage.getItem('fr_entry'); } catch (e) { }
-  var done = false;
+  var done = false, seen = 0, total = LIST.length, entryReady = false, tm = null, t0 = Date.now();
   function hide() {
     if (done) return; done = true;
-    clearTimeout(tm);
+    if (tm) clearTimeout(tm);
     el.classList.add('out');
     setTimeout(function () { el.style.display = 'none'; }, 720);
     try { localStorage.setItem('fr_entry', '1'); } catch (e) { }
   }
-  var tm = setTimeout(hide, first ? 3600 : 1500);
-  el.addEventListener('pointerdown', hide);
-  var go = document.getElementById('entryGo'); if (go) go.addEventListener('pointerdown', function (e) { e.stopPropagation(); hide(); });
+  function paint() {
+    var p = Math.round(seen / total * 100);
+    if (fill) fill.style.width = p + '%';
+    if (pct) pct.textContent = p >= 100 ? 'جاهز' : ('بيتحمّل · ' + p + '%');
+  }
+  function arm() { if (tm) return; tm = setTimeout(hide, first ? 3600 : 1500); }
+  function one(u, i) {
+    var im = new Image();
+    im.onload = im.onerror = function () {
+      seen++; paint();
+      if (i === 0) { entryReady = true; if (go) go.classList.remove('off'); arm(); }
+    };
+    im.src = u;
+  }
+  paint();
+  if (go) go.classList.add('off');
+  for (var i = 0; i < LIST.length; i++) one(LIST[i], i);
+  setTimeout(function () { if (go) go.classList.remove('off'); arm(); }, 4500);
+  setTimeout(function () { hide(); }, 12000);
+  el.addEventListener('pointerdown', function () { if (entryReady || Date.now() - t0 > 1200) hide(); });
+  if (go) go.addEventListener('pointerdown', function (e) { e.stopPropagation(); hide(); });
 })();
 
 /* ---------- action delegation ---------- */
