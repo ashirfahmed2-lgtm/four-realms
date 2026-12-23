@@ -210,10 +210,11 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .wicon.pirate{background:#08131d url(assets/card_pirate.webp) center 40%/cover no-repeat}
 .wicon.sword{background:#0a0e1c url(assets/card_sword.webp) center 45%/cover no-repeat}
 .wicon.arcane{background:#0b0d1e url(assets/card_arcane.webp) center 45%/cover no-repeat}
-.wicon.pirate:after,.wicon.sword:after,.wicon.arcane:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,14,.30) 0%,rgba(4,8,14,.55) 46%,rgba(4,8,14,.90) 100%);z-index:1;pointer-events:none}
-.wicon.pirate svg,.wicon.sword svg,.wicon.arcane svg{opacity:.9}
-.wicon.pirate .wname,.wicon.sword .wname,.wicon.arcane .wname{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)}
-.wicon.pirate .wsub,.wicon.sword .wsub,.wicon.arcane .wsub{color:#dfe9f7;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.wicon.martial{background:#1a0f08 url(assets/card_martial.webp) center 42%/cover no-repeat}
+.wicon.pirate:after,.wicon.sword:after,.wicon.arcane:after,.wicon.martial:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,14,.30) 0%,rgba(4,8,14,.55) 46%,rgba(4,8,14,.90) 100%);z-index:1;pointer-events:none}
+
+.wicon.pirate .wname,.wicon.sword .wname,.wicon.arcane .wname,.wicon.martial .wname{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.wicon.pirate .wsub,.wicon.sword .wsub,.wicon.arcane .wsub,.wicon.martial .wsub{color:#dfe9f7;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .wicon .halo{position:absolute;inset:-40% -20% auto;height:150px;border-radius:50%;filter:blur(34px);opacity:.55;pointer-events:none}
 .wicon svg{width:66px;height:66px;position:relative;z-index:2;filter:drop-shadow(0 6px 12px rgba(0,0,0,.55))}
 .wicon .wname{font-size:14.5px;font-weight:900;z-index:2;letter-spacing:.2px}
@@ -446,6 +447,22 @@ body.portrait-lock #rot{display:flex}
 #entry .go.off{opacity:.55;pointer-events:none}
 #entry .go{display:inline-block;min-width:150px;padding:12px 26px;border-radius:999px;font-weight:800;font-size:15px;color:#0a1020;
   background:linear-gradient(180deg,#ffd97a,#f2c14e);box-shadow:0 8px 26px rgba(242,193,78,.35);cursor:pointer}
+@media (max-height:540px){
+  .worldgrid{gap:8px;margin-top:2px}
+  .wicon{min-height:82px;padding:6px 10px 7px;gap:3px;border-radius:16px}
+  .wicon .wbadge{font-size:8.5px;padding:1px 6px;top:6px;right:8px}
+  .screen .grid2 .btn, .screen .scroll > .btn{margin-top:6px!important}
+  .wicon .wname{font-size:12.5px}
+  .wicon .wsub{display:none}
+  .wicon .wprog span{font-size:9px;padding:1px 6px}
+  .greet{padding:2px 0 4px}
+  .greet b{font-size:15px}
+  .greet span{font-size:10.5px}
+}
+@media (max-height:540px){
+  .wExtra{display:none!important}
+  .scroll{overflow:hidden}
+}
 </style>
 </head>
 <body>
@@ -4515,7 +4532,7 @@ VIEWS.title = {
       '<div class="stars" id="stars"></div>' +
       '<div class="title-wrap">' +
       '<div class="logo">THE FOUR REALMS<small>العوالم الأربعة</small></div>' +
-      '<div class="runes">' + WICON.pirate + WICON.sword + WICON.martial + WICON.arcane + '</div>' +
+      '' +
       '<p class="sub">أربع عوالم، كل واحد بقصته ونظام قوته. اختَر عالمك، طوّر شخصيتك، وافتح أسراره.</p>' +
       '<div style="width:100%;max-width:320px;margin-top:22px">' +
       '<button class="btn gold block" data-act="startGame" style="font-size:16px">ابدأ اللعب</button>' +
@@ -4705,7 +4722,6 @@ VIEWS.worlds = {
     const tile = (cls, key, name, sub, prog, act, entered) =>
       '<button class="wicon ' + cls + '" data-act="' + act + '"><span class="halo"></span>' +
       '<span class="wbadge">' + (entered ? 'كمّل' : 'ابدأ') + '</span>' +
-      WICON[key] +
       '<span class="wname">' + name + '</span>' +
       '<span class="wsub">' + sub + '</span>' +
       '<span class="wprog">' + prog + '</span></button>';
@@ -4719,11 +4735,11 @@ VIEWS.worlds = {
       tile('martial', 'martial', 'المصارعة الحرة', 'مدارس وبطولات', '<span>' + (ma.school ? 'مدرسة' : 'مختارش') + '</span><span>' + ma.wins + ' فوز</span>', 'enterMartial', ma.entered) +
       tile('arcane', 'arcane', 'علماء السحر', 'اختراع التعاويذ', '<span>' + ar.spells.length + ' تعويذة</span><span>' + ar.wins + ' فوز</span>', 'enterArcane', ar.entered) +
       '</div>' +
-      '<div class="grid2" style="margin-top:12px">' +
+      '<div class="grid2 wExtra" style="margin-top:12px">' +
       '<button class="btn" data-act="openCreator">🧑 شخصيتك</button>' +
       '<button class="btn" data-act="openAch">🏆 الإنجازات</button>' +
       '<button class="btn" data-act="openLog">📓 السجل</button></div>' +
-      '<div class="muted" style="margin-top:14px;font-size:11px">النهاية الكبرى وحكاية الأبطال الخمسة لسه مقفولة في النسخة دي.</div>' +
+      '<div class="muted wExtra" style="margin-top:14px;font-size:11px">النهاية الكبرى وحكاية الأبطال الخمسة لسه مقفولة في النسخة دي.</div>' +
       '</div></div>';
   }
 };
