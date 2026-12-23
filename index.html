@@ -7514,10 +7514,10 @@ const AMBUSH = {
   arcane: [{ n: 'شبح التعاويذ', hp: 135, d: 12 }, { n: 'حجر حي', hp: 165, d: 11 }, { n: 'ساحر منشق', hp: 225, d: 15, boss: 1 }]
 };
 const QTPL = {
-  sword: ['وصّل رسالة لـ{npc}','اسأل {npc} عن تمرين السيف','اضرب {num} ضربة في الساحة مع {npc}','اجمع {num} أزهار من حوالين المعبد لـ{npc}','كلم {npc} عند {place}','خد {num} ذهب من {npc}','اسأل {npc} عن العشيرة'],
-  martial: ['ساعد فقرا المدينة: وصّل {num} ذهب لـ{npc}','طور قوتك: {num} تدريب مع {npc}','نزّل قطة من الشجرة وكلم {npc}','كلم {npc} عند {place}','تحدى {npc} في الحلبة','اجمع {num} لفافة تمرين لـ{npc}','وصّل ميه لـ{npc}'],
-  arcane: ['اقرأ تعويذة {num} مع {npc}','اسأل {npc} عن البلورة','كلم {npc} في {place}','اجمع {num} بلورة لـ{npc}','اسأل {npc} عن الأبراج'],
-  pirate: ['وصّل رسالة لـ{npc}','هات {num} صندوق من الشط لـ{npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ{npc}']
+  sword: ['وصّل رسالة لـ {npc}','اسأل {npc} عن تمرين السيف','اضرب {num} ضربة في الساحة مع {npc}','اجمع {num} أزهار من حوالين المعبد لـ {npc}','كلم {npc} عند {place}','خد {num} ذهب من {npc}','اسأل {npc} عن العشيرة'],
+  martial: ['ساعد فقرا المدينة: وصّل {num} ذهب لـ {npc}','طور قوتك: {num} تدريب مع {npc}','نزّل قطة من الشجرة وكلم {npc}','كلم {npc} عند {place}','تحدى {npc} في الحلبة','اجمع {num} لفافة تمرين لـ {npc}','وصّل ميه لـ {npc}'],
+  arcane: ['اقرأ تعويذة {num} مع {npc}','اسأل {npc} عن البلورة','كلم {npc} في {place}','اجمع {num} بلورة لـ {npc}','اسأل {npc} عن الأبراج'],
+  pirate: ['وصّل رسالة لـ {npc}','هات {num} صندوق من الشط لـ {npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ {npc}']
 };
 const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
 const NPC_TOTAL = { pirate: 500, sword: 150, martial: 1000, arcane: 8 };
@@ -7690,6 +7690,8 @@ function startIsland() {
     n.y = clamp(n.y, SAFE.y0, SAFE.y1);
   });
   const ALL_NPCS = ISL.npcs.concat(CROWD);
+  // every figure gets its own idle beat and pace so a crowd never breathes in unison
+  CROWD.forEach(function (n, i) { n.ph0 = (i * 2.399) % 6.283; n.idleR = 1.05 + ((i * 37) % 100) / 100 * 0.95; });
   function npcByIndex(i) { return CROWD[((i % CROWD.length) + CROWD.length) % CROWD.length]; }
   function questOf(n) {
     const lv = s.crowd[n.id] || 0, i = Math.max(0, CROWD.indexOf(n));
@@ -7868,7 +7870,8 @@ function startIsland() {
     for (let i = 0; i < CROWD.length; i++) {
       const n = CROWD[i];
       if (n.kind === 'fight' || n.tower != null) continue;
-      n.ph = (n.ph || 0) + dt * ((n.mvAmt || 0) > 0 ? 8.2 : 1.5);
+      if (n.ph == null) n.ph = n.ph0 || 0;
+      n.ph = n.ph + dt * ((n.mvAmt || 0) > 0 ? (7.6 + (i % 5) * 0.7) : (n.idleR || 1.5));
       if (n.wait > 0) { n.wait -= dt; n.mvAmt = 0; continue; }
       const ddx = n.wx - n.x, ddy = n.wy - n.y, dd = Math.hypot(ddx, ddy);
       if (dd < 5) {
@@ -8113,6 +8116,15 @@ function startIsland() {
       ctx.fillText(ISL_W === 'pirate' ? 'السحاب بيتفتح... الجزيرة بتظهر' : 'السحاب بيتفتح... ' + (ISL.title || ''), W / 2, H * 0.60);
       ctx.restore();
     }
+    // keep the top chrome readable: figures and props fade out under the HUD band
+    (function () {
+      const band = Math.round(H * 0.115) + 14;
+      const g3 = ctx.createLinearGradient(0, 0, 0, band);
+      g3.addColorStop(0, 'rgba(5,10,18,.92)');
+      g3.addColorStop(0.62, 'rgba(5,10,18,.66)');
+      g3.addColorStop(1, 'rgba(5,10,18,0)');
+      ctx.save(); ctx.fillStyle = g3; ctx.fillRect(0, 0, W, band); ctx.restore();
+    })();
   }
   const TINT_CACHE = {};
   function tinted(img, hue) {
@@ -8200,9 +8212,13 @@ function startIsland() {
       const hop = st.__turnHop || 0;
       const hip = st.__hip || 0;
       const stl = st.__settle || 0;
-      if (sq < 0.995 || hop > 0.05 || hip !== 0 || stl !== 0) {
+      const leanV = Math.max(-1, Math.min(1, (st.vx || 0) / 150));
+      const lean = leanV * 0.06 + (st.__lean || 0) * 0.04;
+      st.__lean = leanV;
+      if (sq < 0.995 || hop > 0.05 || hip !== 0 || stl !== 0 || Math.abs(lean) > 0.002) {
         const yy = y - hop + stl * 2.4;
         ctx.translate(x + hip, yy);
+        ctx.rotate(lean);
         ctx.scale(Math.max(0.06, sq), 1 + stl * 0.03);
         ctx.translate(-(x + hip), -(yy));
       }
