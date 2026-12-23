@@ -7124,6 +7124,8 @@ const QTPL = {
   pirate: ['وصّل رسالة لـ{npc}','هات {num} صندوق من الشط لـ{npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ{npc}']
 };
 const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
+const NPC_TOTAL = { pirate: 12, sword: 150, martial: 1000, arcane: 8 };
+const NPC_DIST = { pirate: 1, sword: 5, martial: 30, arcane: 1 };
 const TOWERS = [
   { id: 't0', n: 'برج النور', rich: 1 }, { id: 't1', n: 'برج الرمل', rich: 1 }, { id: 't2', n: 'برج الحديد', rich: 1 },
   { id: 't3', n: 'برج القمر', rich: 1 }, { id: 't4', n: 'برج الريح', rich: 1 }, { id: 't5', n: 'برج النار', rich: 1 },
@@ -7145,7 +7147,7 @@ VIEWS.island = {
     return '<div class="screen"><div id="islWrap">' +
       '<canvas id="islCanvas"></canvas>' +
       '<button class="islBack" data-act="goBackWorld">&#8592;</button>' +
-      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span><span class="pill">مهام <b id="islDoneN">' + islDone() + '</b></span></div>' +
+      '<div class="islTop"><span class="pill">ذهب <b>' + p.gold + '</b></span><span class="pill">مهام <b id="islDoneN">' + islDone() + '</b>' + (NPC_TOTAL[ISL.world || ISL_W] ? '/' + NPC_TOTAL[ISL.world || ISL_W] : '') + '</span></div>' +
       '<div class="islObj" id="islObj"><span class="islArrow" id="islArrow">&#9650;</span><span id="islObjTxt">بتحرك...</span></div>' +
       '<div class="islTip" id="islTip">امشي بالعصاية · المهمة بتفتح لوحدها لما توصل</div>' +
       '<div id="islJoy" class="islJoy"><div id="islKnob" class="islKnob"></div></div>' +
@@ -7210,6 +7212,17 @@ function startIsland() {
       return out;
     }
     const CA = ISL.crowdArea;
+    const TOTAL = NPC_TOTAL[WORLD] || names.length, DIST = NPC_DIST[WORLD] || 1;
+    if (DIST > 1) {
+      const PER = Math.ceil(TOTAL / DIST), base = (s.d || 0) * PER;
+      for (let k = 0; k < PER && base + k < TOTAL; k++) {
+        const i = base + k;
+        const a = i * 2.399963229, r = Math.sqrt(((k + 0.6) % PER) / PER) * 0.94;
+        const nm = names[i % names.length] + ' ' + (1 + Math.floor(i / names.length));
+        out.push({ id: 'c' + i, n: nm, x: L.cx + Math.cos(a) * L.rx * r, y: L.cy + Math.sin(a) * L.ry * r, kind: (i % 9 === 4) ? 'fight' : 'talk', tint: (i * 37) % 46, crowd: 1 });
+      }
+      return out;
+    }
     for (let i = 0; i < names.length; i++) {
       const a = -Math.PI * 0.94 + (i / Math.max(1, names.length - 1)) * Math.PI * 1.88;
       const ring = [0.88, 0.60, 0.34][i % 3];
@@ -7408,6 +7421,16 @@ function startIsland() {
     const moved = Math.hypot(st.vx, st.vy) * dt;
     if (moved > 2) st.dist = (st.dist || 0) + moved;
     if (st.dist > 820 && !duel && !sheetOpen && st.intro > 3) { st.dist = 0; if (Math.random() < 0.62) ambush(); }
+    if ((NPC_DIST[WORLD] || 1) > 1 && !duel && !sheetOpen && st.intro > 2) {
+      const nearEdge = st.x < SAFE.x0 + 26 || st.x > SAFE.x1 - 26 || st.y < SAFE.y0 + 26 || st.y > SAFE.y1 - 26;
+      if (nearEdge && !st.edgeT) {
+        st.edgeT = 1;
+        s.d = ((s.d || 0) + 1) % (NPC_DIST[WORLD] || 1); save();
+        toast('المنطقة ' + ((s.d || 0) + 1) + ' من ' + NPC_DIST[WORLD]);
+        setTimeout(function () { try { FR.go('island'); } catch (e) { } }, 420);
+      }
+      if (!nearEdge) st.edgeT = 0;
+    }
     const dn = $('#islDoneN');
     if (dn) { const v = String(questDone()); if (dn.textContent !== v) dn.textContent = v; }
     const tipEl = $('#islTip');
@@ -7447,6 +7470,8 @@ function startIsland() {
       ctx.restore();
     });
     // npcs
+    let lblId = '';
+    (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
     ALL_NPCS.forEach(n => {
       if (!npcVis(n)) return;
       const talker = n.crowd && n.kind !== 'fight';
@@ -7461,8 +7486,7 @@ function startIsland() {
       ctx.beginPath(); ctx.arc(n.x, n.y - 96 + bob, 13, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = (n.role === 'foe' || n.kind === 'fight') ? '#ff8a95' : (seen ? '#8ea6bf' : '#ffd766'); ctx.font = '800 15px Tahoma,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(seen ? '✓' : (n.kind === 'fight' ? '⚔' : '!'), n.x, n.y - 91 + bob);
-      const nearP = Math.hypot(n.x - st.x, n.y - st.y) < 200;
-      if (n.crowd && !nearP) { ctx.restore(); return; }
+      if (n.crowd && n.id !== lblId) { ctx.restore(); return; }
       ctx.fillStyle = 'rgba(4,8,14,.72)'; ctx.font = '700 12px "Noto Kufi Arabic",Tahoma,sans-serif';
       const tw = ctx.measureText(n.n).width;
       ctx.fillRect(n.x - tw / 2 - 6, n.y + 12, tw + 12, 18);
@@ -7500,6 +7524,20 @@ function startIsland() {
       ctx.restore();
     }
   }
+  const TINT_CACHE = {};
+  function tinted(img, hue) {
+    if (!hue) return img;
+    const hq = Math.round(hue / 12) * 12;
+    const key = (img.__tid || (img.__tid = 'i' + Math.random())) + '|' + hq;
+    let c = TINT_CACHE[key];
+    if (c) return c;
+    const H = 220, Wd = Math.max(1, Math.round(H * ((img.naturalWidth || 1) / (img.naturalHeight || 1))));
+    c = document.createElement('canvas'); c.width = Wd; c.height = H;
+    const c2 = c.getContext('2d');
+    try { c2.filter = 'hue-rotate(' + hq + 'deg) saturate(1.12)'; c2.drawImage(img, 0, 0, Wd, H); } catch (e) { }
+    TINT_CACHE[key] = c;
+    return c;
+  }
   function drawPerson(x, y, img, hue, foe, isHero, k) {
     const hgt = (ISL.heroH || 108) * (k || 1);
     const w = img.naturalWidth || 1, h = img.naturalHeight || 1;
@@ -7508,7 +7546,7 @@ function startIsland() {
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.34)';
     ctx.beginPath(); ctx.ellipse(x, y + 4, ww * 0.30, ww * 0.12, 0, 0, 7); ctx.fill();
-    if (hue) ctx.filter = 'hue-rotate(' + hue + 'deg) saturate(1.15)';
+    img = tinted(img, hue);
     if (isHero && st.fx < -1) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     try { ctx.drawImage(img, x - ww / 2, y - hgt + bob, ww, hgt); } catch (e) { }
     ctx.restore();
