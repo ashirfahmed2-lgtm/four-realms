@@ -822,6 +822,51 @@ function startSea() {
       ctx.beginPath(); ctx.arc(sx - 12, sy - 6, 2.2, 0, 7);
       ctx.fillStyle = 'rgba(150,240,235,.12)'; ctx.fill();
     }
+    // floating debris and weed on a jittered grid, so open water is never empty
+    const dcell = 150;
+    const dx0 = Math.floor((camx - W / 2 / zoom) / dcell), dx1 = Math.ceil((camx + W / 2 / zoom) / dcell);
+    const dy0 = Math.floor((camy - H / 2 / zoom) / dcell), dy1 = Math.ceil((camy + H / 2 / zoom) / dcell);
+    for (let gxi = dx0; gxi <= dx1; gxi++) {
+      for (let gyi = dy0; gyi <= dy1; gyi++) {
+        const h = hash('deb' + gxi + '_' + gyi);
+        if (h % 100 > 44) continue;
+        const wx = gxi * dcell + (h % dcell) * 0.7 + 12;
+        const wy = gyi * dcell + ((h >>> 8) % dcell) * 0.7 + 12;
+        const sx = (wx - camx) * zoom + W / 2, sy = (wy - camy) * zoom + H / 2;
+        if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
+        const rot = (((h >>> 3) % 100) / 100 - 0.5) * 0.9 + Math.sin(sea.t * 0.6 + gxi + gyi) * 0.08;
+        ctx.save(); ctx.translate(sx, sy + Math.sin(sea.t * 1.2 + gxi) * 1.6); ctx.rotate(rot);
+        const kind = h % 3;
+        if (kind === 0) {
+          ctx.fillStyle = 'rgba(96,74,44,.42)';
+          ctx.fillRect(-8.5, -2, 17, 4);
+          ctx.fillStyle = 'rgba(150,118,74,.20)';
+          ctx.fillRect(-8.5, -2, 17, 1.2);
+        } else if (kind === 1) {
+          ctx.fillStyle = 'rgba(84,62,34,.48)';
+          ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 3.4, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(180,150,100,.30)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 3.4, 0, 0, 7); ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(70,150,116,.32)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-4, 1); ctx.quadraticCurveTo(0, -3, 4, 1); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    // gulls crossing overhead
+    for (let k = 0; k < 5; k++) {
+      const gx = ((hash('gl' + k) % 1000) / 1000) * W;
+      const gy = 54 + ((hash('gm' + k) % 1000) / 1000) * H * 0.40;
+      const px5 = gx + Math.sin(sea.t * 0.35 + k * 2) * 22;
+      const py5 = gy + Math.cos(sea.t * 0.3 + k) * 6;
+      const flap = Math.sin(sea.t * 4 + k) * 2.6;
+      ctx.strokeStyle = 'rgba(205,238,244,.26)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px5 - 6, py5 + flap); ctx.quadraticCurveTo(px5 - 2, py5 - 2, px5, py5);
+      ctx.quadraticCurveTo(px5 + 2, py5 - 2, px5 + 6, py5 + flap);
+      ctx.stroke();
+    }
     // islands
     for (const it of isl) {
       const sx = (it.x - camx) * zoom + W / 2;
