@@ -424,6 +424,11 @@ body.portrait-lock #rot{display:flex}
 #entry .box{position:relative;width:100%;max-width:560px;padding:0 20px calc(26px + var(--safe-b));text-align:center}
 #entry h1{margin:0 0 6px;font-size:27px;color:#fff;letter-spacing:.5px;text-shadow:0 2px 20px rgba(0,0,0,.85)}
 #entry p{margin:0 0 16px;font-size:13px;line-height:1.6;color:#d6e4f7;opacity:.92;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+#sysPanel{position:fixed;top:calc(66px + var(--safe-t));left:50%;transform:translateX(-50%) translateY(-18px);z-index:60;min-width:236px;max-width:86vw;background:linear-gradient(180deg,#111c30,#0a1120);border:1px solid rgba(242,193,78,.55);border-radius:16px;padding:12px 18px;box-shadow:0 12px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;text-align:center;transition:opacity .25s ease,transform .25s ease}
+#sysPanel.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#sysPanel .lbl{font-size:11px;letter-spacing:1.5px;color:#f2c14e;margin-bottom:3px}
+#sysPanel .big{font-size:21px;font-weight:800;color:#fff}
+#sysPanel .row{display:flex;justify-content:space-between;font-size:12px;color:#b9cbe4;margin-top:6px;gap:18px}
 #entry .ld{margin:0 auto 14px;max-width:260px}
 #entry .ldbar{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
 #entry .ldbar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f2c14e,#ffe6a3);transition:width .18s ease}
@@ -649,6 +654,16 @@ function openSheet(html, opts) {
 function closeSheet() { try { stopCine(); } catch (e) {} try { stopEnc(); } catch (e) {} const o = $('#overlay'); o.classList.add('hidden'); o.innerHTML = ''; o.className = 'hidden'; sheetOpen = false; }
 
 /* ---------- mission log ---------- */
+function sysPanel(lbl, big, rows) {
+  let el = document.getElementById('sysPanel');
+  if (!el) { el = document.createElement('div'); el.id = 'sysPanel'; document.body.appendChild(el); }
+  let h = '<div class="lbl">' + esc(lbl) + '</div><div class="big">' + esc(big) + '</div>';
+  (rows || []).forEach(function (r) { h += '<div class="row"><span>' + esc(r[0]) + '</span><span dir="ltr">' + esc(r[1]) + '</span></div>'; });
+  el.innerHTML = h;
+  el.classList.add('on');
+  clearTimeout(el.__t);
+  el.__t = setTimeout(function () { el.classList.remove('on'); }, 2700);
+}
 function logIt(world, msg) {
   S.log.unshift({ t: Date.now(), w: world, m: msg });
   if (S.log.length > 80) S.log.length = 80;
@@ -774,6 +789,7 @@ function gainXP(world, amount) {
     if (world === 'martial') { w.stats.strength += 1; w.stats.speed += 1; w.stats.stamina += 1; w.max += 14; w.hp = w.max; w.maxStam += 6; w.stam = w.maxStam; }
     if (world === 'arcane') { w.maxMana += 10; w.mana = w.maxMana; w.research += 2; }
     toast('لفل جديد! المستوى ' + w.lvl, 'gold'); sfx('win');
+    sysPanel('لفل جديد', 'المستوى ' + w.lvl, [['العالم', world === 'pirate' ? 'القراصنة' : world === 'sword' ? 'السيف' : world === 'martial' ? 'الفنون' : 'السحر']]);
     const names = (typeof DUEL_MOVE_SETS !== 'undefined') && DUEL_MOVE_SETS[world];
     if (names) {
       [3, 6].forEach(function (lv, i) {
@@ -7803,6 +7819,7 @@ function islTalk(n) {
       islSheet('عم سالم', 'يا بنيّ، الشبكة وقعت مني على الشط الغربي وأنا مش قادر أوصل. لو جبتهالي، هديك حاجة تسوى.', [{ k: 'ok', t: 'هجيبها حالًا', p: 1 }, { k: 'close', t: 'بعدين' }]);
     } else if (s.q === 0 && s.net) {
       s.q = 1; p.gold += 40; gainXP('pirate', 20); save(); sfx('win');
+      sysPanel('مهمة اتقدمت', 'الخطوة 1 من 3', [['الذهب', '+40']]);
       islSheet('عم سالم', 'ربنا يخليك! خد 40 ذهب. وخد بالك: أم رشيد في الخان محتاجة حد يجيب صندوق من الشط، وأنا شايف قرصان واقف على الرصيف بيمنع الناس.', [{ k: 'close', t: 'تمام', p: 1 }]);
     } else {
       islSheet('عم سالم', 'أم رشيد في الخان فوق، والقرصان على الرصيف. خد بالك منهم.', [{ k: 'close', t: 'تمام' }]);
@@ -7814,6 +7831,7 @@ function islTalk(n) {
       islSheet('أم رشيد', 'الصندوق بتاعي وقع على الشط الشرقي. هاتلي هو وربنا يبارك فيك.', [{ k: 'ok', t: 'هجيبه', p: 1 }, { k: 'close', t: 'بعدين' }]);
     } else if (s.q === 1 && s.crate) {
       s.q = 2; p.gold += 60; gainXP('pirate', 25); save(); sfx('win');
+      sysPanel('مهمة اتقدمت', 'الخطوة 2 من 3', [['الذهب', '+60']]);
       islSheet('أم رشيد', 'ده الصندوق! خد 60 ذهب. بس القرصان اللي على الرصيف بياخد من الناس غلّ. لو وقفت في وشه، الجزيرة كلها هتحترمك.', [{ k: 'close', t: 'هتصرف', p: 1 }]);
     } else {
       islSheet('أم رشيد', 'القرصان على الرصيف. كلمه ووقّفه.', [{ k: 'close', t: 'تمام' }]);
