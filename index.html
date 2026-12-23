@@ -2382,7 +2382,7 @@ function arcaneHomeScreen() {
   return html;
 }
 ACT.arRest = () => { const w = AR(); w.mana = w.maxMana; save(); toast('المانا اترجعت', 'good'); refresh(); };
-ACT.arDrop = el => { const w = AR(); w.spells.splice(+el.dataset.i, 1); save(); refresh(); };
+ACT.arDrop = el => { const w = AR(); w.spells.splice(+el.dataset.i, 1); save(); refresh(); try { openArcaneCard(); } catch (e) {} };
 ACT.arInvent = () => openInvent();
 function openInvent() {
   const d = arDraft;
@@ -2419,7 +2419,7 @@ ACT.arCreate = () => {
   };
   w.spells.push(sp);
   save(); sfx('cast');
-  toast('التعويذة اتسجلت — اختبرها في المختبر', 'good');
+  toast('التعويذة اتسجلت — افتح «بطاقة الشخصية» ودوس «اختبار» في المذكرة', 'good');
   closeSheet(); refresh();
 };
 ACT.arTest = el => {
@@ -2440,7 +2440,7 @@ ACT.arTest = el => {
     toast('التعويذة ارتدّت عليك — +2 بحث بس', 'bad'); sfx('bad');
     haptic(30);
   }
-  save(); checkAch(); refresh();
+  save(); checkAch(); refresh(); try { openArcaneCard(); } catch (e) {}
 };
 const AR_MISSIONS = [
   { id: 'a1', t: 'التسجيل', d: 'سجّل في أكاديمية', xp: 20, pr: w => [w.academy ? 1 : 0, 1] },
@@ -3047,10 +3047,12 @@ function openArcaneCard() {
   if (!a) return;
   openSheet('<h2>' + a.ic + ' بطاقة ' + esc(a.n) + '</h2><p class="sub">' + w.spells.length + ' تعويذة · بحث ' + w.research + ' · ' + w.wins + ' فوز</p>' +
     '<div class="card">' + bar('mp', w.mana, w.maxMana) + '<div class="muted" style="margin-top:4px">مانا ' + w.mana + ' من ' + w.maxMana + '</div></div>' +
-    '<div class="card"><h3>المذكرة</h3>' + (w.spells.length ? w.spells.map(sp =>
+    '<div class="card"><h3>المذكرة</h3>' + (w.spells.length ? w.spells.map((sp, i) =>
       '<div class="spellcard"><div class="spread"><div class="nm">' + esc(sp.name) + (sp.tested ? ' <span class="tag">مُختبرة</span>' : ' <span class="tag gold">مسودة</span>') + '</div>' +
       '<span class="tag violet">' + sp.power + '</span></div><div class="fx">' + esc(sp.desc) + '</div>' +
-      '<div class="fx">مانا ' + sp.cost + ' · استقرار ' + sp.stab + '%</div></div>').join('') : '<div class="muted">لسه مفيش تعاويذ.</div>') + '</div>' +
+      '<div class="fx">مانا ' + sp.cost + ' · استقرار ' + sp.stab + '%</div>' +
+      '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="arTest" data-i="' + i + '">اختبار</button>' +
+      '<button class="btn sm ghost" data-act="arDrop" data-i="' + i + '">حذف</button></div></div>').join('') : '<div class="muted">لسه مفيش تعاويذ — اخترع واحدة من المختبر.</div>') + '</div>' +
     '<button class="btn block ghost" data-act="closeSheet">رجوع</button>');
 }
 
@@ -4649,7 +4651,8 @@ window.FR = {
   startSeaBattle: startSeaBattle, MA_TIERS: MA_TIERS, render: render,
   views: VIEWS, acts: ACT, toast: toast, claimPMission: claimPMission,
   startDuel: startDuel, duelBalance: duelBalance, duelState: () => duel, duelTick: (dt) => { if (duel) duelStep(duel, dt || 0.016); }, duelForceWin: () => { if (duel) duelEnd(duel, true); }, duelForceLose: () => { if (duel) duelEnd(duel, false); },
-  openIsland: openIsland, openPort: openPort, openPMissions: openPMissions, openInvent: openInvent, openIslandList: openIslandList
+  openIsland: openIsland, openPort: openPort, openPMissions: openPMissions, openInvent: openInvent, openIslandList: openIslandList,
+  openArcaneCard: openArcaneCard, openSwordCard: openSwordCard, openMartialCard: openMartialCard
 };
 try { fixGlyphs(document.body); } catch (e) {}
 </script></body></html>
