@@ -4077,7 +4077,7 @@ function drawHero(ctx, x, y, dx, dy, phase, look, moving) {
   ctx.beginPath(); ctx.ellipse(x, y + 3, HH * 0.26, HH * 0.075, 0, 0, 7); ctx.fill();
   if (set && set[0] && set[0].complete && set[0].naturalWidth) {
     let img = set[0];
-    if (moving) img = set[Math.floor(phase * 0.42) % 3] || set[0];
+    if (moving) img = set[Math.floor(phase * 0.42) % set.length] || set[0];
     const w = HH * img.naturalWidth / img.naturalHeight;
     const flip = dirKey === 's' && ux < 0;
     ctx.save();
@@ -7074,7 +7074,7 @@ const CROWD_SRC = {
 };
 const WALK = {};
 Object.keys(WALK_SRC).forEach(function (w) { WALK[w] = WALK_SRC[w].map(function (src) { const im = new Image(); im.src = src; return im; }); });
-const WALK2_SRC = { sword: { d: ['assets/im_54_01040d7ed6.webp','assets/im_55_ff3a6c6278.webp','assets/im_56_3613ddf7bf.webp'], u: ['assets/im_57_56ca7005c6.webp','assets/im_58_060e357aae.webp','assets/im_59_6f40877ebb.webp'], s: ['assets/im_60_ea123beb5b.webp','assets/im_61_b7a9d2a90b.webp','assets/im_62_f6c879f549.webp'] }, pirate: { d: ['assets/walkp_d_1.webp','assets/walkp_d_2.webp','assets/walkp_d_3.webp'], u: ['assets/walkp_d_1.webp','assets/walkp_d_2.webp','assets/walkp_d_3.webp'], s: ['assets/walkp_s_1.webp','assets/walkp_s_2.webp','assets/walkp_s_3.webp'] } };
+const WALK2_SRC = { sword: { d: ['assets/im_54_01040d7ed6.webp','assets/im_55_ff3a6c6278.webp','assets/im_56_3613ddf7bf.webp'], u: ['assets/im_57_56ca7005c6.webp','assets/im_58_060e357aae.webp','assets/im_59_6f40877ebb.webp'], s: ['assets/im_60_ea123beb5b.webp','assets/im_61_b7a9d2a90b.webp','assets/im_62_f6c879f549.webp'] }, pirate: { d: ['assets/walkp_d_1.webp','assets/walkp_d_2.webp','assets/walkp_d_3.webp'], u: ['assets/walkp_d_1.webp','assets/walkp_d_2.webp','assets/walkp_d_3.webp'], s: ['assets/hero_walk_1.webp','assets/hero_walk_2.webp','assets/hero_walk_3.webp','assets/hero_walk_4.webp','assets/hero_walk_5.webp','assets/hero_walk_6.webp','assets/hero_walk_7.webp','assets/hero_walk_8.webp'] } };
 const HURT_SRC = { sword: 'assets/im_63_af52a8cfd3.webp' };
 const WALK2 = {}, HURT = {};
 Object.keys(WALK2_SRC).forEach(function (w) { WALK2[w] = {}; Object.keys(WALK2_SRC[w]).forEach(function (k) { WALK2[w][k] = WALK2_SRC[w][k].map(function (src) { const im = new Image(); im.src = src; return im; }); }); });
@@ -8188,24 +8188,22 @@ function startIsland() {
         const dirKey = ay > ax * 1.2 ? ((st.fy || 0) < 0 ? 'u' : 'd') : 's';
         const set = SETS[dirKey] || SETS.d;
         if (set && set[0] && set[0].complete && set[0].naturalWidth) {
+          const N = set.length;
           if (spd > 12) {
-            // anime timing: contact frame holds, passing frame snaps through, then a beat
-            const u = (st.walk * 1.28) % 1;
-            let ph, nx, mix = 0;
-            if (u < 0.44) { ph = 0; nx = 1; mix = Math.max(0, (u - 0.36) / 0.08); }
-            else if (u < 0.72) { ph = 1; nx = 2; mix = Math.max(0, (u - 0.64) / 0.08); }
-            else { ph = 2; nx = 0; mix = Math.max(0, (u - 0.92) / 0.08); }
-            img = set[ph] || set[0];
-            if (ph === 1) hgt += 4; else hgt -= 1.5;
-            st.__mixImg = (mix > 0.02 && set[nx] && set[nx].complete && set[nx].naturalWidth) ? set[nx] : null;
-            st.__mixA = mix;
+            // drawn frames, advanced by distance travelled: one full two-step cycle
+            // per body height, so the boots plant instead of skating
+            const cyc = Math.max(40, ISL.heroH || 108);
+            const u = (st.walk * 26 / cyc) % 1;
+            const fi = Math.floor(u * N) % N;
+            img = set[fi] || set[0];
+            st.__mixImg = null; st.__mixA = 0;
             if (dirKey === 's') flipHero = (st.fx || 0) < 0;
           } else {
-            // idle: breathe, and shift the weight from hip to shoulder on a slower beat
+            // idle stands on the passing pose, breathing and shifting hip to shoulder
             hgt *= 1 + Math.sin(st.t * 1.7) * 0.012;
             st.__hip = Math.sin(st.t * 0.9) * 1.1;
             st.__sho = Math.sin(st.t * 0.9 + 0.9) * 0.012;
-            if (dirKey === 's') { img = set[0]; flipHero = (st.fx || 0) < 0; }
+            if (dirKey === 's') { img = set[Math.min(N - 1, 2)]; flipHero = (st.fx || 0) < 0; }
           }
           // a real turn: squash through the change of facing instead of flipping on one frame
           const wantDir = (dirKey === 's' && (st.fx || 0) < 0) ? -1 : 1;
@@ -8237,7 +8235,7 @@ function startIsland() {
     const ww = hgt * (w / h);
     const nph = (mo && mo.ph) || (st.t * 1.7 + x * 0.045);
     const nmv = mo ? (mo.m || 0) : 0;
-    const bob = isHero ? Math.sin(st.walk * 2) * 2.2 : (Math.sin(nph) * (2.8 * nmv + 1.1 * (1 - nmv)));
+    const bob = isHero ? (spd > 12 ? 0 : Math.sin(st.t * 1.7) * 0.9) : (Math.sin(nph) * (2.8 * nmv + 1.1 * (1 - nmv)));
     if (!isHero) hgt *= 1 + Math.sin(nph * 2) * (0.008 + 0.022 * nmv);
     const nsway = isHero ? 0 : Math.sin(nph) * 1.9 * nmv;
     ctx.save();
