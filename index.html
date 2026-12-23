@@ -99,7 +99,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 #seaCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .mapHud{position:absolute;top:calc(6px + var(--safe-t));right:8px;left:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none;z-index:3}
 .mapHud .pill,.mapHud .iconbtn{pointer-events:auto}
-#minimap{position:absolute;bottom:calc(12px + var(--safe-b));right:10px;width:112px;height:112px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.75);z-index:3}
+#minimap{position:absolute;bottom:calc(12px + var(--safe-b));right:10px;width:112px;height:112px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,20,.97);box-shadow:0 0 0 3px rgba(4,12,20,.55),0 4px 14px rgba(0,0,0,.5);z-index:3}
 #joystick{position:absolute;bottom:calc(14px + var(--safe-b));left:14px;width:104px;height:104px;border-radius:50%;
   border:2px solid rgba(196,150,74,.55);
   background:
@@ -1035,7 +1035,7 @@ function startSea() {
         const fdx = p.pos.x - f.x, fdy = p.pos.y - f.y, fd = Math.hypot(fdx, fdy);
         let mvx = 0, mvy = 0;
         const chasing = (sea.chasers && sea.chasers.indexOf(fi) >= 0);
-        if (chasing && fd < 200 && fd > 1) { mvx = -fdx / fd; mvy = -fdy / fd; }
+        if (chasing && fd < 380 && fd > 1) { mvx = -fdx / fd; mvy = -fdy / fd; }
         else if (chasing && fd < 460 && fd > 1) { mvx = fdx / fd; mvy = fdy / fd;
           for (let fj = 0; fj < sea.foes.length; fj++) {
             if (fj === fi) continue;
@@ -1053,7 +1053,7 @@ function startSea() {
           f.y = clamp(f.y + mvy * fsp * dt, 60, SEA_SIZE - 60);
           f.heading = Math.atan2(mvy, mvx);
         }
-        if (fd < 92) {
+        if (fd < 190 / zoom) {
           sea.battleCool = 8; f.alive = false; f.cool = 25;
           try { startSeaBattle(encounterFor(f.band)); } catch (e) { sea.battleCool = 0; }
           break;
@@ -1087,7 +1087,23 @@ function startSea() {
     seaLoop = requestAnimationFrame(frame);
   }
 
+  function hull(img, x, y, w, rot, alpha) {
+    if (!img) return;
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    if (img.complete === false) return;
+    const h = w * ih / iw;
+    ctx.save();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    if (window.__hlog) window.__hlog.push([img === SHIP_IMG ? 'P' : 'E', Math.round(x), Math.round(y), Math.round(w)]);
+  }
   function draw() {
+    if (window.__hlog) window.__hlog.length = 0;
     const camx = p.pos.x, camy = p.pos.y;
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#06202c'); g.addColorStop(0.55, '#04121a'); g.addColorStop(1, '#020a10');
@@ -1162,7 +1178,8 @@ function startSea() {
       ctx.setLineDash([7, 12]); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = BAND_COLOR[b] + '80';
       ctx.font = '600 10px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('نطاق ' + b, ccx, ccy - rad - 6);
+      const ly = ccy - rad - 6;
+      if (ly > 8 && ly < H - 6) ctx.fillText('نطاق ' + b, Math.max(40, Math.min(W - 40, ccx)), ly);
     }
     // sea sparkle
     ctx.fillStyle = 'rgba(120,230,220,.22)';
@@ -1340,24 +1357,47 @@ function startSea() {
       ctx.fillStyle = fw0; ctx.beginPath(); ctx.ellipse(0, 30, 52, 34, 0, 0, 7); ctx.fill();
     }
     if (sea.foes && SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
+      if (!window.__shipRed) {
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = SHIP_IMG.naturalWidth; cv.height = SHIP_IMG.naturalHeight;
+          const cx = cv.getContext('2d');
+          cx.drawImage(SHIP_IMG, 0, 0);
+          cx.globalCompositeOperation = 'source-atop';
+          cx.globalCompositeOperation = 'source-atop';
+          cx.fillStyle = 'rgba(176,26,40,.60)'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.fillStyle = 'rgba(30,4,8,.22)'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.globalCompositeOperation = 'source-over';
+          window.__shipRed = cv;
+        } catch (e) { window.__shipRed = null; }
+      }
+      const foeArt = window.__shipRed || SHIP_IMG;
+      const drawnHulls = [];
+      const pHullW = 66, pHullH = pHullW * SHIP_IMG.naturalHeight / SHIP_IMG.naturalWidth;
       for (let fi = 0; fi < sea.foes.length; fi++) {
         const f = sea.foes[fi];
         if (!f.alive) continue;
         const sx = (f.x - p.pos.x) * zoom + W / 2, sy = (f.y - p.pos.y) * zoom + H / 2;
         if (sx < -140 || sx > W + 140 || sy < -140 || sy > H + 140) continue;
-        if (Math.hypot(f.x - p.pos.x, f.y - p.pos.y) < 200) continue;
         const fw = 48, fh = fw * SHIP_IMG.naturalHeight / SHIP_IMG.naturalWidth;
+        if (Math.hypot(sx - W / 2, sy - H / 2) < 190) continue;
+        let clash = false;
+        for (let dh = 0; dh < drawnHulls.length; dh++) {
+          if (Math.abs(sx - drawnHulls[dh][0]) < fw + 10 && Math.abs(sy - drawnHulls[dh][1]) < fh + 10) { clash = true; break; }
+        }
+        if (clash) continue;
+        drawnHulls.push([sx, sy]);
+        const fl = 0.5 + 0.5 * Math.sin(sea.t * 2 + fi);
         ctx.save();
         ctx.translate(sx, sy);
-        const fl = 0.5 + 0.5 * Math.sin(sea.t * 2 + fi);
         const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
         gl.addColorStop(0, 'rgba(255,70,90,' + (0.16 + fl * 0.10) + ')');
         gl.addColorStop(1, 'rgba(255,70,90,0)');
         ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fill();
-        ctx.rotate((f.heading || 0) + Math.PI / 2);
-        ctx.drawImage(SHIP_IMG, -fw / 2, -fh / 2, fw, fh);
         ctx.restore();
+        hull(foeArt, sx, sy, fw, (f.heading || 0) + Math.PI / 2, null);
         ctx.save();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.translate(sx, sy);
         ctx.rotate((f.heading || 0) + Math.PI / 2);
         ctx.fillStyle = '#e0384a';
@@ -1366,11 +1406,8 @@ function startSea() {
       }
     }
     if (SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
-      const sw = 66, sh = sw * SHIP_IMG.naturalHeight / SHIP_IMG.naturalWidth;
-      ctx.save();
-      ctx.rotate((sea.heading || -Math.PI / 2) + Math.PI / 2);
-      ctx.drawImage(SHIP_IMG, -sw / 2, -sh / 2, sw, sh);
-      ctx.restore();
+      const sw = 66;
+      hull(SHIP_IMG, W / 2, H / 2 + bob, sw, (sea.heading || -Math.PI / 2) + Math.PI / 2 + roll, null);
     }
     const heroIm = (PIRATE_HERO_IMG && PIRATE_HERO_IMG.complete && PIRATE_HERO_IMG.naturalWidth) ? PIRATE_HERO_IMG : ((FIG2.pirate && FIG2.pirate.p) || null);
     if (heroIm && heroIm.complete && heroIm.naturalWidth) {
