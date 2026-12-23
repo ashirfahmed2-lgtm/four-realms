@@ -2756,12 +2756,17 @@ VIEWS.martial = {
   },
   mount() { if (MA().school) startField('martial'); }
 };
+function cardPick(act, id, name, desc) {
+  return '<button class="btn ghost" data-act="' + act + '" data-id="' + id + '" style="display:block;text-align:right;padding:9px 11px;min-height:0;height:auto;line-height:1.45;align-items:flex-start;justify-content:flex-start">' +
+    '<b style="display:block;font-size:15px;font-weight:800;color:#fff">' + esc(name) + '</b>' +
+    '<span style="display:block;font-size:11px;font-weight:400;opacity:.62;margin-top:3px">' + esc(desc) + '</span>' +
+    '</button>';
+}
 function martialSchoolScreen() {
   let html = '<div class="screen">' + topbar('عالم المصارعة', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted">اختَر مدرستك — إحصاءات وأسلوب قتال مختلف. مفيش تغيير بعد الاختيار.</p><div class="list">';
+    '<p class="muted" style="margin:0 0 8px">اختَر مدرستك — الاختيار نهائي في v1.</p><div class="grid2">';
   MA_SCHOOLS.forEach(s => {
-    html += '<div class="item"><div class="g"><b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div>' +
-      '<button class="btn sm" data-act="maSchool" data-id="' + s.id + '">اختار</button></div>';
+    html += cardPick('maSchool', s.id, s.n, s.d);
   });
   html += '</div></div></div>';
   return html;
@@ -3040,10 +3045,9 @@ VIEWS.arcane = {
 };
 function arcaneAcademyScreen() {
   let html = '<div class="screen">' + topbar('عالم علماء السحر', 'toWorlds') + '<div class="scroll">' +
-    '<p class="muted">الأكاديمية بتديك ميزة دائمة على التعاويذ.</p><div class="list">';
+    '<p class="muted" style="margin:0 0 8px">الأكاديمية بتديك ميزة دائمة على التعاويذ.</p><div class="grid2">';
   AR_ACADEMIES.forEach(a => {
-    html += '<div class="item"><div class="g"><b>' + esc(a.n) + '</b><span>' + esc(a.d) + '</span></div>' +
-      '<button class="btn sm" data-act="arAcad" data-id="' + a.id + '">سجّل</button></div>';
+    html += cardPick('arAcad', a.id, a.n, a.d);
   });
   html += '</div></div></div>';
   return html;
