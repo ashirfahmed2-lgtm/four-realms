@@ -4314,10 +4314,15 @@ function duelStep(d, dt) {
   d.flash = Math.max(0, (d.flash || 0) - dt * 2.6);
   d.sparks = d.sparks.filter(s => performance.now() - s.t < 420);
   d.pops = d.pops.filter(s => performance.now() - s.t < 900);
+  if (d.lungeT) {
+    const q = Math.min(1, (performance.now() - d.lungeT) / 420);
+    d.px = 0.34 + 0.16 * Math.sin(q * Math.PI);
+    if (q >= 1) { d.lungeT = 0; d.px = 0.34; }
+  }
 }
 function duelPlayerHit(d, mult, label) {
   const near = Math.abs(d.px - d.ex) < 0.2;
-  if (!near) { d.px = d.ex - 0.14; }
+  if (!near) { d.lungeT = performance.now(); }
   const stl = duelStyle(d.cfg);
   if (stl && stl.n === 'مراوغ' && Math.random() < 0.22) {
     d.pops.push({ x: d.ex, y: 0.44, txt: 'راوغ', t: performance.now(), col: '#9fb3d9' });
