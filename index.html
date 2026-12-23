@@ -3178,10 +3178,12 @@ function drawProp(ctx, pr, t) {
     ctx.fillStyle = pg; ctx.fillRect(x - 14, y - 120, 28, 126);
     ctx.fillStyle = '#5c4f92'; ctx.fillRect(x - 20, y - 130, 40, 12); ctx.fillRect(x - 20, y - 2, 40, 10);
   } else if (pr.t === 'shelf') {
-    ctx.fillStyle = '#2a1d33'; ctx.fillRect(x - 60, y - 90, 120, 92);
+    ctx.fillStyle = '#251a33'; ctx.fillRect(x - 60, y - 90, 120, 92);
+    ctx.strokeStyle = 'rgba(169,123,255,.28)'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(x - 58, y - 88, 116, 88);
     for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = ['#a97bff', '#5ad1ff', '#ff9b3d', '#4ade80'][i % 4];
-      ctx.globalAlpha = .55;
+      ctx.fillStyle = ['#8a6bd6', '#5ad1ff', '#b48bff', '#d9c6ff'][i % 4];
+      ctx.globalAlpha = .42;
       ctx.fillRect(x - 52 + (i % 6) * 18, y - 80 + Math.floor(i / 6) * 42, 12, 30);
       ctx.globalAlpha = 1;
     }
@@ -4115,7 +4117,7 @@ VIEWS.worlds = {
     const who = (prof().name || '').trim();
     return '<div class="screen">' + topbar('اختَر عالمك', 'toTitle', '<button class="iconbtn" data-act="openSettings">⚙</button>') +
       '<div class="scroll">' +
-      '<div class="greet"><b>' + (who ? 'أهلاً يا ' + esc(who) : 'أهلاً بيك') + '</b><span>' + (sw.wins + ma.wins + ar.wins) + ' نزال مكسوب · ' + solvedCount() + ' جزيرة خلصت</span></div>' +
+      '<div class="greet"><b>' + (who ? 'أهلاً يا ' + esc(who) : 'أهلاً بيك') + '</b><span>' + (sw.wins + ma.wins + ar.wins) + ' نزال مكسوب · ' + solvedCount() + ' جزيرة خلصت · ' + (storyCount('pirate') + storyCount('sword') + storyCount('martial') + storyCount('arcane')) + ' فصل من الحكاية</span></div>' +
       '<div class="worldgrid">' +
       tile('pirate', 'pirate', 'القراصنة', 'بحر مفتوح و50 جزيرة', '<span>' + solvedCount() + '/50</span><span>' + (p.bounty || 0).toLocaleString('en-US') + ' مكافأة</span>', 'enterPirate', p.entered) +
       tile('sword', 'sword', 'عشائر السيوف', 'عشائر ونزالات ليلية', '<span>' + (sw.path ? 'طريق السيف' : 'مختارش') + '</span><span>' + sw.wins + ' فوز</span>', 'enterSword', sw.entered) +
