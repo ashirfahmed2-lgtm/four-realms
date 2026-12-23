@@ -116,6 +116,15 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .seaInfo{position:absolute;top:calc(52px + var(--safe-t));right:10px;z-index:3;font-size:11px;color:#9fd7d1;background:rgba(4,12,20,.6);padding:5px 9px;border-radius:10px;border:1px solid rgba(47,211,195,.2)}
 
 /* ---------- modal / sheet ---------- */
+#seaVeil{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .35s ease}
+#seaVeil.gone{opacity:0;pointer-events:none}
+#seaVeil .vbg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,20,.72) 0%,rgba(3,9,16,.88) 100%),url(assets/card_pirate.webp) center 55%/cover no-repeat;filter:saturate(.85)}
+#seaVeil .vbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
+#seaVeil .vcompass{width:44px;height:44px;border-radius:50%;border:2px solid rgba(242,193,78,.55);box-shadow:0 0 24px rgba(47,211,195,.25),inset 0 0 16px rgba(0,0,0,.55);position:relative;animation:vspin 2.4s linear infinite}
+#seaVeil .vcompass:before{content:'';position:absolute;left:50%;top:5px;width:2px;height:17px;margin-left:-1px;background:linear-gradient(180deg,#ff5d6c,#f2c14e);border-radius:2px}
+#seaVeil .vcompass:after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#f2c14e;box-shadow:0 0 10px rgba(242,193,78,.8)}
+@keyframes vspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+#seaVeil .vtxt{font-size:12.5px;font-weight:800;letter-spacing:1px;color:#e8eefb;text-shadow:0 2px 12px rgba(0,0,0,.9)}
 #overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
 #overlay.center{align-items:center}
 .sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(170deg,#13203a,#0a1120);
@@ -1007,9 +1016,19 @@ function startSea() {
       vx /= m; vy /= m;
       p.pos.x = clamp(p.pos.x + vx * sp * dt, 60, SEA_SIZE - 60);
       p.pos.y = clamp(p.pos.y + vy * sp * dt, 60, SEA_SIZE - 60);
-      sea.heading = Math.atan2(vy, vx);
+      const nh = Math.atan2(vy, vx);
+      let dh = nh - (sea.heading == null ? nh : sea.heading);
+      while (dh > Math.PI) dh -= Math.PI * 2;
+      while (dh < -Math.PI) dh += Math.PI * 2;
+      sea.turn = clamp(dh / Math.max(dt, 0.001) * 0.085, -1, 1);
+      sea.heading = nh;
       sea.moving = true;
-    } else sea.moving = false;
+    } else { sea.moving = false; sea.turn = (sea.turn || 0) * 0.9; }
+    // smoothed speed 0..1 and heel from the turn, both used by the ship drawing
+    sea.spdN = (sea.spdN || 0) + ((sea.moving ? Math.min(1, sp / 480) : 0) - (sea.spdN || 0)) * Math.min(1, dt * 4);
+    if (sea.moving) { sea.wasMoving = true; sea.settle = 0; }
+    else if (sea.wasMoving) { sea.settleT = (sea.settleT || 0) + dt; sea.settle = Math.exp(-sea.settleT * 3.2) * Math.sin(sea.settleT * 11); if (sea.settleT > 1.6) { sea.wasMoving = false; sea.settleT = 0; sea.settle = 0; } }
+    sea.heel = (sea.heel || 0) + ((sea.turn || 0) * 0.11 - (sea.heel || 0)) * Math.min(1, dt * 5);
     if (sea.moving) {
       sea.trailT = (sea.trailT || 0) + dt;
       if (sea.trailT > 0.09) {
@@ -1083,7 +1102,15 @@ function startSea() {
       startSeaBattle(encounterFor(curBand));
     } else if (sea.enc <= 0) { sea.enc = 8; }
 
+    if (W < 2 || H < 2) resize();
     draw();
+    if (W > 2 && H > 2) {
+      const v = document.getElementById('seaVeil');
+      if (v && !v.classList.contains('gone')) {
+        v.classList.add('gone');
+        setTimeout(function () { v.style.display = 'none'; }, 420);
+      }
+    }
     seaLoop = requestAnimationFrame(frame);
   }
 
@@ -1119,6 +1146,25 @@ function startSea() {
         if (x === -26) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
       }
       ctx.stroke();
+    }
+    // breaking crests: bright dashes that travel, peak and die
+    for (let k = 0; k < 9; k++) {
+      const life = (sea.t * (0.30 + (k % 3) * 0.07) + k * 0.37) % 1;
+      const amp = Math.sin(life * Math.PI);
+      if (amp < 0.05) continue;
+      const bx = ((hash('bc' + k) % 1000) / 1000) * (W + 160) - 80 + Math.sin(sea.t * 0.7 + k) * 22 - (camx * 0.02 % 40);
+      const by = ((hash('bc2' + k) % 1000) / 1000) * (H + 120) - 60 + Math.cos(sea.t * 0.5 + k) * 16;
+      const len = 16 + amp * 30;
+      ctx.beginPath();
+      ctx.moveTo(bx - len / 2, by);
+      ctx.quadraticCurveTo(bx, by - 5 - amp * 5, bx + len / 2, by);
+      ctx.strokeStyle = 'rgba(214,255,250,' + (amp * 0.22).toFixed(3) + ')';
+      ctx.lineWidth = 1.6 + amp * 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx + len * 0.2, by - 1, 1.4 + amp * 2.2, 0, 7);
+      ctx.fillStyle = 'rgba(236,255,252,' + (amp * 0.16).toFixed(3) + ')';
+      ctx.fill();
     }
     // painted water
     if (WATER_IMG.complete && WATER_IMG.naturalWidth) {
@@ -1156,11 +1202,14 @@ function startSea() {
       }
     }
     // foam streaks drifting with the swell
-    for (let k = 0; k < 26; k++) {
+    for (let k = 0; k < 34; k++) {
       const fy0 = ((k * 61 + sea.t * (14 + (k % 4) * 6)) % (H + 80)) - 40;
       const fx0 = ((hash('fm' + k) % 1000) / 1000) * W + Math.sin(sea.t * 0.8 + k) * 18;
-      const fl2 = 0.05 + 0.05 * Math.sin(sea.t * 2 + k * 1.3);
-      if (fl2 <= 0.02) continue;
+      // low-frequency drift field: broad calm patches, then bands of whitecaps
+      const nz = Math.sin((fx0 + camx * 0.06) * 0.0035 + sea.t * 0.07) * Math.cos((fy0 + camy * 0.05) * 0.0042 - sea.t * 0.05);
+      if (nz < -0.10) continue;
+      const fl2 = (0.03 + 0.055 * Math.sin(sea.t * 2 + k * 1.3)) * (0.55 + nz * 0.9);
+      if (fl2 <= 0.012) continue;
       ctx.strokeStyle = 'rgba(226,255,250,' + fl2.toFixed(3) + ')';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1179,7 +1228,17 @@ function startSea() {
       ctx.fillStyle = BAND_COLOR[b] + '80';
       ctx.font = '600 10px "Noto Kufi Arabic",Tahoma,sans-serif'; ctx.textAlign = 'center';
       const ly = ccy - rad - 6;
-      if (ly > 8 && ly < H - 6) ctx.fillText('نطاق ' + b, Math.max(40, Math.min(W - 40, ccx)), ly);
+      const btxt = 'نطاق ' + b;
+      const btw = ctx.measureText(btxt).width;
+      // keep the band label clear of the HUD strip and fully inside the canvas
+      const bly = Math.max(72, Math.min(H - 16, ly));
+      const blx = Math.max(btw / 2 + 12, Math.min(W - btw / 2 - 12, ccx));
+      if (ly > 40 && ly < H - 10 && ccx > -60 && ccx < W + 60) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 5;
+        ctx.fillText(btxt, blx, bly);
+        ctx.restore();
+      }
     }
     // sea sparkle
     ctx.fillStyle = 'rgba(120,230,220,.22)';
@@ -1299,10 +1358,20 @@ function startSea() {
         ctx.restore();
       }
       if (seen || done) {
-        ctx.fillStyle = done ? '#bff5d0' : '#dff1f8';
-        ctx.font = '700 11px "Noto Kufi Arabic",Tahoma,sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(it.name, sx, sy - r * 1.18 - 4);
+        // only label an island that is actually on screen, and keep the label inside the canvas
+        const onScreen = sx > -r * 0.5 && sx < W + r * 0.5 && sy > -r * 0.5 && sy < H + r * 0.5;
+        if (onScreen) {
+          ctx.save();
+          ctx.fillStyle = done ? '#bff5d0' : '#dff1f8';
+          ctx.font = '700 11px "Noto Kufi Arabic",Tahoma,sans-serif';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(it.name).width;
+          const lx = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, sx));
+          const ly = Math.max(58, Math.min(H - 12, sy - r * 1.18 - 4));
+          ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 6;
+          ctx.fillText(it.name, lx, ly);
+          ctx.restore();
+        }
       }
     }
     // arrow to the nearest island you have not solved yet
@@ -1328,17 +1397,19 @@ function startSea() {
       for (let k = 0; k < sea.trail.length; k++) {
         const tp = sea.trail[k], f = k / sea.trail.length;
         const tx2 = (tp.x - camx) * zoom + W / 2, ty2 = (tp.y - camy) * zoom + H / 2;
+        const spd2 = sea.spdN || 0;
         ctx.beginPath();
-        ctx.arc(tx2, ty2, 0.9 + f * 3.2, 0, 7);
-        ctx.fillStyle = 'rgba(165,240,232,' + (f * 0.16).toFixed(3) + ')';
+        ctx.ellipse(tx2, ty2, (0.9 + f * 3.2) * (0.8 + spd2 * 0.9), (1.2 + f * 4.4) * (0.8 + spd2 * 1.1), 0, 0, 7);
+        ctx.fillStyle = 'rgba(165,240,232,' + (f * (0.10 + spd2 * 0.12)).toFixed(3) + ')';
         ctx.fill();
       }
     }
     // ship + hero standing on deck (his chosen hero, drawn upright, never rotated)
     const sx = W / 2, sy = H / 2;
+    const spdN = sea.spdN || 0;
     const swell = Math.sin(sea.t * 1.25);
-    const bob = swell * 5.2 + Math.sin(sea.t * 2.6 + 1.1) * 1.6;
-    const roll = Math.sin(sea.t * 1.25 + 0.7) * 0.072 + Math.sin(sea.t * 0.6) * 0.02;
+    const bob = swell * 5.2 + Math.sin(sea.t * 2.6 + 1.1) * 1.6 + spdN * Math.sin(sea.t * 6.5) * 1.4;
+    const roll = Math.sin(sea.t * 1.25 + 0.7) * (0.072 + spdN * 0.03) + Math.sin(sea.t * 0.6) * 0.02 + (sea.heel || 0);
     ctx.save();
     ctx.translate(sx, sy + bob);
     ctx.rotate(roll);
@@ -1346,15 +1417,28 @@ function startSea() {
     shipGlow.addColorStop(0, 'rgba(242,193,78,.18)'); shipGlow.addColorStop(1, 'rgba(242,193,78,0)');
     ctx.fillStyle = shipGlow; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill();
     if (sea.moving) {
+      const bow = 0.45 + spdN * 0.75;
       for (let k = 0; k < 5; k++) {
+        const spread = 1 + spdN * 0.35;
         ctx.beginPath();
-        ctx.moveTo(-17 - k * 6, 24 + k * 8);
-        ctx.quadraticCurveTo(0, 50 + k * 15 + Math.sin(sea.t * 8 + k) * 3.4, 17 + k * 6, 24 + k * 8);
-        ctx.strokeStyle = 'rgba(168,246,238,' + (0.42 - k * 0.06).toFixed(3) + ')'; ctx.lineWidth = 2.8 - k * 0.42; ctx.stroke();
+        ctx.moveTo((-17 - k * 6) * spread, 24 + k * 8 + spdN * 4);
+        ctx.quadraticCurveTo(0, (50 + k * 15) * bow + Math.sin(sea.t * (8 + spdN * 6) + k) * (3.4 + spdN * 2.6), (17 + k * 6) * spread, 24 + k * 8 + spdN * 4);
+        ctx.strokeStyle = 'rgba(168,246,238,' + ((0.30 + spdN * 0.28) - k * 0.055).toFixed(3) + ')';
+        ctx.lineWidth = (2.8 - k * 0.42) * (0.85 + spdN * 0.45); ctx.stroke();
       }
-      const fw0 = ctx.createRadialGradient(0, 30, 4, 0, 30, 62);
-      fw0.addColorStop(0, 'rgba(200,255,250,.20)'); fw0.addColorStop(1, 'rgba(200,255,250,0)');
-      ctx.fillStyle = fw0; ctx.beginPath(); ctx.ellipse(0, 30, 52, 34, 0, 0, 7); ctx.fill();
+      const fw0 = ctx.createRadialGradient(0, 30, 4, 0, 30, 62 + spdN * 26);
+      fw0.addColorStop(0, 'rgba(200,255,250,' + (0.14 + spdN * 0.16).toFixed(3) + ')'); fw0.addColorStop(1, 'rgba(200,255,250,0)');
+      ctx.fillStyle = fw0; ctx.beginPath(); ctx.ellipse(0, 30 + spdN * 6, 52 + spdN * 22, 34 + spdN * 16, 0, 0, 7); ctx.fill();
+    }
+    // sails: a soft fill that swells with speed and slackens as the swell passes
+    if (SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
+      const fill = 0.55 + 0.45 * Math.sin(sea.t * 1.1 + 0.6) * 0.6 + spdN * 0.55;
+      const sa = Math.max(0, Math.min(0.20, 0.06 + fill * 0.13));
+      const sg = ctx.createRadialGradient(0, -6, 2, 0, -6, 34 + fill * 8);
+      sg.addColorStop(0, 'rgba(255,252,238,' + sa.toFixed(3) + ')');
+      sg.addColorStop(0.6, 'rgba(226,246,255,' + (sa * 0.45).toFixed(3) + ')');
+      sg.addColorStop(1, 'rgba(226,246,255,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, -6, 17 + fill * 3, 22 + fill * 4, 0, 0, 7); ctx.fill();
     }
     if (sea.foes && SHIP_IMG.complete && SHIP_IMG.naturalWidth) {
       if (!window.__shipRed) {
@@ -1410,11 +1494,23 @@ function startSea() {
       hull(SHIP_IMG, W / 2, H / 2 + bob, sw, (sea.heading || -Math.PI / 2) + Math.PI / 2 + roll, null);
     }
     const heroIm = (PIRATE_HERO_IMG && PIRATE_HERO_IMG.complete && PIRATE_HERO_IMG.naturalWidth) ? PIRATE_HERO_IMG : ((FIG2.pirate && FIG2.pirate.p) || null);
-    if (heroIm && heroIm.complete && heroIm.naturalWidth) {
-      const hh = 68, hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
-      ctx.drawImage(heroIm, -hw / 2, 12, hw, hh);
-    }
     ctx.restore();
+    // the hero stands on the deck, always upright, never rotated with the hull
+    if (heroIm && heroIm.complete && heroIm.naturalWidth) {
+      // breathing at idle, a lean into the turn, and a settle when he stops
+      const t = sea.t;
+      const breath = Math.sin(t * 1.9) * 0.012 + Math.sin(t * 3.1 + 0.7) * 0.004;
+      const lean = (sea.heel || 0) * 0.9 + Math.sin(t * 1.15) * 0.012;
+      const settle = (sea.settle || 0);
+      const hh = 42 * (1 + breath - settle * 0.04);
+      const hw = hh * heroIm.naturalWidth / heroIm.naturalHeight;
+      const hdx = Math.cos(sea.heading || -Math.PI / 2) * 3, hdy = Math.sin(sea.heading || -Math.PI / 2) * 3;
+      ctx.save();
+      ctx.translate(sx + hdx, sy + bob + hdy + 9 + settle * 2.2 + Math.sin(t * 1.9 + 0.4) * 0.5);
+      ctx.rotate(lean);
+      ctx.drawImage(heroIm, -hw / 2, -hh, hw, hh);
+      ctx.restore();
+    }
 
     // vignette
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
@@ -1518,6 +1614,7 @@ function startSea() {
       sea.target = { x: clamp(wx, 60, SEA_SIZE - 60), y: clamp(wy, 60, SEA_SIZE - 60) };
     });
   }
+  try { if (window.ResizeObserver) { const ro = new ResizeObserver(function () { if (W < 2 || H < 2) resize(); }); ro.observe(canvas); } } catch (e) {}
   window.__mapStop = () => { cancelAnimationFrame(seaLoop); window.removeEventListener('resize', resize); };
   seaLoop = requestAnimationFrame(frame);
   // expose for dock
@@ -1536,6 +1633,7 @@ VIEWS.pirate = {
         '<button class="iconbtn lbl" data-act="pPort">⚓<span>الميناء</span></button>') +
       '<div id="mapWrap">' +
       '<canvas id="seaCanvas"></canvas>' +
+      '<div id="seaVeil"><div class="vbg"></div><div class="vbox"><div class="vcompass"></div><div class="vtxt">جاري التحميل</div></div></div>' +
       '<div class="mapHud">' +
       '<span class="pill">💰 <b>' + p.gold + '</b></span>' +
       '<span class="pill">⭐ <b>' + p.lvl + '</b></span>' +
@@ -7416,10 +7514,10 @@ const AMBUSH = {
   arcane: [{ n: 'شبح التعاويذ', hp: 135, d: 12 }, { n: 'حجر حي', hp: 165, d: 11 }, { n: 'ساحر منشق', hp: 225, d: 15, boss: 1 }]
 };
 const QTPL = {
-  sword: ['وصّل رسالة لـ{npc}','اسأل {npc} عن تمرين السيف','اضرب {num} ضربة في الساحة مع {npc}','اجمع {num} أزهار من حوالين المعبد لـ{npc}','كلم {npc} عند {place}','خد {num} ذهب من {npc}','اسأل {npc} عن العشيرة'],
-  martial: ['ساعد فقرا المدينة: وصّل {num} ذهب لـ{npc}','طور قوتك: {num} تدريب مع {npc}','نزّل قطة من الشجرة وكلم {npc}','كلم {npc} عند {place}','تحدى {npc} في الحلبة','اجمع {num} لفافة تمرين لـ{npc}','وصّل ميه لـ{npc}'],
-  arcane: ['اقرأ تعويذة {num} مع {npc}','اسأل {npc} عن البلورة','كلم {npc} في {place}','اجمع {num} بلورة لـ{npc}','اسأل {npc} عن الأبراج'],
-  pirate: ['وصّل رسالة لـ{npc}','هات {num} صندوق من الشط لـ{npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ{npc}']
+  sword: ['وصّل رسالة لـ {npc}','اسأل {npc} عن تمرين السيف','اضرب {num} ضربة في الساحة مع {npc}','اجمع {num} أزهار من حوالين المعبد لـ {npc}','كلم {npc} عند {place}','خد {num} ذهب من {npc}','اسأل {npc} عن العشيرة'],
+  martial: ['ساعد فقرا المدينة: وصّل {num} ذهب لـ {npc}','طور قوتك: {num} تدريب مع {npc}','نزّل قطة من الشجرة وكلم {npc}','كلم {npc} عند {place}','تحدى {npc} في الحلبة','اجمع {num} لفافة تمرين لـ {npc}','وصّل ميه لـ {npc}'],
+  arcane: ['اقرأ تعويذة {num} مع {npc}','اسأل {npc} عن البلورة','كلم {npc} في {place}','اجمع {num} بلورة لـ {npc}','اسأل {npc} عن الأبراج'],
+  pirate: ['وصّل رسالة لـ {npc}','هات {num} صندوق من الشط لـ {npc}','كلم {npc} عند {place}','اسأل {npc} عن الكنز','اجمع {num} شبكة لـ {npc}']
 };
 const QPLACE = { sword: ['المعبد','الشلال','البوابة','الساحة'], martial: ['الحلبة','السوق','البوابة','البيت الكبير'], arcane: ['القبة','المكتبة','البرج','الحوش'], pirate: ['الشط','الرصيف','الخان','الغابة'] };
 const NPC_TOTAL = { pirate: 500, sword: 150, martial: 1000, arcane: 8 };
@@ -7592,6 +7690,8 @@ function startIsland() {
     n.y = clamp(n.y, SAFE.y0, SAFE.y1);
   });
   const ALL_NPCS = ISL.npcs.concat(CROWD);
+  // every figure gets its own idle beat and pace so a crowd never breathes in unison
+  CROWD.forEach(function (n, i) { n.ph0 = (i * 2.399) % 6.283; n.idleR = 1.05 + ((i * 37) % 100) / 100 * 0.95; });
   function npcByIndex(i) { return CROWD[((i % CROWD.length) + CROWD.length) % CROWD.length]; }
   function questOf(n) {
     const lv = s.crowd[n.id] || 0, i = Math.max(0, CROWD.indexOf(n));
@@ -7770,7 +7870,8 @@ function startIsland() {
     for (let i = 0; i < CROWD.length; i++) {
       const n = CROWD[i];
       if (n.kind === 'fight' || n.tower != null) continue;
-      n.ph = (n.ph || 0) + dt * ((n.mvAmt || 0) > 0 ? 8.2 : 1.5);
+      if (n.ph == null) n.ph = n.ph0 || 0;
+      n.ph = n.ph + dt * ((n.mvAmt || 0) > 0 ? (7.6 + (i % 5) * 0.7) : (n.idleR || 1.5));
       if (n.wait > 0) { n.wait -= dt; n.mvAmt = 0; continue; }
       const ddx = n.wx - n.x, ddy = n.wy - n.y, dd = Math.hypot(ddx, ddy);
       if (dd < 5) {
@@ -8015,6 +8116,15 @@ function startIsland() {
       ctx.fillText(ISL_W === 'pirate' ? 'السحاب بيتفتح... الجزيرة بتظهر' : 'السحاب بيتفتح... ' + (ISL.title || ''), W / 2, H * 0.60);
       ctx.restore();
     }
+    // keep the top chrome readable: figures and props fade out under the HUD band
+    (function () {
+      const band = Math.round(H * 0.115) + 14;
+      const g3 = ctx.createLinearGradient(0, 0, 0, band);
+      g3.addColorStop(0, 'rgba(5,10,18,.92)');
+      g3.addColorStop(0.62, 'rgba(5,10,18,.66)');
+      g3.addColorStop(1, 'rgba(5,10,18,0)');
+      ctx.save(); ctx.fillStyle = g3; ctx.fillRect(0, 0, W, band); ctx.restore();
+    })();
   }
   const TINT_CACHE = {};
   function tinted(img, hue) {
@@ -8054,9 +8164,26 @@ function startIsland() {
             st.__mixA = mix;
             if (dirKey === 's') flipHero = (st.fx || 0) < 0;
           } else {
+            // idle: breathe, and shift the weight from hip to shoulder on a slower beat
             hgt *= 1 + Math.sin(st.t * 1.7) * 0.012;
+            st.__hip = Math.sin(st.t * 0.9) * 1.1;
+            st.__sho = Math.sin(st.t * 0.9 + 0.9) * 0.012;
             if (dirKey === 's') { img = set[0]; flipHero = (st.fx || 0) < 0; }
           }
+          // a real turn: squash through the change of facing instead of flipping on one frame
+          const wantDir = (dirKey === 's' && (st.fx || 0) < 0) ? -1 : 1;
+          if (st.faceDir == null) st.faceDir = wantDir;
+          if (st.turnT > 0) st.turnT = Math.max(0, st.turnT - 0.016);
+          if (wantDir !== st.faceDir && st.turnT <= 0 && spd > 10) { st.turnT = 0.24; st.faceDir = wantDir; }
+          const tq = st.turnT > 0 ? 1 - st.turnT / 0.24 : 1;
+          st.__turnSq = st.turnT > 0 ? Math.abs(Math.cos(tq * Math.PI)) : 1;
+          st.__turnHop = st.turnT > 0 ? Math.sin(tq * Math.PI) * 3.2 : 0;
+          if (st.turnT > 0) flipHero = st.faceDir < 0;
+          // settle: a short damped overshoot when he comes to a stop
+          if (spd > 40) st.__wasRun = true;
+          else if (st.__wasRun && spd < 6) { st.__wasRun = false; st.settleT = 0.3; }
+          if (st.settleT > 0) { st.settleT = Math.max(0, st.settleT - 0.016); }
+          st.__settle = st.settleT > 0 ? Math.exp(-(0.3 - st.settleT) * 9) * Math.sin((0.3 - st.settleT) * 26) : 0;
         }
       }
       if (st.hurtT > 0 && HURT[WORLD] && HURT[WORLD].complete && HURT[WORLD].naturalWidth) {
@@ -8080,6 +8207,22 @@ function startIsland() {
     ctx.fillStyle = 'rgba(0,0,0,.34)';
     ctx.beginPath(); ctx.ellipse(x, y + 4, ww * 0.30, ww * 0.12, 0, 0, 7); ctx.fill();
     img = tinted(img, hue);
+    if (isHero) {
+      const sq = (st.__turnSq == null ? 1 : st.__turnSq);
+      const hop = st.__turnHop || 0;
+      const hip = st.__hip || 0;
+      const stl = st.__settle || 0;
+      const leanV = Math.max(-1, Math.min(1, (st.vx || 0) / 150));
+      const lean = leanV * 0.06 + (st.__lean || 0) * 0.04;
+      st.__lean = leanV;
+      if (sq < 0.995 || hop > 0.05 || hip !== 0 || stl !== 0 || Math.abs(lean) > 0.002) {
+        const yy = y - hop + stl * 2.4;
+        ctx.translate(x + hip, yy);
+        ctx.rotate(lean);
+        ctx.scale(Math.max(0.06, sq), 1 + stl * 0.03);
+        ctx.translate(-(x + hip), -(yy));
+      }
+    }
     if ((isHero && flipHero) || (!isHero && flip)) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     // anime smear: the frame he just left trails a few pixels behind while he moves
     if (isHero && spd > 40 && st.__prevImg && st.__prevImg !== img && st.__prevImg.complete && st.__prevImg.naturalWidth) {
