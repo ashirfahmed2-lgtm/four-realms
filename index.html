@@ -7066,7 +7066,7 @@ const AREAS = {
   pirate: ISL,
   sword: {
     world: 'sword', title: 'معبد عشائر السيوف', w: 1600, h: 1067, start: { x: 690, y: 545 }, heroH: 118,
-    land: { cx: 700, cy: 400, rx: 380, ry: 215 }, dock: null,
+    land: { cx: 700, cy: 400, rx: 380, ry: 215 }, dock: null, crowdArea: { x0: 210, y0: 215, x1: 1345, y1: 820 },
     huts: [{ x: 380, y: 60, w: 420, h: 190 }, { x: 1000, y: 60, w: 330, h: 180 }, { x: 60, y: 120, w: 240, h: 200 }],
     npcs: [
       { id: 'elder', n: 'كبير العشيرة', x: 600, y: 320, fig: 'e', tint: 0, role: 'mentor' },
@@ -7084,7 +7084,7 @@ const AREAS = {
   },
   martial: {
     world: 'martial', title: 'حلبة المدينة', w: 1600, h: 1067, start: { x: 800, y: 600 }, heroH: 122,
-    land: { cx: 800, cy: 430, rx: 470, ry: 300 }, dock: null,
+    land: { cx: 800, cy: 430, rx: 470, ry: 300 }, dock: null, crowdArea: { x0: 205, y0: 215, x1: 1395, y1: 880 },
     huts: [{ x: 480, y: 30, w: 560, h: 190 }, { x: 60, y: 60, w: 330, h: 230 }, { x: 1180, y: 60, w: 330, h: 230 }],
     npcs: [
       { id: 'elder', n: 'المعلم حامد', x: 660, y: 360, fig: 'e', tint: 0, role: 'mentor' },
@@ -7259,9 +7259,19 @@ function startIsland() {
       const base = DIDX * PER;
       for (let k = 0; k < PER && base + k < TOTAL; k++) {
         const i = base + k;
-        const a = i * 2.399963229, r = Math.sqrt(((k + 0.6) % PER) / PER) * 0.94;
         const nm = names[i % names.length] + ' ' + (1 + Math.floor(i / names.length));
-        out.push({ id: 'c' + i, n: nm, x: L.cx + Math.cos(a) * L.rx * r, y: L.cy + Math.sin(a) * L.ry * r, kind: (i % 9 === 4) ? 'fight' : 'talk', tint: (i * 37) % 46, crowd: 1, ci: i });
+        let x, y;
+        if (CA) {
+          const cw = CA.x1 - CA.x0, ch = CA.y1 - CA.y0;
+          const cols = Math.max(2, Math.round(Math.sqrt(Math.max(1, PER) * cw / Math.max(1, ch)))), rows = Math.ceil(PER / cols);
+          const col = k % cols, row = Math.floor(k / cols);
+          x = CA.x0 + (col + 0.5) * cw / cols + ((i * 37) % 34) - 17;
+          y = CA.y0 + (row + 0.5) * ch / rows + ((i * 53) % 34) - 17;
+        } else {
+          const a = i * 2.399963229, r = Math.sqrt(((k + 0.6) % PER) / PER) * 0.94;
+          x = L.cx + Math.cos(a) * L.rx * r; y = L.cy + Math.sin(a) * L.ry * r;
+        }
+        out.push({ id: 'c' + i, n: nm, x: x, y: y, kind: (i % 9 === 4) ? 'fight' : 'talk', tint: (i * 37) % 46, crowd: 1, ci: i });
       }
       return spread();
     }
@@ -7270,14 +7280,17 @@ function startIsland() {
       const ring = [0.88, 0.60, 0.34][i % 3];
       let x = L.cx + Math.cos(a) * L.rx * ring, y = L.cy + Math.sin(a) * L.ry * ring;
       if (CA) {
-        const cols = 4, rows = Math.ceil(names.length / 4), col = i % cols, row = Math.floor(i / cols);
-        x = CA.x0 + (col + 0.5) * (CA.x1 - CA.x0) / cols + ((i * 37) % 40) - 20;
-        y = CA.y0 + (row + 0.5) * (CA.y1 - CA.y0) / rows + ((i * 53) % 40) - 20;
+        const cw = CA.x1 - CA.x0, ch = CA.y1 - CA.y0;
+        const cols = Math.max(2, Math.round(Math.sqrt(Math.max(1, PER) * cw / Math.max(1, ch)))), rows = Math.ceil(PER / cols);
+        const col = k % cols, row = Math.floor(k / cols);
+        x = CA.x0 + (col + 0.5) * cw / cols + ((i * 37) % 34) - 17;
+        y = CA.y0 + (row + 0.5) * ch / rows + ((i * 53) % 34) - 17;
       }
       let tries = 0;
       while (Math.hypot(x - ISL.start.x, y - ISL.start.y) < 165 && tries < 6) {
-        const a2 = a + 0.5 + tries * 0.42, r2 = 0.9 - (tries % 2) * 0.18;
-        x = L.cx + Math.cos(a2) * L.rx * r2; y = L.cy + Math.sin(a2) * L.ry * r2; tries++;
+        if (CA) { x += (tries % 2 ? 1 : -1) * (95 + tries * 30); y += (tries % 3 ? 1 : -1) * (70 + tries * 20); }
+        else { const a2 = a + 0.5 + tries * 0.42, r2 = 0.9 - (tries % 2) * 0.18; x = L.cx + Math.cos(a2) * L.rx * r2; y = L.cy + Math.sin(a2) * L.ry * r2; }
+        tries++;
       }
       for (let k = 0; k < ISL.huts.length; k++) {
         const h = ISL.huts[k];
