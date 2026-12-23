@@ -109,8 +109,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);co
 .sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(170deg,#13203a,#0a1120);
   border:1px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + var(--safe-b));box-shadow:0 -20px 50px rgba(0,0,0,.6);animation:up .22s ease}
 #overlay.center .sheet{border-radius:20px;border-bottom:1px solid var(--line);margin:0 12px;animation:pop .18s ease}
-@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-@keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+@keyframes up{from{transform:translateY(40px)}to{transform:none}}
+@keyframes pop{from{transform:scale(.94)}to{transform:none}}
 .sheet h2{margin:0 0 4px;font-size:17px;font-weight:900}
 .sheet .sub{margin:0 0 10px}
 
@@ -4314,15 +4314,15 @@ ACT.openStory = el => {
     '<p class="sub">فصل ' + n + ' من ' + total + ' — الفصول بتتفتح مع تقدمك في العالم</p>' +
     '<div style="height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 12px">' +
       '<i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#f2c15c,#ff9f5a)"></i></div>';
+  const nx0 = st.parts[n];
+  if (nx0) html += '<div class="warnbox" style="margin:0 0 10px">عشان يفتح «' + esc(nx0.title) + '»: ' + esc(nx0.hint) + '</div>';
   html += '<div class="list">' + st.parts.map((p, i) => {
     const open = i < n;
     return '<div class="item" style="' + (open ? '' : 'opacity:.55') + '">' +
       '<div class="g"><b>فصل ' + (i + 1) + ' · ' + esc(p.title) + '</b>' +
       '<span style="line-height:1.9">' + (open ? esc(p.t) : 'لسه مقفول') + '</span></div></div>';
   }).join('') + '</div>';
-  const nx = st.parts[n];
-  if (nx) html += '<div class="warnbox" style="margin-top:10px">عشان يفتح «' + esc(nx.title) + '»: ' + esc(nx.hint) + '</div>';
-  else html += '<div class="card" style="margin-top:10px"><div class="muted" style="line-height:1.9">خلصت كل فصول العالم ده. اللي جاي مش هنا.</div></div>';
+  if (!nx0) html += '<div class="card" style="margin-top:10px"><div class="muted" style="line-height:1.9">خلصت كل فصول العالم ده. اللي جاي مش هنا.</div></div>';
   html += '<button class="btn block" style="margin-top:10px" data-act="replayIntro" data-w="' + w + '">📖 افتح مقدمة العالم</button>';
   html += '<div class="card" style="margin-top:10px"><h3>إزاي تلعب</h3>' +
     (HELP[w] || []).map(l => '<div class="muted" style="margin-bottom:6px">• ' + esc(l) + '</div>').join('') + '</div>';
