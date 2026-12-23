@@ -7119,6 +7119,28 @@ const AREAS = {
     }
   }
 };
+/* ---- open world: one big map per world, six painted tiles, no interior walls ---- */
+function scaleArea(c, kx, ky) {
+  ky = ky || kx;
+  c.w = Math.round(c.w * kx); c.h = Math.round(c.h * ky);
+  if (c.start) { c.start.x *= kx; c.start.y *= ky; }
+  if (c.land) { c.land.cx *= kx; c.land.cy *= ky; c.land.rx *= kx; c.land.ry *= ky; }
+  if (c.crowdArea) { c.crowdArea.x0 *= kx; c.crowdArea.y0 *= ky; c.crowdArea.x1 *= kx; c.crowdArea.y1 *= ky; }
+  (c.huts || []).forEach(function (h) { h.x *= kx; h.y *= ky; h.w *= kx; h.h *= ky; });
+  (c.npcs || []).forEach(function (n) { n.x *= kx; n.y *= ky; });
+  (c.items || []).forEach(function (n) { n.x *= kx; n.y *= ky; });
+  if (c.dock) { c.dock.x *= kx; c.dock.y *= ky; c.dock.w *= kx; c.dock.h *= ky; }
+}
+function setTiles(c, names) {
+  const TW = c.w / 3, TH = c.h / 2;
+  c.tiles = names.map(function (n, i) { return { src: 'assets/' + n + '.webp', x: (i % 3) * TW, y: Math.floor(i / 3) * TH, w: TW, h: TH }; });
+}
+(function () {
+  const A = AREAS.sword;
+  scaleArea(A, 2.25, 1.5);
+  setTiles(A, ['tile_sword_forest', 'tile_sword_court', 'tile_sword_gate', 'tile_sword_gorge', 'tile_sword_lake', 'tile_sword_stair']);
+})();
+
 const CROWD_NAMES = {
   pirate: ['صياد المرسى','بائع السمك','ولد الشط','حدّاد المرسى','الربّان العجوز','ست الحبايب','تاجر الحرير','الغوّاص','حارس المخزن','شبّان الحي','المسافر','شايل الشبكة'],
   sword: ['تلميذ العشيرة','حارس البوابة','حدّاد السيوف','راهب المعبد','فتاة الزهور','الشيخ معلّم','مبارز ماشي','حامل الماء','تاجر الخيام','كبير الخدم','صبي الساحة','حارس المعبد'],
@@ -7199,6 +7221,7 @@ function startIsland() {
   ISL = AREAS[ISL_W] || AREAS.pirate;
   const WORLD = ISL.world || (ISL_W === 'pirate' ? 'pirate' : ISL_W);
   const IMG = {
+    tiles: ISL.tiles ? ISL.tiles.map(function (t) { const im = new Image(); im.src = t.src; return im; }) : null,
     map: ISL_W === 'pirate' ? ISL_IMG.map : AREA_IMG[ISL_W],
     hero: ISL_W === 'pirate' ? ISL_IMG.hero : (FIG2[WORLD] || {}).p,
     npc: ISL_W === 'pirate' ? ISL_IMG.npc : (FIG2[WORLD] || {}).e
@@ -7503,12 +7526,26 @@ function startIsland() {
   window.__areaInfo = function () { return { crowd: CROWD.map(function (n) { return { id: n.id, n: n.n, x: Math.round(n.x), y: Math.round(n.y) }; }), active: s.active || null, done: questDone(), obj: (function () { const t = areaTarget(); return t && t.n; })() }; };
   window.__areaGo = function (x, y) { st.x = x; st.y = y; st.lastId = ''; };
   window.__areaFrame = function () { try { frame(); } catch (e) { window.__islErr = String(e && e.message || e); } };
+  window.__skipIntro = function () { try { st.intro = 9; } catch (e) { } };
   function draw(now) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#04121a'; ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-st.cam.x, -st.cam.y);
-    try { ctx.drawImage(IMG.map, 0, 0, ISL.w, ISL.h); } catch (e) { }
+    try {
+      if (ISL.tiles && IMG.tiles) {
+        for (let ti = 0; ti < ISL.tiles.length; ti++) { const t = ISL.tiles[ti], im = IMG.tiles[ti]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, t.x, t.y, t.w, t.h); }
+        const TWs = ISL.w / 3, THs = ISL.h / 2, SW = 70;
+        for (let ci = 1; ci < 3; ci++) {
+          const xx = ci * TWs, gg = ctx.createLinearGradient(xx - SW, 0, xx + SW, 0);
+          gg.addColorStop(0, 'rgba(6,12,20,0)'); gg.addColorStop(0.5, 'rgba(6,12,20,0.6)'); gg.addColorStop(1, 'rgba(6,12,20,0)');
+          ctx.fillStyle = gg; ctx.fillRect(xx - SW, 0, SW * 2, ISL.h);
+        }
+        const yy = THs, gv = ctx.createLinearGradient(0, yy - SW, 0, yy + SW);
+        gv.addColorStop(0, 'rgba(6,12,20,0)'); gv.addColorStop(0.5, 'rgba(6,12,20,0.6)'); gv.addColorStop(1, 'rgba(6,12,20,0)');
+        ctx.fillStyle = gv; ctx.fillRect(0, yy - SW, ISL.w, SW * 2);
+      } else ctx.drawImage(IMG.map, 0, 0, ISL.w, ISL.h);
+    } catch (e) { }
     // items
     ISL.items.forEach(it => {
       if (!itemVis(it)) return;
