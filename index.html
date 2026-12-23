@@ -4674,7 +4674,7 @@ function startDuel(cfg) {
   const d = {
     world: world, look: look, cfg: cfg,
     php: pmax, pmax: pmax, ehp: cfg.hp, emax: cfg.hp,
-    px: 0.30, ex: 0.70, pt: 0, phase: 'intro', t0: performance.now(),
+    px: 0.27, ex: 0.73, pt: 0, phase: 'intro', t0: performance.now(),
     pAct: null, eAct: null, cd: 0, eCd: 900, boss: !!cfg.boss,
     pops: [], sparks: [], t: 0, over: false, raf: 0, timer: null
   };
@@ -4775,7 +4775,7 @@ function duelStep(d, dt) {
     if (d.eAct.p >= 1) { d.eAct = null; }
   }
   // movement toward each other when idle
-  const targetP = d.ex - 0.13, targetE = d.px + 0.13;
+  const targetP = d.ex - 0.20, targetE = d.px + 0.20;
   if (!d.pAct && Math.abs(d.px - targetP) > 0.005) d.px += Math.sign(targetP - d.px) * Math.min(0.25 * dt, Math.abs(targetP - d.px));
   if (!d.eAct && Math.abs(d.ex - targetE) > 0.005) d.ex += Math.sign(targetE - d.ex) * Math.min(0.22 * dt, Math.abs(targetE - d.ex));
   // boss second phase
