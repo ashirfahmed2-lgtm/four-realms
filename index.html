@@ -393,6 +393,7 @@ function sfx(kind) {
     good: [[660, 0.08, 'triangle', 0.09], [880, 0.1, 'triangle', 0.07]],
     bad: [[180, 0.16, 'sawtooth', 0.07]],
     hit: [[130, 0.1, 'square', 0.07], [90, 0.12, 'square', 0.05]],
+    heavy: [[90, 0.18, 'square', 0.09], [60, 0.22, 'sawtooth', 0.06]],
     gold: [[880, 0.07, 'sine', 0.07], [1320, 0.09, 'sine', 0.05]],
     win: [[523, 0.1, 'triangle', 0.08], [659, 0.1, 'triangle', 0.08], [784, 0.16, 'triangle', 0.08]],
     cast: [[440, 0.12, 'sine', 0.06], [660, 0.14, 'sine', 0.05]]
@@ -1210,8 +1211,8 @@ function encFight(st, boss) {
   const band = it.band, lvl = S.worlds.pirate.lvl;
   const pdmg = 7 + lvl * 1.4 + (S.worlds.pirate.stats.skill || 1) * 0.6;
   const cfg = boss
-    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round((72 + band * 30) * (1 + (st.bossBuff || 0))), dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
-    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم' };
+    ? { world: 'pirate', name: foe.boss + ' · ' + it.name, hp: Math.round((72 + band * 30) * (1 + (st.bossBuff || 0))), dmg: 6 + band * 2.2, boss: true, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'الزعيم طلع قدامك', skills: duelSkillsFor('pirate'), style: ['brute', 'duelist', 'guardian', 'trickster', 'brute'][(band - 1) % 5] }
+    : { world: 'pirate', name: foe.gang + ' · ' + it.name, hp: 42 + band * 16, dmg: 4 + band * 1.5, boss: false, pdmg: pdmg, skillName: 'ضربة الشراع', line: 'انزل عليهم', skills: duelSkillsFor('pirate') };
   cfg.onWin = () => {
     if (boss) { solveEnc(); }
     else { st.phase = 'mid'; renderIslandSheet(); }
@@ -1794,7 +1795,7 @@ function startSwordFight(kind) {
     world: 'sword', name: name, hp: Math.round(hp * 0.9), dmg: Math.round(atk * 0.8),
     boss: kind === 'boss', pdmg: Math.round(swBase()), skillName: c2.tech.n, skillMult: c2.tech.mult,
     style: kind === 'boss' ? 'guardian' : (kind === 'rank' ? 'duelist' : ''),
-    line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك',
+    line: kind === 'boss' ? 'حارس النظام وقف قدامك' : 'اسحب سيفك', skills: duelSkillsFor('sword'),
     onWin: () => swDuelEnd(kind, true),
     onLose: () => swDuelEnd(kind, false)
   });
@@ -2041,7 +2042,7 @@ ACT.maFight = () => {
     style: isFinal ? (w.tier % 2 ? 'brute' : 'duelist') : (style === 'speed' ? 'duelist' : style === 'defense' ? 'guardian' : ''),
     pdmg: Math.round(6 + w.stats.strength * 1.8 + w.stats.technique * 0.6),
     skillName: 'ضربة ' + school.n, skillMult: 2.4,
-    line: 'الحلبة جاهزة — أسلوب الخصم ' + MA_STYLE_AR[style],
+    line: 'الحلبة جاهزة — أسلوب الخصم ' + MA_STYLE_AR[style], skills: duelSkillsFor('martial'),
     onWin: () => maDuelEnd(true), onLose: () => maDuelEnd(false)
   });
 };
@@ -2424,7 +2425,7 @@ ACT.arFight = () => {
     dmg: boss ? 20 : Math.round(8 + w.lvl * 2.2), boss: boss, style: boss ? 'trickster' : '',
     pdmg: Math.round(7 + (spell ? spell.power * 0.35 : 2) + w.lvl * 1.2),
     skillName: spell ? spell.name : 'تعويذة مرتجلة', skillMult: 2.6,
-    line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة',
+    line: boss ? 'عميد الأكاديمية نزل بنفسه' : 'المختبر اتحول لحلبة', skills: duelSkillsFor('arcane'),
     onWin: () => arDuelEnd(true, boss), onLose: () => arDuelEnd(false, boss)
   });
 };
@@ -3848,6 +3849,20 @@ const DUEL_STYLES = {
   guardian: { n: 'مدافع', cd: 1400, heavy: 0.3, dmg: 1.0, tell: 'الخصم بيحمي نفسه — الضربة القوية بتكسر الدفاع' }
 };
 function duelStyle(cfg) { return DUEL_STYLES[cfg.style] || null; }
+const DUEL_MOVE_SETS = {
+  pirate: ['ضربة مزدوجة', 'زفير الشراع'],
+  sword: ['قطع مزدوج', 'الضربة الأخيرة'],
+  martial: ['كومبو سريع', 'الضربة القاضية'],
+  arcane: ['تعويذة مزدوجة', 'الطلقة الأخيرة']
+};
+function duelSkillsFor(world) {
+  const lvl = (S.worlds[world] && S.worlds[world].lvl) || 1;
+  const names = DUEL_MOVE_SETS[world] || DUEL_MOVE_SETS.pirate;
+  const out = [];
+  if (lvl >= 3) out.push({ n: names[0], mult: 1.5, hits: 2, cd: 2600 });
+  if (lvl >= 6) out.push({ n: names[1], mult: 3.6, hits: 1, cd: 5200 });
+  return out;
+}
 function duelStop() {
   if (!duel) return;
   cancelAnimationFrame(duel.raf);
@@ -3887,6 +3902,7 @@ function startDuel(cfg) {
       '<button class="dbtn" data-act="dHeavy">ضربة قوية</button>' +
       '<button class="dbtn" data-act="dBlock">صد</button>' +
       '<button class="dbtn gold" data-act="dSkill">' + esc(cfg.skillName || 'مهارة') + '</button>' +
+      (cfg.skills || []).map((s, i) => '<button class="dbtn" data-act="dSkillN" data-i="' + i + '">' + esc(s.n) + '</button>').join('') +
     '</div>' +
     '<div class="duelFoot"><button class="dbtn ghost" data-act="dFlee">انسحاب</button></div>';
   o.classList.remove('hidden');
@@ -3920,6 +3936,7 @@ function duelSay(txt) { if (!txt) return; duelMsg(txt); }
 function duelStep(d, dt) {
   if (d.over) return;
   d.cd = Math.max(0, d.cd - dt * 1000);
+  if (d.skillCd) for (const k in d.skillCd) d.skillCd[k] = Math.max(0, d.skillCd[k] - dt * 1000);
   if (d.btns) {
     const on = d.cd <= 0;
     ['light', 'heavy', 'skill'].forEach(k => { const b = d.btns[k]; if (b) b.style.opacity = on ? '1' : '0.45'; });
@@ -3963,7 +3980,7 @@ function duelStep(d, dt) {
     d.sparks.push({ x: d.px, y: 0.52, t: performance.now(), kind: blocked ? 'block' : 'hit' });
     d.pops.push({ x: d.px, y: 0.42, txt: '-' + dmg, t: performance.now(), col: '#ff8a8a' });
     const hp = $('#dPhp'); if (hp) hp.style.width = clamp(100 * d.php / d.pmax, 0, 100) + '%';
-    sfx(blocked ? 'tap' : 'hit'); haptic(blocked ? 5 : 18);
+    sfx(blocked ? 'tap' : (d.eAct.heavy ? 'heavy' : 'hit')); haptic(blocked ? 5 : 18);
     if (d.php <= 0) duelEnd(d, false);
   }
   // player impact handled in dLight etc.
@@ -4016,6 +4033,24 @@ ACT.dSkill = () => {
   d.pAct = { type: 'skill', t0: performance.now(), dur: 780 }; d.cd = 1600;
   duelMsg(d.cfg.skillName || 'مهارة');
   setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, d.cfg.skillMult || 2.8, 'مهارة'); }, 430);
+};
+ACT.dSkillN = el => {
+  const d = duel;
+  if (!d || d.phase !== 'fight') return;
+  const i = +el.dataset.i;
+  const s = (d.cfg.skills || [])[i];
+  if (!s) return;
+  d.skillCd = d.skillCd || {};
+  if ((d.skillCd[i] || 0) > 0) return;
+  d.skillCd[i] = s.cd;
+  d.pAct = { type: 'skill', t0: performance.now(), dur: 820 };
+  duelMsg(s.n);
+  sfx('cast'); haptic(18);
+  setTimeout(() => {
+    if (!duel || duel !== d || d.over) return;
+    duelPlayerHit(d, s.mult, s.n);
+    if (s.hits > 1) setTimeout(() => { if (duel === d && !d.over) duelPlayerHit(d, s.mult * 0.8, s.n); }, 220);
+  }, 420);
 };
 ACT.dFlee = () => {
   const d = duel; if (!d) return;
