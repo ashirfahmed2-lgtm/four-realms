@@ -5031,11 +5031,11 @@ ACT.openStory = el => {
 
 /* ---------- the document: five heroes, per-world power system, three endings ---------- */
 const HEROES = [
-  { n: 'لوكاس', r: 'المحارب' },
-  { n: 'ليون', r: 'الحكيم' },
-  { n: 'دانيال', r: 'المغامر' },
-  { n: 'ميكائيل', r: 'الظل' },
-  { n: 'سامي', r: 'المنقذ' }
+  { n: 'لوكاس', r: 'المحارب', l: 'بيوقف في وش اللي جاي وبيغطي اللي وراه.' },
+  { n: 'ليون', r: 'الحكيم', l: 'بيقرا اللي قدامه قبل ما يتكلم، وبيعرف يسأل السؤال الصح.' },
+  { n: 'دانيال', r: 'المغامر', l: 'بيروح الأول، وبيعرف يرجع ويحكي اللي شافه.' },
+  { n: 'ميكائيل', r: 'الظل', l: 'بيمشي في اللي محدش بيبص له، وبيوصل قبل أي حد.' },
+  { n: 'سامي', r: 'المنقذ', l: 'بيتشبّث بالحياة، وبيرجّع اللي كان خلاص اتساب.' }
 ];
 const POWERS = {
   pirate: ['القوة', 'المهارة', 'الأسلحة', 'الأسطورة'],
@@ -5052,14 +5052,14 @@ function docBlocks(w) {
   let h = '';
   h += '<div class="card" style="margin-top:10px;border-color:#3b6ea8"><h3>الخمسة · السر القديم</h3>' +
     '<div class="muted" style="line-height:1.9;margin-bottom:8px">في زمن بعيد اجتمع خمسة أبطال على سر واحد، وكل واحد فيهم شاف حاجة في العوالم الأربعة محدش شافها. الحقيقة الكاملة لسه ما اتكشفتش.</div>' +
-    '<div class="list">' + HEROES.map(x => '<div class="item"><div class="g"><b>' + esc(x.n) + '</b><span>' + esc(x.r) + '</span></div></div>').join('') + '</div></div>';
+    '<div style="margin-top:6px">' + HEROES.map(x => '<div style="padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07)"><b style="color:#ffe9a8">' + esc(x.n) + '</b> <span class="muted">· ' + esc(x.r) + '</span><div class="muted" style="font-size:12px;line-height:1.7;margin-top:2px">' + esc(x.l) + '</div></div>').join('') + '</div></div>';
   const pw = POWERS[w] || [];
   if (pw.length) {
     h += '<div class="card" style="margin-top:10px"><h3>نظام القوة في العالم ده</h3><div class="chips">' +
       pw.map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div></div>';
   }
   h += '<div class="card" style="margin-top:10px"><h3>النهايات الثلاثة</h3>' +
-    '<div class="list">' + ENDINGS.map(x => '<div class="item" style="opacity:.62"><div class="g"><b>' + esc(x.n) + '</b><span>' + esc(x.h) + ' — لسه مقفولة</span></div></div>').join('') + '</div></div>';
+    '<div style="margin-top:6px">' + ENDINGS.map(x => '<div style="padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07);opacity:.72"><b>' + esc(x.n) + '</b><div class="muted" style="font-size:12px;line-height:1.7;margin-top:2px">' + esc(x.h) + ' — لسه مقفولة</div></div>').join('') + '</div></div>';
   return h;
 }
 /* ---------- short how-to-play per world ---------- */
