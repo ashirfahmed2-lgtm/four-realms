@@ -7849,7 +7849,7 @@ function startIsland() {
     return it.id === 'kit' && s.q === 0 && !s.got;
   }
   function npcHue(n) { return ISL_W === 'pirate' ? (n.id === 'tavern' ? 118 : (n.foe ? 330 : 0)) : (n.tint || (n.foe ? 330 : 0)); }
-  let W = 0, H = 0, DPR = 1, zoom = 1;
+  let W = 0, H = 0, DPR = 1, zoom = 1, ISL_TOPY = 0;
   const st = { x: ISL.start.x, y: ISL.start.y, vx: 0, vy: 0, fx: 0, fy: 1, t: 0, cam: { x: ISL.start.x, y: ISL.start.y }, joy: { x: 0, y: 0, active: false }, intro: s.seen ? 9 : 0, walk: 0, dist: 0, lastId: '' };
   if (!s.seen) { s.seen = 1; save(); }
   function resize() {
@@ -7858,6 +7858,10 @@ function startIsland() {
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     zoom = clamp(Math.min(W, H) / 400, 0.85, 1.35);
+    // one shared world-space top margin: the HUD band plus a figure's height,
+    // used by the camera clamp, the hero's bounds and every NPC's wander floor
+    ISL_TOPY = Math.max(ISL.h * 0.17, (H * 0.115 + 14) / zoom + 170);
+    SAFE.y0 = ISL_TOPY;
   }
   resize();
   const onResize = () => resize();
@@ -7914,7 +7918,7 @@ function startIsland() {
       if (dd < 5) {
         const a2 = Math.random() * 6.283, r2 = 30 + Math.random() * 120;
         n.wx = clamp(n.hx + Math.cos(a2) * r2, 70, ISL.w - 70);
-        n.wy = clamp(n.hy + Math.sin(a2) * r2, 70, ISL.h - 70);
+        n.wy = clamp(n.hy + Math.sin(a2) * r2, SAFE.y0, ISL.h - 70);
         n.wait = 0.35 + Math.random() * 2.2;
         n.mvx = 0; n.mvAmt = 0;
         continue;
@@ -7924,11 +7928,18 @@ function startIsland() {
       if (Math.hypot(tx2 - st.x, ty2 - st.y) > 46 && free(tx2, ty2)) { n.x = tx2; n.y = ty2; n.mvx = ux2; n.mvAmt = sp2; }
       else { n.wait = 0.35 + Math.random(); n.mvx = 0; n.mvAmt = 0; }
     }
-    st.cam.x += (st.x - st.cam.x) * Math.min(1, dt * 5);
-    st.cam.y += (st.y - st.cam.y) * Math.min(1, dt * 5);
-    const mx = Math.min(ISL.w * 0.06, W / (2 * zoom)), my = Math.min(ISL.h * 0.06, H / (2 * zoom));
-    st.cam.x = clamp(st.cam.x, Math.min(mx, ISL.w / 2), Math.max(ISL.w - mx, ISL.w / 2));
-    st.cam.y = clamp(st.cam.y, Math.min(my, ISL.h / 2), Math.max(ISL.h - my, ISL.h / 2));
+    // camera: lead him a little in the direction he is moving, then settle back
+    const vmag = Math.hypot(st.vx, st.vy);
+    const lead = Math.min(1, vmag / (speed * 0.85)) * 66;
+    const ctx2 = st.x + (vmag > 4 ? (st.vx / vmag) * lead : 0);
+    const cty = st.y + (vmag > 4 ? (st.vy / vmag) * lead : 0);
+    const kcam = Math.min(1, dt * (vmag > 4 ? 6.0 : 5.0));
+    st.cam.x += (ctx2 - st.cam.x) * kcam;
+    st.cam.y += (cty - st.cam.y) * kcam;
+    // the painted world must always fill the frame: clamp by half a viewport, centre it when it is smaller
+    const hwv = W / (2 * zoom), hhv = H / (2 * zoom);
+    st.cam.x = ISL.w <= 2 * hwv ? ISL.w / 2 : clamp(st.cam.x, hwv, ISL.w - hwv);
+    st.cam.y = ISL.h <= 2 * hhv ? ISL.h / 2 : clamp(st.cam.y, hhv, ISL.h - hhv);
     if (st.lastId) { const ln = ALL_NPCS.find(n => n.id === st.lastId); if (!ln || Math.hypot(ln.x - st.x, ln.y - st.y) > 132) st.lastId = ''; }
     if (!st.lastId && !duel && st.intro > 1.2 && !sheetOpen) {
       for (let i = 0; i < ALL_NPCS.length; i++) {
