@@ -3913,7 +3913,8 @@ function startField(world) {
     else if (cfg.ground === 'marble') { g.addColorStop(0, '#141026'); g.addColorStop(1, '#07050f'); }
     else { g.addColorStop(0, '#0e1a18'); g.addColorStop(1, '#050a09'); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-st.cam.x, -st.cam.y);
+    const zz = zoom * (duel ? 1.12 : 1);
+    ctx.translate(W / 2, H / 2); ctx.scale(zz, zz); ctx.translate(-st.cam.x, -st.cam.y);
     // floor pattern
     const step = cfg.ground === 'wood' ? 90 : 110;
     ctx.strokeStyle = cfg.ground === 'wood' ? 'rgba(255,180,90,.06)' : 'rgba(120,220,220,.05)';
@@ -7857,7 +7858,7 @@ function startIsland() {
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    zoom = clamp(Math.min(W, H) / 400, 0.85, 1.35);
+    zoom = clamp(Math.min(W, H) / 330, 0.95, 1.6);
     // one shared world-space top margin: the HUD band plus a figure's height,
     // used by the camera clamp, the hero's bounds and every NPC's wander floor
     ISL_TOPY = Math.max(ISL.h * 0.17, (H * 0.115 + 14) / zoom + 170);
@@ -7962,7 +7963,8 @@ function startIsland() {
     st.cam.x += (ctx2 - st.cam.x) * kcam;
     st.cam.y += (cty - st.cam.y) * kcam;
     // the painted world must always fill the frame: clamp by half a viewport, centre it when it is smaller
-    const hwv = W / (2 * zoom), hhv = H / (2 * zoom);
+    const zz = zoom * (duel ? 1.12 : 1);
+    const hwv = W / (2 * zz), hhv = H / (2 * zz);
     st.cam.x = ISL.w <= 2 * hwv ? ISL.w / 2 : clamp(st.cam.x, hwv, ISL.w - hwv);
     st.cam.y = ISL.h <= 2 * hhv ? ISL.h / 2 : clamp(st.cam.y, hhv, ISL.h - hhv);
     if (st.lastId) { const ln = ALL_NPCS.find(n => n.id === st.lastId); if (!ln || Math.hypot(ln.x - st.x, ln.y - st.y) > 132) st.lastId = ''; }
@@ -8088,7 +8090,7 @@ function startIsland() {
     let lblId = '';
     (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
     const seenFig = {};
-    const vHalfW = W / zoom / 2, vHalfH = H / zoom / 2;
+    const vHalfW = W / zz / 2, vHalfH = H / zz / 2;
     const inView = n => Math.abs(n.x - st.cam.x) < vHalfW && Math.abs(n.y - st.cam.y) < vHalfH;
     ALL_NPCS.forEach(n => {
       if (!npcVis(n)) return;
