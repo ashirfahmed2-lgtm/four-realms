@@ -3867,7 +3867,9 @@ function startField(world) {
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    zoom = clamp(Math.min(W, H) / 380, 0.85, 1.5);
+    // match the island: the field figure is a fixed 104 units tall, so pick the zoom
+    // that puts him at the same screen height the island worlds use
+    zoom = clamp(clamp(Math.min(W, H) * 0.50, 150, 260) / 104, 0.9, 2.6);
   }
   resize();
   const onResize = () => resize();
@@ -3890,8 +3892,9 @@ function startField(world) {
     if (Math.hypot(st.vx, st.vy) > 12) { st.fx = st.vx; st.fy = st.vy; }
     st.cam.x += (st.x - st.cam.x) * Math.min(1, dt * 6);
     st.cam.y += (st.y - st.cam.y) * Math.min(1, dt * 6);
-    st.cam.x = clamp(st.cam.x, W / (2 * zoom), cfg.w - W / (2 * zoom));
-    st.cam.y = clamp(st.cam.y, H / (2 * zoom), cfg.h - H / (2 * zoom));
+    const zcf = zoom * (duel ? 1.12 : 1);
+    st.cam.x = clamp(st.cam.x, W / (2 * zcf), cfg.w - W / (2 * zcf));
+    st.cam.y = clamp(st.cam.y, H / (2 * zcf), cfg.h - H / (2 * zcf));
     // nearest spot
     let near = null, nd = 1e9;
     cfg.spots.forEach(sp => { const d = Math.hypot(sp.x - st.x, sp.y - st.y); if (d < nd) { nd = d; near = sp; } });
@@ -7850,7 +7853,7 @@ function startIsland() {
     return it.id === 'kit' && s.q === 0 && !s.got;
   }
   function npcHue(n) { return ISL_W === 'pirate' ? (n.id === 'tavern' ? 118 : (n.foe ? 330 : 0)) : (n.tint || (n.foe ? 330 : 0)); }
-  let W = 0, H = 0, DPR = 1, zoom = 1, ISL_TOPY = 0;
+  let W = 0, H = 0, DPR = 1, zoom = 1, ISL_TOPY = 0, ZCUR = 1;
   const st = { x: ISL.start.x, y: ISL.start.y, vx: 0, vy: 0, fx: 0, fy: 1, t: 0, cam: { x: ISL.start.x, y: ISL.start.y }, joy: { x: 0, y: 0, active: false }, intro: s.seen ? 9 : 0, walk: 0, dist: 0, lastId: '' };
   if (!s.seen) { s.seen = 1; save(); }
   function resize() {
@@ -7858,7 +7861,11 @@ function startIsland() {
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    zoom = clamp(Math.min(W, H) / 330, 0.95, 1.6);
+    // one hero-presence target for every world: the same screen height on a phone
+    // whether that world's sprite is 108 or 118 units tall
+    const heroPx = clamp(Math.min(W, H) * 0.50, 150, 260);
+    zoom = clamp(heroPx / (ISL.heroH || 108), 0.95, 2.6);
+    ZCUR = zoom;
     // one shared world-space top margin: the HUD band plus a figure's height,
     // used by the camera clamp, the hero's bounds and every NPC's wander floor
     ISL_TOPY = Math.max(ISL.h * 0.17, (H * 0.115 + 14) / zoom + 170);
@@ -7963,8 +7970,8 @@ function startIsland() {
     st.cam.x += (ctx2 - st.cam.x) * kcam;
     st.cam.y += (cty - st.cam.y) * kcam;
     // the painted world must always fill the frame: clamp by half a viewport, centre it when it is smaller
-    const zz = zoom * (duel ? 1.12 : 1);
-    const hwv = W / (2 * zz), hhv = H / (2 * zz);
+    ZCUR = zoom * (duel ? 1.12 : 1);
+    const hwv = W / (2 * ZCUR), hhv = H / (2 * ZCUR);
     st.cam.x = ISL.w <= 2 * hwv ? ISL.w / 2 : clamp(st.cam.x, hwv, ISL.w - hwv);
     st.cam.y = ISL.h <= 2 * hhv ? ISL.h / 2 : clamp(st.cam.y, hhv, ISL.h - hhv);
     if (st.lastId) { const ln = ALL_NPCS.find(n => n.id === st.lastId); if (!ln || Math.hypot(ln.x - st.x, ln.y - st.y) > 132) st.lastId = ''; }
@@ -8006,12 +8013,13 @@ function startIsland() {
   window.__areaInfo = function () { return { crowd: CROWD.map(function (n) { return { id: n.id, n: n.n, x: Math.round(n.x), y: Math.round(n.y) }; }), active: s.active || null, done: questDone(), obj: (function () { const t = areaTarget(); return t && t.n; })() }; };
   window.__areaGo = function (x, y) { st.x = x; st.y = y; st.lastId = ''; };
   window.__areaFrame = function () { try { frame(); } catch (e) { window.__islErr = String(e && e.message || e); } };
+  window.__camInfo = function () { return { zoom: +zoom.toFixed(3), z: +ZCUR.toFixed(3), W: W, H: H, heroH: (ISL.heroH || 108), duel: !!duel }; };
   window.__skipIntro = function () { try { st.intro = 9; } catch (e) { } };
   function draw(now) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#04121a'; ctx.fillRect(0, 0, W, H);
     ctx.save();
-    ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-st.cam.x, -st.cam.y);
+    ctx.translate(W / 2, H / 2); ctx.scale(ZCUR, ZCUR); ctx.translate(-st.cam.x, -st.cam.y);
     try {
       if (ISL.tiles && IMG.tiles) {
         for (let ti = 0; ti < ISL.tiles.length; ti++) { const t = ISL.tiles[ti], im = IMG.tiles[ti]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, t.x, t.y, t.w, t.h); }
@@ -8090,7 +8098,7 @@ function startIsland() {
     let lblId = '';
     (function () { let bd = 1e9; for (let i = 0; i < ALL_NPCS.length; i++) { const n = ALL_NPCS[i]; if (!npcVis(n)) continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d < 190 && d < bd) { bd = d; lblId = n.id; } } })();
     const seenFig = {};
-    const vHalfW = W / zz / 2, vHalfH = H / zz / 2;
+    const vHalfW = W / ZCUR / 2, vHalfH = H / ZCUR / 2;
     const inView = n => Math.abs(n.x - st.cam.x) < vHalfW && Math.abs(n.y - st.cam.y) < vHalfH;
     ALL_NPCS.forEach(n => {
       if (!npcVis(n)) return;
@@ -8123,7 +8131,7 @@ function startIsland() {
       ctx.fillStyle = (n.role === 'foe' || n.kind === 'fight') ? '#ff8a95' : (seen ? '#8ea6bf' : '#ffd766'); ctx.font = '800 15px Tahoma,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(seen ? '✓' : (n.kind === 'fight' ? '⚔' : '!'), n.x, n.y - 91 + bob);
       if (n.crowd && n.id !== lblId) { ctx.restore(); return; }
-      const syLbl = (n.y - st.cam.y) * zoom + H / 2;
+      const syLbl = (n.y - st.cam.y) * ZCUR + H / 2;
       if (syLbl - 100 < 34) { ctx.restore(); return; }
       ctx.fillStyle = 'rgba(4,8,14,.72)'; ctx.font = '700 12px "Noto Kufi Arabic",Tahoma,sans-serif';
       const tw = ctx.measureText(n.n).width;
