@@ -7436,7 +7436,7 @@ function hudSpecIco(world, name) {
 /* ===================== PIRATE ISLAND (explorable) ===================== */
 const ISL_IMG = {};
 (function () {
-  const src = { map: 'assets/im_72_b0742cda6b.webp', hero: 'assets/im_73_9eb945e351.webp', npc: 'assets/im_74_2a68e4bd6c.webp' };
+  const src = { map: 'assets/island_pirate_2x2.webp', hero: 'assets/im_73_9eb945e351.webp', npc: 'assets/im_74_2a68e4bd6c.webp' };
   Object.keys(src).forEach(function (k) { const im = new Image(); im.src = src[k]; ISL_IMG[k] = im; });
 })();
 const AREA_MAP_SRC = { sword: 'assets/im_75_9bb5eede8a.webp', martial: 'assets/im_76_b5339d41ad.webp', arcane: 'assets/im_77_0facebf662.webp' };
@@ -7444,17 +7444,17 @@ const AREA_IMG = {};
 Object.keys(AREA_MAP_SRC).forEach(function (w) { const im = new Image(); im.src = AREA_MAP_SRC[w]; AREA_IMG[w] = im; });
 let ISL = {
   w: 1600, h: 1067, heroH: 108,
-  start: { x: 800, y: 790 },
-  land: { cx: 800, cy: 480, rx: 520, ry: 430 },
-  crowdArea: { x0: 430, y0: 130, x1: 1190, y1: 650 },
-  dock: { x: 690, y: 430, w: 240, h: 600 },
-  huts: [{ x: 395, y: 235, w: 205, h: 175 }, { x: 995, y: 225, w: 215, h: 185 }, { x: 1025, y: 515, w: 195, h: 175 }],
+  start: { x: 526, y: 630 },
+  land: { cx: 807, cy: 417, rx: 677, ry: 375 },
+  crowdArea: { x0: 375, y0: 219, x1: 1250, y1: 677 },
+  dock: { x: 469, y: 536, w: 104, h: 219 },
+  huts: [{ x: 333, y: 365, w: 125, h: 156 }, { x: 1031, y: 521, w: 167, h: 130 }],
   npcs: [
-    { id: 'fisher', n: 'عم سالم', x: 625, y: 700 },
-    { id: 'tavern', n: 'أم رشيد', x: 1105, y: 620 },
-    { id: 'foe', n: 'قرصان الرصيف', x: 815, y: 900, foe: true }
+    { id: 'fisher', n: 'عم سالم', x: 484, y: 599 },
+    { id: 'tavern', n: 'أم رشيد', x: 1120, y: 693 },
+    { id: 'foe', n: 'قرصان الرصيف', x: 677, y: 651, foe: true }
   ],
-  items: [{ id: 'net', n: 'شبكة الصيد', x: 505, y: 605 }, { id: 'crate', n: 'صندوق أم رشيد', x: 1215, y: 640 }, { id: 'cargo1', n: 'شحنة', x: 720, y: 780 }, { id: 'cargo2', n: 'شحنة', x: 980, y: 470 }, { id: 'cargo3', n: 'شحنة', x: 1140, y: 850 }]
+  items: [{ id: 'net', n: 'شبكة الصيد', x: 365, y: 615 }, { id: 'crate', n: 'صندوق أم رشيد', x: 1177, y: 677 }, { id: 'cargo1', n: 'شحنة', x: 599, y: 563 }, { id: 'cargo2', n: 'شحنة', x: 833, y: 469 }, { id: 'cargo3', n: 'شحنة', x: 1042, y: 729 }]
 };
 const AREAS = {
   pirate: ISL,
@@ -7872,13 +7872,38 @@ function startIsland() {
   canvas.addEventListener('pointerdown', function () { st.intro = 9; });
   const speed = 150;
   let last = performance.now();
+  // walkable ground is read straight off the painting: water is blocked, painted
+  // sand, grass, rock and wooden deck are walkable, so he never walks on the sea
+  let LANDMASK = null, LM_W = 0, LM_H = 0;
+  function buildMask() {
+    const im = ISL_IMG.map; if (!im || !im.complete || !im.naturalWidth) return false;
+    LM_W = 384; LM_H = Math.round(384 * ISL.h / ISL.w);
+    const c = document.createElement('canvas'); c.width = LM_W; c.height = LM_H;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, LM_W, LM_H);
+    const d = g.getImageData(0, 0, LM_W, LM_H).data;
+    LANDMASK = new Uint8Array(LM_W * LM_H);
+    for (let i = 0, q = 0; i < LANDMASK.length; i++, q += 4) {
+      const r = d[q], gg = d[q + 1], b = d[q + 2];
+      const water = (b > r + 18) || (b > gg + 30 && b > 70);
+      LANDMASK[i] = water ? 0 : 1;
+    }
+    // pull the shoreline in a few cells so he stops on the sand, not in the surf
+    for (let pass = 0; pass < 3; pass++) {
+      const cp = LANDMASK.slice();
+      for (let y2 = 1; y2 < LM_H - 1; y2++) for (let x2 = 1; x2 < LM_W - 1; x2++) {
+        const i2 = y2 * LM_W + x2;
+        if (!cp[i2]) continue;
+        if (!cp[i2 - 1] || !cp[i2 + 1] || !cp[i2 - LM_W] || !cp[i2 + LM_W]) LANDMASK[i2] = 0;
+      }
+    }
+    return true;
+  }
   function free(x, y) {
     if (x < SAFE.x0 || x > SAFE.x1 || y < SAFE.y0 || y > SAFE.y1) return false;
-    const L = ISL.land, dx = (x - L.cx) / L.rx, dy = (y - L.cy) / L.ry;
-    const inLand = dx * dx + dy * dy <= 1;
-    const D = ISL.dock;
-    const inDock = !!D && x > D.x && x < D.x + D.w && y > D.y && y < D.y + D.h;
-    if (!inLand && !inDock) return false;
+    if (!LANDMASK && !buildMask()) return false;
+    const mx = Math.floor(x / ISL.w * LM_W), my = Math.floor(y / ISL.h * LM_H);
+    if (mx < 0 || my < 0 || mx >= LM_W || my >= LM_H) return false;
+    if (!LANDMASK[my * LM_W + mx]) return false;
     for (let i = 0; i < ISL.huts.length; i++) {
       const h = ISL.huts[i];
       if (x > h.x - 6 && x < h.x + h.w + 6 && y > h.y - 6 && y < h.y + h.h + 6) return false;
@@ -8043,7 +8068,7 @@ function startIsland() {
     });
     // landmark: the lighthouse, visible from the pier and walkable to
     if (ISL_W === 'pirate' && LH_IMG.complete && LH_IMG.naturalWidth) {
-      const lx = 1245, ly = 585, lh = 168, lw = lh * LH_IMG.naturalWidth / LH_IMG.naturalHeight;
+      const lx = 1354, ly = 521, lh = 156, lw = lh * LH_IMG.naturalWidth / LH_IMG.naturalHeight;
       const lg = ctx.createRadialGradient(lx, ly - lh * 0.92, 4, lx, ly - lh * 0.92, 120);
       lg.addColorStop(0, 'rgba(255,225,150,' + (0.16 + 0.06 * Math.sin(st.t * 1.6)) + ')');
       lg.addColorStop(1, 'rgba(255,225,150,0)');
